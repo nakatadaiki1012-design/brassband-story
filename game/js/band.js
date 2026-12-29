@@ -60,13 +60,16 @@ const GEO = {
   stand: () => merge([-1, 1].map(s => [cyl(.09, .075, .46, 10), W, [s * .11, -.2, 0]]).concat([-1, 1].map(s => [box(.12, .09, .22), '#4a3029', [s * .11, -.41, .04]]))),
   chair: () => merge([[box(.46, .05, .44), '#e36a4f', [0, .36, 0]], [box(.44, .3, .04), '#e36a4f', [0, .72, -.23]], ...[[-.19, -.18], [.19, -.18], [-.19, .18], [.19, .18]].map(([x, z]) => [cyl(.018, .018, .36, 6), '#8d93a5', [x, .18, z]]), [cyl(.018, .018, .4, 6), '#8d93a5', [-.18, .55, -.22]], [cyl(.018, .018, .4, 6), '#8d93a5', [.18, .55, -.22]]]),
   music: () => merge([[box(.46, .3, .02), '#3d3a50', [0, .72, 0], [.6, 0, 0]], [box(.38, .24, .02), '#fffdf4', [0, .729, -.013], [.6, 0, 0]], [cyl(.016, .016, .7, 6), '#3d3a50', [0, .36, 0]], [cyl(.02, .16, .06, 8), '#3d3a50', [0, .03, 0]]]),
+  sunhat: () => merge([[new T.SphereGeometry(R * 1.46, 18, 9, 0, Math.PI * 2, 0, 1.3), W, [0, .02, -.05], [-.22, 0, 0]], [cyl(R * 1.76, R * 1.82, .035, 22), W, [0, .15, -.06], [-.22, 0, 0]], [cyl(R * 1.43, R * 1.46, .07, 20), '#3f5fa0', [0, .19, -.07], [-.22, 0, 0]]]),
   baton: () => merge([[cyl(.008, .012, .5, 6), '#fffdf4', [0, .25, 0]], [ball(.03, 8), '#b87a48', [0, 0, 0]]]),
 };
 Object.keys(INSTRUMENTS).forEach(k => GEO['i_' + k] = INSTRUMENTS[k].geo);
 ['timpani', 'bass', 'snare', 'marimba'].forEach(k => GEO['d_' + k] = () => drum(k));
 const cache = {}, geo = k => cache[k] ||= GEO[k]();
 
-export function buildBand(count, roster) {
+// バンドが使う半径(野球場で、応援の生徒と重ならないようにする)
+export const depth = list => { const s = seats(list), n = s.slice(0, 5).filter(r => r.length).length; return s[5].length ? RADIUS[Math.max(1, n - 1)] + 1.4 : RADIUS[Math.max(0, n - 1)]; };
+export function buildBand(count, roster, park = false) {
   const group = new T.Group(), pools = {}, members = [], zero = new T.Matrix4().makeScale(0, 0, 0);
   const use = (key, node, color = W, mat = toon, g = key) => { const p = pools[key] ||= { list: [], mat, g }; const it = { node, color, show: true }; p.list.push(it); return it; };
   const node = (parent, p = [0, 0, 0]) => { const n = new T.Object3D(); n.position.set(...p); parent?.add(n); return n; };
@@ -78,11 +81,11 @@ export function buildBand(count, roster) {
     use('torso', hip, look.top); use('tie', hip, look.tie);
     use(standing ? 'stand' : look.skirt ? 'skirt' : 'legs', standing || !look.skirt ? node(root, [0, .46, 0]) : node(root, [0, .46, 0]), look.bottom);
     use('head', head, '#fde0c8'); use('cap', head, look.hair); use(look.style, head, look.hair);
-    if (look.style === 'pony') use('ribbon', head, look.ribbon || '#e8503a');
+    if (park) use('sunhat', head); if (look.style === 'pony') use('ribbon', head, look.ribbon || '#e8503a');
     const faces = {}; for (const k of ['open', 'blink', 'tired', 'happy']) faces[k] = use('face_' + k, head, W, faceMat(k), 'face');
     const arms = [1, -1].map(s => { const n = node(hip, [s * .2, .33, .02]); use('arm', n, look.top); return n; });
     const tool = node(hip, [0, .62, .37]); if (inst) use('i_' + inst, tool);
-    if (!standing) use('chair', node(root));
+    if (!standing && !park) use('chair', node(root));
     const m = { root, hip, head, arms, tool, faces, inst, look, i, part: PART[inst], seed: (i * 7919 % 97) / 97, play: 1, name: look.name, face };
     members.push(m); return m;
   }
@@ -97,7 +100,7 @@ export function buildBand(count, roster) {
     const x = CENTER[0] + Math.cos(th) * rad, z = CENTER[1] + Math.sin(th) * rad, inst = CODE[ch]; let look = who ? lookFor(who) : lookOf(id);
     const isHero = who ? who.hero : !hero && inst === 'trumpet'; if (isHero) look = { ...look, hair: '#b5623a', style: 'pony', skirt: true, tie: '#e8503a', ribbon: '#ffd34d', name: '水野 ひなた', id: 'hinata' };
     const m = person({ x, z, y: RISER(rad), face: toC(x, z), inst, i: i++, look }); m.data = who; if (isHero) hero = m;
-    const s = node(world, [x + Math.sin(m.face) * .82, RISER(rad - .82), z + Math.cos(m.face) * .82]); s.rotation.y = m.face; use('music', s);
+    const s = node(world, [x + Math.sin(m.face) * .82, RISER(rad - .82), z + Math.cos(m.face) * .82]); s.rotation.y = m.face; if (!park) use('music', s);
   }));
   const pr = few ? RADIUS[Math.max(1, spec.slice(0, 5).filter(r => r.length).length - 1)] + 1.4 : count === 24 ? 6.7 : count === 40 ? 8 : 9.1, pn = few ? spec[5].length : spec[5], kit = few ? ['snare', 'bass', 'timpani', 'marimba', 'snare', 'timpani', 'marimba', 'bass'] : ['timpani', 'timpani', 'snare', 'bass', 'marimba', 'timpani', 'snare', 'bass'];
   for (let k = 0; k < pn; k++) {
@@ -106,11 +109,11 @@ export function buildBand(count, roster) {
     const d = node(world, [x + Math.sin(toC(x, z)) * .74, RISER(pr - .74), z + Math.cos(toC(x, z)) * .74]); d.rotation.y = toC(x, z) + (kit[k] === 'bass' ? .4 : 0); d.scale.setScalar(.85); use('d_' + kit[k % 8], d);
   }
   // 弱小のうちは、使われていない椅子がならぶ
-  if (few && roster.length < 13) for (const a of [-.62, -.44, .44, .62]) { const th = Math.PI * 1.25 + a, r = pr, x = CENTER[0] + Math.cos(th) * r, z = CENTER[1] + Math.sin(th) * r, n = node(world, [x, 0, z]); n.rotation.y = toC(x, z) + a; use('chair', n); }
+  if (few && !park && roster.length < 13) for (const a of [-.62, -.44, .44, .62]) { const th = Math.PI * 1.25 + a, r = pr, x = CENTER[0] + Math.cos(th) * r, z = CENTER[1] + Math.sin(th) * r, n = node(world, [x, 0, z]); n.rotation.y = toC(x, z) + a; use('chair', n); }
   // 顧問
   const teacher = person({ x: CENTER[0], z: CENTER[1], y: .24, face: -Math.PI * .75, inst: null, i: 99, standing: true, look: { hair: '#33303d', style: 'short', top: '#4b6b8a', bottom: '#4a4050', tie: '#f0b429', scale: 1.22, name: '桐島先生', id: 'teacher' } });
   teacher.part = '顧問'; teacher.baton = node(teacher.hip); use('baton', teacher.baton);
-  { const s = node(world, [CENTER[0] - .62, 0, CENTER[1] - .62]); s.rotation.y = -Math.PI * .75; s.scale.setScalar(1.15); use('music', s); }
+  { const s = node(world, [CENTER[0] - .62, 0, CENTER[1] - .62]); s.rotation.y = -Math.PI * .75; s.scale.setScalar(1.15); if (!park) use('music', s); }
 
   for (const [k, p] of Object.entries(pools)) {
     const m = p.mesh = new T.InstancedMesh(geo(p.g), p.mat, p.list.length); m.frustumCulled = false;

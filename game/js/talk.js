@@ -6,12 +6,12 @@ import { still } from './scene.js';
 const $ = id => document.getElementById(id);
 export const HINATA = { id: 'hinata', name: '水野 ひなた', hair: '#b5623a', style: 'pony', eye: '#c9822b', top: '#fffaf2', tie: '#d9442f', ribbon: '#ffd34d' };
 export const SENSEI = { id: 'teacher', name: '桐島先生', hair: '#3f3b4c', style: 'short', front: 'side', eye: '#5e7f99', top: '#5a7c9d', tie: '#e0a52e', man: true };
-export const person = m => m.hero ? HINATA : { id: 'm' + m.id, name: `${PARTS[m.inst]}の${m.name}さん`, hair: HAIR[m.hair], style: ['bob', 'pony', 'short', 'long', 'spiky', 'twin'][m.style], eye: ['#8a5a3c', '#4f7a8c', '#7a5a8c'][m.id % 3], top: '#fffaf2', tie: { 1: '#58a55c', 2: '#d9442f', 3: '#3d8fc9' }[m.grade], ribbon: '#e8503a' };
+export const person = m => m.hero ? HINATA : { id: 'm' + m.id, art: 'm_' + ['bob', 'pony', 'short', 'long', 'spiky', 'twin'][m.style], name: `${PARTS[m.inst]}の${m.name}さん`, hair: HAIR[m.hair], style: ['bob', 'pony', 'short', 'long', 'spiky', 'twin'][m.style], eye: ['#8a5a3c', '#4f7a8c', '#7a5a8c'][m.id % 3], top: '#fffaf2', tie: { 1: '#58a55c', 2: '#d9442f', 3: '#3d8fc9' }[m.grade], ribbon: '#e8503a' };
 export const trial = {};
 let queue = [], typing = null, full = '', log = [], choosing = false, finish = null;
 export const talking = () => !!finish;
 function draw(c, ex) {
-  const el = $(c.id === 'teacher' ? 'castL' : 'castR'), src = trial[c.id]?.[ex] || ART[c.id]?.[ex] || trial[c.id]?.normal || ART[c.id]?.normal;
+  const el = $(c.id === 'teacher' ? 'castL' : 'castR'), k = c.art || c.id, src = trial[k]?.[ex] || ART[k]?.[ex] || trial[k]?.normal || ART[k]?.normal;
   if (src) { const i = new Image(); i.src = src; i.alt = `${c.name}(${EXPRESSIONS[ex]})`; el.replaceChildren(i); } else el.innerHTML = placeholder(c, ex);
 }
 const stop = () => { clearInterval(typing); typing = null; };

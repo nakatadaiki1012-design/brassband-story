@@ -1,11 +1,12 @@
 // 3Dの表示:場所の切り替え、カメラ、音符、部員を押したときの判定
 import * as T from '../vendor/three.module.min.js';
-import { buildRoom } from './room.js';
+import { buildRoom, stand } from './room.js';
+import { buildPark } from './park.js';
 import { buildHall, buildYard, buildCamp } from './stage.js';
-import { buildBand } from './band.js';
+import { buildBand, depth } from './band.js';
 export const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const V = document.getElementById('view');
-let renderer, scene, cam, hemi, sun, room, band, place = '', size = 6, ratio = 1, evening = false, mode = 'idle', focus = null, onTap = () => {}, onFrame = () => {}, onFps = () => {};
+let renderer, scene, cam, hemi, sun, room, band, place = '', size = 6, ratio = 1, evening = false, mode = 'idle', focus = null, shot = 'front', onTap = () => {}, onFrame = () => {}, onFps = () => {};
 const view = { yaw: 0, zoom: 1 }, notes = [], P = new T.Vector3();
 
 export function init(o) {
@@ -28,18 +29,21 @@ export function setTime(e) { evening = e; light(); fit(); }
 export const getTime = () => evening;
 // where: room(0〜2の段階) hall yard  roster: 部員の一覧、または見え方を試す人数
 export function setScene(where, roster, o = {}) {
-  if (Array.isArray(roster)) roster = roster.slice(0, 56);
-  const key = where === 'room' ? 'room' + (Array.isArray(roster) ? (roster.length > 34 ? 2 : roster.length > 20 ? 1 : 0) + '-' + Math.min(6, o.trophies || 0) : '2-6') : where;
-  if (key !== place) { if (room) { scene.remove(room.group); room.dispose(); } place = key; room = where === 'hall' ? buildHall() : where === 'yard' ? buildYard() : where === 'camp' ? buildCamp() : buildRoom(+key[4], +key.slice(6)); scene.add(room.group); light(); }
+  if (Array.isArray(roster)) roster = roster.slice(0, 56); shot = 'front'; room?.shot?.(shot); const far = where === 'park' ? depth(roster) : 0; if (far) stand();
+  const key = where === 'room' ? 'room' + (Array.isArray(roster) ? (roster.length > 34 ? 2 : roster.length > 20 ? 1 : 0) + '-' + Math.min(6, o.trophies || 0) : '2-6') : where + (far || '');
+  if (key !== place) { if (room) { scene.remove(room.group); room.dispose(); } place = key; room = where === 'hall' ? buildHall() : where === 'park' ? buildPark(far) : where === 'yard' ? buildYard() : where === 'camp' ? buildCamp() : buildRoom(+key[4], +key.slice(6)); scene.add(room.group); light(); }
   if (band) { scene.remove(band.group); band.dispose(); }
-  band = Array.isArray(roster) ? buildBand(roster.length, roster) : buildBand(roster); size = Array.isArray(roster) ? roster.length : roster; scene.add(band.group); if (o.solo) band.teacher.root.scale.setScalar(0); fit();
+  band = Array.isArray(roster) ? buildBand(roster.length, roster, where === 'park') : buildBand(roster); size = Array.isArray(roster) ? roster.length : roster; scene.add(band.group); if (o.solo) band.teacher.root.scale.setScalar(0); fit();
 }
+export const setShot = s => { shot = s; room.shot?.(s); fit(); }; // front:部員を正面から field:部員の後ろからグラウンドを見る
+export const park = () => room.park ? room : null;
 export function setMode(m, f = null) { mode = m; focus = f; }
 export function fit() {
-  const w = innerWidth, h = innerHeight; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); cam.aspect = w / h; const t = Math.tan(cam.fov * Math.PI / 360), tall = h > w * 1.2;
-  const wide = size < 12 ? 9.6 : size < 22 ? 11 : size < 41 ? 12.6 : 14.5, c = size < 12 ? .9 : size < 22 ? .4 : size < 41 ? -.6 : -1.4, d = Math.max(14 / (2 * t), wide / (2 * t * cam.aspect)) / view.zoom, yaw = Math.PI / 4 + view.yaw, pitch = tall ? .76 : .68;
+  const w = innerWidth, h = innerHeight; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); cam.aspect = w / h; const tall = h > w * 1.2, field = room?.park && shot === 'field'; cam.fov = field ? (tall ? 42 : 36) : 26; const t = Math.tan(cam.fov * Math.PI / 360);
+  const wide = size < 12 ? 9.6 : size < 22 ? 11 : size < 41 ? 12.6 : 14.5, c = size < 12 ? .9 : size < 22 ? .4 : size < 41 ? -.6 : -1.4, d = Math.max(14 / (2 * t), wide / (2 * t * cam.aspect)) / view.zoom, yaw = Math.PI / 4 + view.yaw, pitch = room?.park ? (tall ? .5 : .44) : tall ? .76 : .68;
+  if (field) { const back = tall ? 25 : 19, q = back / Math.SQRT2; cam.position.set(c - q + view.yaw * 14, tall ? 20 : 15.5, c - q - view.yaw * 14); cam.lookAt(c + 15, tall ? 0 : -1, c + 15); scene.fog.near = 90; scene.fog.far = 190; cam.setViewOffset(w, h, 0, 0, w, h); return cam.updateProjectionMatrix(); }
   cam.position.set(c + Math.sin(yaw) * Math.cos(pitch) * d, .4 + Math.sin(pitch) * d, c + Math.cos(yaw) * Math.cos(pitch) * d); scene.fog.near = d + 18; scene.fog.far = d + 70;
-  cam.lookAt(c, .4, c); cam.setViewOffset(w, h, 0, tall ? -h * .03 : Math.min(30, h * .03), w, h); cam.updateProjectionMatrix();
+  cam.lookAt(c, room?.park ? 2.4 : .4, c); cam.setViewOffset(w, h, 0, tall ? -h * .03 : Math.min(30, h * .03), w, h); cam.updateProjectionMatrix();
 }
 export const zoomBy = k => { view.zoom = Math.max(.7, Math.min(2.6, view.zoom * k)); fit(); };
 export function screen(m, y) { m.head.getWorldPosition(P); P.y += y; P.project(cam); return [(P.x + 1) / 2 * innerWidth, (1 - P.y) / 2 * innerHeight]; }
@@ -64,7 +68,7 @@ export function run(getMood) {
     requestAnimationFrame(loop); const raw = (ms - last) / 1000, dt = Math.max(0, Math.min(.05, raw)), playing = ['ensemble', 'tone', 'sing', 'part'].includes(mode) && !still; last = ms;
     band.update(ms / 1000, dt, { mode, focus, ...getMood(), still });
     for (const n of notes) { const u = n.userData; u.p += dt * .42; if (u.p > 1) { u.p -= 1; const l = band.members.filter(m => m.inst && m.play > .5); u.m = l[Math.random() * l.length | 0]; } n.visible = !!(playing && u.m && band.members.includes(u.m)); if (n.visible) { const r = u.m.root.position; n.position.set(r.x + Math.sin(u.p * 6 + u.m.seed * 9) * .22, r.y + 1.7 + u.p * 1.5, r.z); n.material.opacity = Math.min(1, u.p * 6) * (1 - u.p); } }
-    renderer.render(scene, cam); onFrame();
+    room.update?.(ms / 1000, playing, still); renderer.render(scene, cam); onFrame();
     if (raw > 0 && raw < 1) { acc += raw; frames++; }
     if (acc > 1.5) { const f = frames / acc; onFps(f); acc = frames = 0; slow = f < 28 ? slow + 1 : 0; if (slow > 1) { slow = 0; if (ratio > 1) { ratio = 1; fit(); } else sun.castShadow = false; } }
   };

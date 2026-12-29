@@ -1,5 +1,5 @@
 // ゲームの計算(画面とは切り離してある)
-import { SONGS, TUNES, EVENTS, CONTESTS, WHEN, SKILLS, HALLS, TRAITS, PARTS, DIVS, TEAMS, ENS, GEAR, GEARX, CAMPS, YEARS } from './data.js';
+import { SONGS, TUNES, EVENTS, CONTESTS, WHEN, SKILLS, HALLS, TRAITS, PARTS, DIVS, TEAMS, ENS, GEAR, GEARX, CAMPS, YEARS, BUDGETS, LIFE, truck } from './data.js';
 const R = Math.random, clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v)), sum = a => a.reduce((x, y) => x + y, 0), mean = a => a.length ? sum(a) / a.length : 0;
 const rnd = (a, b) => a + R() * (b - a), pickOne = a => a[R() * a.length | 0];
 const NAMES = '青木 石田 上野 大西 風間 北川 久保 小松 坂口 白石 杉本 高瀬 千葉 辻 遠山 中原 西田 野口 浜田 平野 藤井 星野 松永 三浦 村上 森下 矢野 横山 吉岡 和田 秋山 荒木 飯田 池田 泉 今井 岩崎 内田 江口 遠藤 大野 岡本 小川 奥村 片山 金子 川口 菊地 木下 工藤 熊谷 黒田 小池 近藤 佐野 沢田 柴田 島田 須藤 関口 田口 竹内 武田 田村 津田 土屋 手塚 寺田 内藤 中島 永井 成瀬 野村 萩原 橋本 服部 早川 原田 樋口 福島 古川 堀 本田 前田 増田 松本 丸山 水谷 宮崎 武藤 望月 安田 山崎 湯浅 吉村 若林 渡部'.split(' ');
@@ -13,15 +13,15 @@ function member(S, inst, grade, lo, hi, o = {}) {
   return { id, name: pickOne(free), inst, grade, trait: pickOne(TR), sk: SKILLS.map(() => rnd(lo, hi)), mood: rnd(48, 66), tired: 15, low: 0, join: rnd(-1, 1), stage: 0, hair: R() * 6 | 0, style: R() * 6 | 0, ...o };
 }
 export function newGame() {
-  const S = { v: 6, y: 1, w: 0, gear: {}, culture: 0, alumni: [], history: [], div: 'small', team: null, camp: null, ens: null, lead: 1, trophies: 0, next: 0, members: [], quits: [], song: null, piece: 0, unity: 16, tunes: { school: 38 }, rep: 10, image: 20, trust: 20, invite: 0, ads: 0, money: 150000, fee: 2000, ledger: [], accept: {}, done: {}, lesson: {}, spoke: false, contests: [], concert: null, hot: 't', seen: {} };
+  const S = { v: 6, y: 1, w: 0, gear: {}, age: {}, books: {}, budget: 'save', culture: 0, alumni: [], history: [], div: 'small', team: null, camp: null, ens: null, lead: 1, trophies: 0, next: 0, members: [], quits: [], song: null, piece: 0, unity: 16, tunes: { school: 38 }, rep: 10, image: 20, trust: 20, invite: 0, ads: 0, money: 150000, fee: 2000, ledger: [], accept: {}, done: {}, lesson: {}, spoke: false, contests: [], concert: null, hot: 't', seen: {} };
   [['c', 3], ['t', 2], ['s', 3], ['u', 3], ['f', 2], ['p', 3]].forEach(([i, g]) => S.members.push(member(S, i, g, 14, 26, i === 't' ? { hero: true, name: '水野 ひなた', trait: 'shy', sk: [32, 24, 26, 25, 30], mood: 58 } : {})));
   S.members.forEach(m => m.start = skill(m)); S.ledger.push([0, '学校の予算', 150000]);
   return S;
 }
-export function pay(S, name, yen) { yen = Math.round(yen); if (!yen) return; S.money += yen; S.ledger.push([S.w, name, yen, S.y]); if (S.ledger.length > 80) S.ledger.shift(); }
+export function pay(S, name, yen) { yen = Math.round(yen); if (!yen) return; S.money += yen; const k = name.replace(/「.*」/, '').replace(/^(.*)の(謝礼|運搬|楽器|レッスン|参加費と移動|移動)$/, (_, a, b) => ({ 謝礼: '行事の謝礼', 運搬: '行事の運搬', 楽器: '楽器の買いかえ', レッスン: 'レッスン', 参加費と移動: '大会の参加費と移動', 移動: 'アンサンブルの移動' })[b]); (S.books ||= {})[k] = (S.books[k] || 0) + yen; S.ledger.push([S.w, name, yen, S.y]); if (S.ledger.length > 80) S.ledger.shift(); }
 export function migrate(S) { // 以前の版の記録も続けられるようにする
   if (S?.v === 5) Object.assign(S, { v: 6, y: 1, gear: {}, culture: 5, alumni: [], history: [], div: S.song ? 'open' : 'small', team: null, camp: null, ens: null, lead: (S.members.find(m => m.hero) || S.members[0])?.id, trophies: 0 });
-  return S?.v === 6 && S.members?.length ? S : null;
+  return S?.v === 6 && S.members?.length ? (S.books ||= {}, S.age ||= {}, S.budget ||= 'save', S) : null;
 }
 
 // ---- 部全体の力 ----
@@ -60,7 +60,7 @@ export function judge(S, i, score) {
   const L = contests(S), c = L[i], top = i === 3, gauss = () => (R() + R() + R() + R() - 2) * 1.7;
   const names = top ? ['北嶺', '白鳥台', '港南第一', '桜ヶ岡', '青雲', '東雲', '緑が原', '清流'] : ['緑が原', '東雲', '北川台', '港南第一', '桜ヶ岡', '清流', '西山', '白鳥台'];
   const all = names.map((n, k) => ({ name: n + '高校', score: clamp(c.mean + gauss() * c.sd * 1 + (k < 2 ? 2 : 0)) })).concat({ name: 'わたしたち', me: true, score }).sort((a, b) => b.score - a.score);
-  const rank = all.findIndex(x => x.me) + 1, gold = top ? 88 : c.mean + 2, medalOf = s => s >= gold ? '金賞' : s >= gold - 9 ? '銀賞' : '銅賞';
+  const rank = all.findIndex(x => x.me) + 1, gold = top ? 86 : c.mean + 2, medalOf = s => s >= gold ? '金賞' : s >= gold - 9 ? '銀賞' : '銅賞';
   all.forEach((x, k) => { x.medal = medalOf(x.score); x.go = i < L.length - 1 && k < c.pass && x.medal !== '銅賞'; });
   const me = all[rank - 1]; S.contests.push({ i, score, medal: me.medal, go: me.go, rank }); if (me.medal === '金賞') { S.trophies++; } S.culture = clamp(S.culture + 1);
   const d = me.medal === '金賞' ? 9 : me.medal === '銀賞' ? 3 : -2; rise(S, 'rep', (d + (me.go ? 6 : 0)) * (S.div === 'small' ? .6 : 1)); S.members.forEach(m => { m.mood = clamp(m.mood + (me.go ? 8 : me.medal === '金賞' ? -2 : -5)); m.stage++; });
@@ -70,12 +70,12 @@ export function judge(S, i, score) {
 // ---- 毎週の練習 ----
 export const FAIL = S => { const t = avgOf(S, 'tired'); return t >= 70 ? 30 : t >= 50 ? 10 : 0; };
 // 伸びの限界は、部の文化と学年で上がる。長く育てた部ほど、上のほうまで伸びる
-const ceil = (S, m) => 44 + S.culture * .17 + m.grade * 2.5;
+const ceil = (S, m) => 44 + S.culture * .21 + m.grade * 2.5;
 // 評判や信頼は、高くなるほど上がりにくい
 const rise = (S, key, v) => S[key] = clamp(S[key] + (v > 0 ? v * Math.max(.1, 1.15 - S[key] / 95) : v));
 function grow(S, m, k, v) {
   const t = m.trait === 'hard' ? 1.15 : m.trait === 'rival' && S.members.filter(x => x.inst === m.inst).length > 1 ? 1.12 : 1;
-  m.sk[k] = clamp(m.sk[k] + v * t * (.55 + m.mood / 110) * (m.tired > 70 ? .5 : m.tired > 50 ? .8 : 1) * Math.max(.05, 1.3 - m.sk[k] / ceil(S, m)) * (S.lesson[m.inst] > S.w ? 1.2 : 1) * (k === 0 || k === 2 ? 1 + gear(S, m.inst) * .06 : 1));
+  m.sk[k] = clamp(m.sk[k] + v * t * (.55 + m.mood / 110) * (m.tired > 70 ? .5 : m.tired > 50 ? .8 : 1) * Math.max(.05, 1.37 - m.sk[k] / ceil(S, m)) * (S.lesson[m.inst] > S.w ? 1.2 : 1) * (k === 0 || k === 2 ? 1 + gear(S, m.inst) * .06 : 1));
 }
 const feel = (m, v) => m.mood = clamp(m.mood + v * (m.trait === 'calm' ? .5 : 1), m.hero || m.lead ? 25 : 0);
 const tire = (m, v) => m.tired = clamp(m.tired + v * (m.trait === 'hard' && v > 0 ? 1.2 : 1));
@@ -84,24 +84,27 @@ export const FLAT = { // 効果の大きさ。sk=[音色,リズム感,音程,技
   tone: { sk: [4.6, .4, 1, .4, .4], mood: -2, tired: 5 }, rhythm: { sk: [.4, 4.6, .4, 1, .4], mood: -1, tired: 5 }, pitch: { sk: [.8, .4, 4.6, 0, .8], mood: 0, tired: 2, unity: 1.5 },
   scale: { sk: [.8, .8, .4, 4.6, 0], mood: -2, tired: 6 }, listen: { sk: [.4, .4, .4, 0, 4.4], mood: 2, tired: 1 },
   part: { mood: 0, tired: 5 }, section: { sk: [.5, .5, .8, .5, .5], unity: 5, piece: 7, mood: 0, tired: 6 }, ensemble: { sk: [.4, .5, .4, .5, .7], unity: 3.5, piece: 11, mood: 1, tired: 8 },
-  rest: { mood: 6, tired: -24 }, invite: { mood: 1, tired: 4 }, bazaar: { mood: 1, tired: 6 }, ads: { mood: 1, tired: 4 }, proPart: { mood: 3, tired: 4 }, ens: { mood: 1, tired: 5, unity: 1.5 }, proBand: { sk: [1, 1, 1.6, .6, 2.4], unity: 6, piece: 10, mood: 3, tired: 7 },
+  rest: { mood: 6, tired: -24 }, invite: { mood: 1, tired: 4 }, bazaar: { mood: 1, tired: 6 }, ads: { mood: 1, tired: 4 }, proPart: { mood: 3, tired: 4 }, ens: { mood: 1, tired: 5, unity: 1.5 }, proBand: { sk: [2.2, 2, 2.6, 1.6, 3.4], unity: 7, piece: 15, mood: 3, tired: 7 },
 };
+export const lessonCost = (S, y) => S.budget === 'teach' ? y / 2 : y;
+export const care = S => S.members.reduce((a, m) => a + 420 + gear(S, m.inst) * 100, 0); // 良い楽器ほど、手入れにお金がかかる
+export function setBudget(S, id) { const b = BUDGETS[id], y = b.yen + (b.per || 0) * S.members.length; S.budget = id; if (y) pay(S, `予算方針「${b.name}」`, -y); }
 export function practice(S, id, opt) {
   const E = FLAT[id], bad = R() * 100 < (E.tired < 0 || ['invite', 'bazaar', 'ads'].includes(id) ? 0 : FAIL(S)), k = bad ? .5 : 1, n = S.members.length, notes = [];
-  if (E.sk && !E.piece) S.culture = clamp(S.culture + .3); if (id === 'part' || id === 'ens') S.culture = clamp(S.culture + .3); // 部の文化
+  if (E.sk && !E.piece) S.culture = clamp(S.culture + .3); if (['part', 'ens', 'proPart', 'proBand'].includes(id)) S.culture = clamp(S.culture + (id === 'proBand' ? .6 : .3)); // 部の文化
   const small = clamp(Math.sqrt(18 / n), .6, 1.4); // 少人数ほど、まとまりやすい
   const before = { p: S.piece, u: S.unity };
   for (const m of S.members) {
     E.sk?.forEach((v, i) => grow(S, m, i, v * k));
     if (id === 'part' || id === 'proPart') {
-      if (m.inst === opt) { const o = [0, 1, 2, 3, 4].sort((a, b) => m.sk[a] - m.sk[b]), v = (id === 'proPart' ? 8 : 5.5) * (S.hot === opt ? 1.35 : 1); grow(S, m, o[0], v * k); grow(S, m, o[1], v * k); o.slice(2).forEach(i => grow(S, m, i, v * .4 * k)); feel(m, 2); }
-      else grow(S, m, [...m.sk.keys()].sort((a, b) => m.sk[a] - m.sk[b])[0], 1.8 * k); // ほかの部員は個人練習
+      if (m.inst === opt) { const o = [0, 1, 2, 3, 4].sort((a, b) => m.sk[a] - m.sk[b]), v = (id === 'proPart' ? 14 : 5.5) * (S.hot === opt ? 1.35 : 1); grow(S, m, o[0], v * k); grow(S, m, o[1], v * k); o.slice(2).forEach(i => grow(S, m, i, v * (id === 'proPart' ? .6 : .4) * k)); feel(m, 2); }
+      else grow(S, m, [...m.sk.keys()].sort((a, b) => m.sk[a] - m.sk[b])[0], (id === 'proPart' ? 4.6 : 1.8) * k); // ほかの部員は個人練習
     }
     if (id === 'ens') { const inn = S.ens.ids.includes(m.id); m.sk.forEach((_, i) => grow(S, m, i, (inn ? 2.4 : .5) * k)); }
     feel(m, bad ? -5 : E.mood); tire(m, E.tired);
   }
   if (id === 'ens') S.ens.prep = clamp(S.ens.prep + 22 * k);
-  if (id === 'part') S.prep = S.w; if (id === 'section') S.prep = S.w;
+  if (id === 'part' || id === 'proPart') S.prep = S.w; if (id === 'section') S.prep = S.w;
   const ready = S.prep != null && S.w - S.prep <= 2 || id === 'proBand';
   if (E.unity) S.unity = clamp(S.unity + E.unity * small * k * (1.2 - S.unity / 100) * (id === 'ensemble' && !ready ? .6 : 1));
   if (['ensemble', 'proBand', 'section', 'part'].includes(id)) {
@@ -112,7 +115,7 @@ export function practice(S, id, opt) {
   if (id === 'invite') { S.invite = Math.min(4, S.invite + 2); rise(S, 'image', 5); }
   if (id === 'ads') S.ads = Math.min(100, S.ads + 35);
   if (id === 'bazaar') pay(S, 'バザーの売り上げ', 18000 + S.trust * 300);
-  if (id === 'proPart') { pay(S, `${PARTS[opt]}のレッスン`, -20000); S.lesson[opt] = S.w + 5; } if (id === 'proBand') pay(S, '合奏指導の講師', -40000);
+  if (id === 'proPart') { pay(S, `${PARTS[opt]}のレッスン`, -lessonCost(S, 20000)); S.lesson[opt] = S.w + 5; } if (id === 'proBand') pay(S, '合奏指導の講師', -lessonCost(S, 40000));
   return { bad, notes, dp: S.piece - before.p, du: S.unity - before.u };
 }
 export function talkTo(S, m, how) {
@@ -123,7 +126,7 @@ export function talkTo(S, m, how) {
 
 // ---- 行事 ----
 export function join(S, how) {
-  const rows = [['もともとの希望者', 3], [`演奏の評判 ${Math.round(S.rep)}`, Math.round(S.rep) * .08], [`部のイメージ ${Math.round(S.image)}`, Math.round(S.image) * .1], ['勧誘のがんばり', S.invite]], n = Math.floor(sum(rows.map(r => r[1])) + 1e-9), add = [];
+  const rows = [['もともとの希望者', 3], [`演奏の評判 ${Math.round(S.rep)}`, Math.round(S.rep) * .08], [`部のイメージ ${Math.round(S.image)}`, Math.round(S.image) * .1], ['勧誘のがんばり', S.invite], ...(S.fee === 2000 ? [] : [['部費の負担', S.fee < 2000 ? S.members.length * .06 : -S.members.length * .06]])], n = Math.floor(sum(rows.map(r => r[1])) + 1e-9), add = [];
   const goal = S.members.length + n, want = { ...IDEAL }; for (const p of { wood: 'fcs', brass: 'thb', base: 'up' }[how] || '') want[p] *= 1.5;
   for (let i = 0; i < n; i++) {
     const inst = Object.keys(want).map(p => [p, want[p] * goal - S.members.filter(m => m.inst === p).length]).sort((a, b) => b[1] - a[1])[0][0];
@@ -132,11 +135,11 @@ export function join(S, how) {
   S.unity = clamp(S.unity - 4); return { n, rows, pro: add.filter(m => m.pro).length };
 }
 export function show(S, e, tune) { // 小さな演奏会
-  const t = TUNES[tune], ok = e.like.includes(t.kind), q = clamp(mean(band(S)) * .5 + S.unity * .15 + (S.tunes[tune] || 0) * .4 + (ok ? 12 : -6) + 4), k = clamp((q - 12) / 38, -.4, 1.4), got = [];
-  const up = (key, name, v) => { if (!v) return; const old = S[key]; rise(S, key, v * k); got.push([name, Math.round(S[key] - old)]); };
+  const t = TUNES[tune], ok = e.best === tune || e.like.includes(t.kind), q = clamp(mean(band(S)) * .5 + S.unity * .15 + (S.tunes[tune] || 0) * .4 + (ok ? 12 : -6) + (e.best === tune ? 6 : 0) + 4), k = clamp((q - 12) / 38, -.4, 1.4), got = [];
+  const up = (key, name, v) => { if (!v) return; const old = S[key]; rise(S, key, v * k * (key === 'trust' && S.budget === 'town' ? 1.5 : 1)); got.push([name, Math.round(S[key] - old)]); };
   up('rep', '演奏の評判', e.rep); up('image', '部のイメージ', e.image); up('trust', '地域の信頼', e.trust);
   S.members.forEach(m => { feel(m, (e.mood || 0) + (q > 45 ? 3 : q > 25 ? 1 : -3)); tire(m, 4 + (e.tired || 0)); m.stage++; if (e.skill) grow(S, m, 4, e.skill); });
-  if (e.pay) pay(S, `${e.name}の謝礼`, e.pay); if (e.car) pay(S, `${e.name}の運搬`, -e.car); S.keep = tune; S.shows = (S.shows || 0) + 1;
+  if (e.pay) pay(S, `${e.name}の謝礼`, e.pay * (S.budget === 'town' ? 1.5 : 1)); if (e.car) pay(S, `${e.name}の運搬`, -e.car); S.keep = tune; S.shows = (S.shows || 0) + 1;
   return { q, ok, got };
 }
 export function decline(S) { S.trust = clamp(S.trust - 3); }
@@ -155,19 +158,22 @@ export function endWeek(S) {
   for (const m of S.members) {
     if (!m.worry && w0 > 4 && R() < .013 && !m.hero) m.worry = 5; // 悩みごと。話を聞くと解決する
     let d = rnd(-4, 3.4) + (36 - m.mood) * .09 + (m.join || 0) * 2 + Math.min(1.2, cheer * .4) + (S.fee >= 3000 ? -.6 : S.fee <= 1000 ? .3 : 0); if (m.tired > 60) d -= 3; if (m.tired > 80) d -= 3; if (skill(m) < avg - 9) d -= .8; if (m.mood > 80) d -= 1; if (m.worry) { d -= 8; m.worry--; }
-    feel(m, d); m.tired = clamp(m.tired - 3); m.low = m.mood < 24 ? m.low + 1 : 0; if (m.low >= 3 && S.members.length - leave.length > 4) leave.push(m); else if (m.low) warn.push(m);
+    if (S.budget === 'care') d += .5; feel(m, d); m.tired = clamp(m.tired - (S.budget === 'care' ? 4.5 : 3)); m.low = m.mood < 24 ? m.low + 1 : 0; if (m.low >= 3 && S.members.length - leave.length > 4) leave.push(m); else if (m.low) warn.push(m);
   }
   for (const t in S.tunes) if (t !== S.keep && S.tunes[t] > 25) S.tunes[t] -= 1; S.keep = null;
   if (T > 60) S.image = clamp(S.image - 1);
-  if (S.w % 4 === 3) { leadHelp(S); pay(S, '部費', S.members.length * S.fee); pay(S, '楽器の手入れ', -S.members.length * 420); }
+  if (S.w % 4 === 3) { leadHelp(S); pay(S, '部費', S.members.length * S.fee); pay(S, '楽器の手入れ', -care(S)); }
   S.w++; S.spoke = false; const own = [...new Set(S.members.map(m => m.inst))]; S.hot = pickOne(own);
   return { warn, leave };
 }
 export const keepChance = m => Math.round(clamp(35 + m.stage * 3 + (m.trait === 'calm' ? 15 : 0) - m.tired * .2, 10, 75));
 export function persuade(m) { const ok = R() * 100 < keepChance(m); if (ok) { m.mood = 45; m.worry = 0; m.tired = clamp(m.tired - 20); m.low = 0; } return ok; }
 export function quit(S, m) { S.members = S.members.filter(x => x !== m); S.quits.push(m.name); S.image = clamp(S.image - 4); S.unity = clamp(S.unity - 3); S.members.forEach(x => feel(x, x.inst === m.inst ? -6 : -2)); }
-export function forecast(S) { // 3月末の残高の見込み
-  let v = S.money + Math.max(0, 12 - Math.floor(S.w / 4)) * S.members.length * (S.fee - 420); if (S.w <= CONTESTS[0].w) v -= 60000 + team(S).length * 1000; if (!S.concert) v -= 150000; return Math.round(v);
+export const tripCost = (S, c) => c.cost + c.ride * team(S).length + truck(team(S).length);
+export function forecast(S) { // 3月末の残高の見込みと、その内わけ
+  const n = S.members.length, rows = [['今のお金', S.money], ['これからの部費', (12 - Math.floor(S.w / 4)) * n * S.fee], ['これからの楽器の手入れ', -(12 - Math.floor(S.w / 4)) * care(S)]], L = contests(S), i = S.contests.length, on = !i || S.contests[i - 1].go;
+  if (S.w <= WHEN.camp && S.camp && !S.done.camped) rows.push([CAMPS[S.camp].name, -CAMPS[S.camp].yen * n]); if (on && L[i] && S.w <= L[i].w) rows.push([L[i].name, -tripCost(S, L[i])]); if (!S.concert) rows.push(['定期演奏会(300席の場合)', -120000 - truck(n)]);
+  return { rows, total: Math.round(sum(rows.map(r => r[1]))) };
 }
 export function report(S) {
   const last = S.contests.at(-1), c = S.concert || {}, D = DIVS[S.div], contest = !last ? 0 : last.i === 3 && last.medal === '金賞' ? 35 : D.pts[last.i] + (last.medal === '金賞' ? 2 : 0), ens = S.ens?.results?.at(-1), up = mean(S.members.map(m => skill(m) - m.start));
@@ -184,7 +190,7 @@ export function camp(S, theme) {
   S.prep = S.w; S.culture = clamp(S.culture + 2); return [S.piece - before[0], S.unity - before[1]];
 }
 export const gearCost = (S, p) => { const l = gear(S, p); return l >= 3 ? null : Math.round(GEAR[p] * (GEARX[l + 1] - GEARX[l]) / 1000) * 1000; };
-export function buy(S, p) { const y = gearCost(S, p); if (y == null || y > S.money) return false; pay(S, `${PARTS[p]}の楽器`, -y); S.gear[p] = gear(S, p) + 1; S.members.filter(m => m.inst === p).forEach(m => feel(m, 10)); return true; }
+export function buy(S, p) { const y = gearCost(S, p); if (y == null || y > S.money) return false; pay(S, `${PARTS[p]}の楽器`, -y); S.gear[p] = gear(S, p) + 1; (S.age ||= {})[p] = 0; S.members.filter(m => m.inst === p).forEach(m => feel(m, 10)); return true; }
 export const ensTeams = S => TEAMS.filter(t => Object.entries(t.need).every(([p, n]) => S.members.filter(m => m.inst === p && m.grade < 3).length >= n || S.members.filter(m => m.inst === p).length >= n));
 export function ensPick(S, id, how) { const t = TEAMS.find(t => t.id === id), v = m => skill(m) - (how === 'young' ? m.grade * 40 : 0); return Object.entries(t.need).flatMap(([p, n]) => S.members.filter(m => m.inst === p).sort((a, b) => v(b) - v(a)).slice(0, n)); }
 export function ensEnter(S, id, how) { const l = ensPick(S, id, how); S.ens = { id, ids: l.map(m => m.id), prep: 0, results: [] }; pay(S, 'アンサンブルの参加費と楽譜', -15000); l.forEach(m => feel(m, 5)); return l; }
@@ -207,10 +213,13 @@ export function nextYear(S) {
   const out = S.members.filter(m => m.grade === 3), stay = S.members.filter(m => m.grade < 3), b0 = mean(band(S));
   out.forEach(m => S.alumni.push([m.name, m.inst, S.y, m.mood > 50 ? 1 : 0])); stay.forEach(m => { m.grade++; m.tired = 8; m.low = 0; m.mood = clamp(m.mood * .8 + 11); m.start = skill(m); }); S.members = stay;
   while (S.members.length < 3) { const m = member(S, pickOne(['c', 't', 's']), 2, 12, 22); m.start = skill(m); S.members.push(m); } // 廃部を防ぐための転部
+  const worn = []; S.age ||= {}; for (const p in S.gear) if (S.gear[p] && (S.age[p] = (S.age[p] || 0) + 1) >= LIFE) { S.gear[p]--; S.age[p] = 0; worn.push(PARTS[p]); }
+  if (S.money < 0) { pay(S, '保護者会からの援助', -S.money); S.trust = clamp(S.trust - 6); }
+  (S.closed ||= []).push(S.books); S.books = {}; S.budget = 'save';
   S.y++; S.w = 0; S.unity = clamp(S.unity * (.45 + S.culture / 400)); S.rep = clamp(S.rep * .88); S.image = clamp(S.image * .85 + 4); S.trust = clamp(S.trust * .94); S.culture = clamp(S.culture * .96);
   Object.assign(S, { song: null, piece: 0, invite: 0, ads: 0, accept: {}, done: {}, lesson: {}, spoke: false, contests: [], concert: null, quits: [], team: null, camp: null, ens: null, prep: null, keep: null }); for (const t in S.tunes) S.tunes[t] = Math.max(20, S.tunes[t] * .65);
-  const got = [['学校の予算', 150000 + Math.round(S.rep) * 1200], ['後援会と卒業生の寄付', Math.round(S.trust) * 1500 + S.alumni.filter(a => a[3]).length * 1500]]; got.forEach(([n, v]) => pay(S, n, v));
-  return { out, stay, got, drop: b0 - mean(band(S)) };
+  const got = [['学校の予算', 150000 + Math.round(S.rep) * 1200], ['後援会と卒業生の寄付', Math.round(S.trust) * 1200 + Math.min(80, S.alumni.filter(a => a[3]).length) * 1000]]; got.forEach(([n, v]) => pay(S, n, v));
+  return { out, stay, got, worn, drop: b0 - mean(band(S)) };
 }
 export function ending(S) {
   const h = S.history, gold = h.filter(x => x.i === 3 && x.medal === '金賞').length, nat = h.filter(x => x.i === 3).length, last = h.at(-1), quits = sum(h.map(x => x.quit)), avg = mean(h.map(x => x.total));

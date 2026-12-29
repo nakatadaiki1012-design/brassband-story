@@ -5,7 +5,8 @@ import { merge, box, cyl, ball, toon } from './parts.js';
 export const CENTER = [3.4, 3.4];               // 指揮者の位置
 let level = 2;                                  // 部の段階:0=弱小 1=中堅 2=強豪
 export const flat = () => { level = 0; };
-export const RISER = r => !level ? 0 : r > 7.1 ? .6 : r > 5.8 ? .4 : r > 4.5 ? .2 : 0; // ひな壇の高さ
+export const STEP_H = .5, stand = () => { level = 'park'; }; // 野球場は1列ごとに段が上がる
+export const RISER = r => level === 'park' ? Math.max(0, Math.floor((r - 1.6) / 1.3)) * STEP_H : !level ? 0 : r > 7.1 ? .6 : r > 5.8 ? .4 : r > 4.5 ? .2 : 0; // ひな壇の高さ
 const W = -7.5, E = 5.8, L = E - W, M = (E + W) / 2, H = 3.7, Q = Math.PI / 2;
 
 const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
