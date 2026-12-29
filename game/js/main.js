@@ -116,6 +116,7 @@ function people() {
 }
 function member(m) {
   info(m.name, `<p><b>${m.grade}年 ${PARTS[m.inst]}</b>${m.pro ? ' 経験者' : ''}<br>${TRAITS[m.trait][0]}:${TRAITS[m.trait][1]}</p>${bars(m.sk)}${list([['腕前(5つの平均)', Math.round(X.skill(m))], ['やる気', `${Math.round(m.mood)} ${face(m.mood)}`], ['練習量(やる気で増え、疲れで減る)', X.amountWord(X.amount(m))], ['疲れ', Math.round(m.tired)], ['出番の数', m.stage]])}
+  ${m.feats?.length ? `<h3>できるようになったこと(${m.feats.length})</h3>${list(m.feats.slice(-6).reverse().map(f => [f[2], `${f[0]}年目 ${X.weekName(f[1]).replace(/.週$/, '')}`]))}` : '<p><small>力が伸びると、ここに「できるようになったこと」が書きたされます。</small></p>'}
   ${m.worry ? '<p><b class="alert">悩みを抱えているようです。「話を聞く」と軽くなります。</b></p>' : ''}${m.low ? `<p><b class="alert">やめたい気持ちが${m.low}週続いています。3週続くと、退部の相談に来ます。</b></p>` : ''}<h3>声をかける</h3><div class="seg"><button type="button" data-say="praise" data-id="${m.id}" ${S.spoke || busy ? 'disabled' : ''}>ほめる</button><button type="button" data-say="advise" data-id="${m.id}" ${S.spoke || busy ? 'disabled' : ''}>助言する</button><button type="button" data-say="listen" data-id="${m.id}" ${S.spoke || busy ? 'disabled' : ''}>話を聞く</button></div>
   <p>${S.spoke ? '今週の声かけは終わりました。' : 'ほめる:やる気。助言する:苦手な力。話を聞く:やる気と疲れ。性格によって効き方が変わります。'}</p><p><button type="button" data-back="1">一覧へ</button></p>`);
 }
@@ -205,9 +206,31 @@ $('planGo').onclick = async () => {
   const r = X.practice(S, k, o), d = X.band(S).map((v, i) => [SKILLS[i], v - b0[i]]).filter(x => x[1] >= .15).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n, v]) => `${n} +${v.toFixed(1)}`); if (r.dp > .5) d.push(`完成度 +${Math.round(r.dp)}`); if (r.du > .8) d.push(`まとまり +${Math.round(r.du)}`); if (TUNES[P.ens] && S.tunes[P.ens] - t0 > .5) d.push(`${TUNES[P.ens].name} +${Math.round(S.tunes[P.ens] - t0)}`);
   const air = r.idle >= Math.max(2, S.members.length / 6) ? `${r.idle}人は、練習に身が入っていないようだ` : r.eager >= Math.max(2, S.members.length / 5) ? `やる気の高い${r.eager}人は、残って自主練もした` : '';
   toast([r.bad ? '疲れで集中が切れ、効果は半分だった' : '', d.join(' '), ...r.notes, air].filter(Boolean).join('\n') || 'ひと息ついた', 3200 / speed); status(); await wait(r.notes.length || r.bad || air ? 2800 : 1700); A.stop(.7); V.setMode('idle');
-  await memo(k);
+  await feats(); await memo(k);
   await weekend(); await endOfWeek(); await begin();
 };
+// できるようになったこと:5つの力が節目をこえるたび、その部員の記録に残る
+const STEP = [25, 40, 55, 70, 85], FEAT = [
+  ['まっすぐな音を8拍のばせるようになった', '音の出だしがきれいになった', '小さい音でも芯のある音が出せるようになった', 'ホールの後ろまで届く音になった', '聴いた人がふり向く音色になった'],
+  ['メトロノームに合わせて吹けるようになった', '裏拍を感じて吹けるようになった', '速い曲でも走らなくなった', 'まわりのテンポを引っぱれるようになった', 'どんなリズムも体で感じられるようになった'],
+  ['自分の音が高いか低いか分かるようになった', 'となりの人と音を合わせられるようになった', '和音の中で自分の音を直せるようになった', 'どの音域でも音程が安定した', 'パートの音程の柱になった'],
+  ['基本の音階を1つ通せるようになった', '苦手だった指回しを通せるようになった', '全部の調の音階を吹けるようになった', '速い所でも転ばなくなった', '難しいソロを任せられるようになった'],
+  ['強弱をつけて吹けるようになった', 'フレーズを歌うように吹けるようになった', '曲の気持ちを音に乗せられるようになった', '聴く人の心を動かす演奏ができるようになった', '自分だけの歌い方を見つけた']];
+const stepOf = v => STEP.filter(x => v >= x).length;
+function grown() { for (const m of S.members) { m.first ??= Math.round(X.skill(m)); m.lv ??= m.sk.map(stepOf); m.feats ||= []; } }
+async function feats() {
+  if (demo) return; grown(); const got = [];
+  for (const m of S.members) m.sk.forEach((v, k) => { const l = stepOf(v); if (l > m.lv[k]) { m.lv[k] = l; const t = 'pk'.includes(m.inst) ? FEAT[k][l - 1].replace(/吹け/g, '演奏でき').replace('まっすぐな音を8拍のばせる', '粒のそろった音を出せる') : FEAT[k][l - 1]; m.feats.push([S.y, S.w, t]); got.push([m, t]); } });
+  if (!got.length) return; const [m, t] = got[(S.y * 48 + S.w) % got.length];
+  toast(`${mention(m)}が\n${t}${got.length > 1 ? `\nほかに${got.length - 1}つの「できた」があった` : ''}`, 2800); await wait(1900);
+}
+const MENU_N = { tone: 'ロングトーン', own: '苦手の克服', rhythm: 'リズム', scale: '音階と指', pitch: '音程', listen: '聴く', part: '友だちと合わせる', ens: '曲の練習', basic: 'みんなで基礎', rest: 'おわりに', pro: 'レッスンの準備' };
+function todayMenu(have) {
+  const now = S.y * 48 + S.w, pick = cs => { const l = MEMOS.filter(n => cs.includes(n.c) && have.includes(n.id)); return l.length ? l[now % l.length] : null; };
+  const l = [pick(['tone', 'own']), pick(['rhythm', 'scale']), pick(['pitch', 'listen']), pick(['part', 'ens', 'basic']), pick(['rest', 'pro'])].filter(Boolean).slice(0, 4); if (l.length < 3) return `<h3>今日の練習メニュー</h3><p>コツが3つ以上、いろいろな種類で集まると、ここに30分の練習メニューができます。</p>`;
+  const min = l.length === 4 ? [8, 8, 7, 7] : [10, 10, 10];
+  return `<h3>今日の練習メニュー(30分)</h3><p>集めたコツから、今週のおすすめを組みました。週が変わると入れかわります。自分の楽器でためしてみてください。</p>${list(l.map((n, i) => [`<b>${MENU_N[n.c]}</b> ${n.t}<br><small>${n.text}</small>`, `${min[i]}分`]))}`;
+}
 // 練習ノート:練習のあと、部員の気づきが少しずつ集まる
 const MEMOS = Object.entries(MEMO).flatMap(([c, l]) => l.map((n, i) => ({ id: c + i, c, t: n[0], text: n[1], say: n[2] })));
 async function memo(k) {
@@ -217,7 +240,7 @@ async function memo(k) {
   const M = X.active(S), m = M[(now * 7 + have.length * 3) % M.length]; if (!m || m.mood < 35) return;
   have.push(n.id); S.memoAt = now; await talk([[person(m), 'smile', `先生、聞いてください!\n${n.say}`]]); toast(`練習ノートに書いた(${have.length}/${MEMOS.length})\n「${n.t}」`, 2600); await wait(1500);
 }
-function memoBook() { const have = S.memo || []; info('練習ノート', `<p>部員たちの気づきを書きとめたノートです。<b>本当の練習でも使えるコツ</b>なので、自分の楽器でもためしてみてください。</p><p class="big">${have.length} / ${MEMOS.length}</p>${have.length ? MEMOS.filter(n => have.includes(n.id)).map(n => `<h3>${n.t}</h3><p>${n.text}</p>`).join('') : '<p>まだ何も書かれていません。練習を重ねると、少しずつ増えていきます。</p>'}${have.length < MEMOS.length ? '<p><small>いろいろな練習をすると、新しい気づきが見つかります。</small></p>' : '<p><b>ノートが全部うまりました。</b></p>'}`); }
+function memoBook() { const have = S.memo || []; info('練習ノート', `<p>部員たちの気づきを書きとめたノートです。<b>本当の練習でも使えるコツ</b>なので、自分の楽器でもためしてみてください。</p><p class="big">${have.length} / ${MEMOS.length}</p>${todayMenu(have)}<h3>集めたコツ</h3>${have.length ? MEMOS.filter(n => have.includes(n.id)).map(n => `<p><b>${n.t}</b><br>${n.text}</p>`).join('') : '<p>まだ何も書かれていません。練習を重ねると、少しずつ増えていきます。</p>'}${have.length < MEMOS.length ? '<p><small>いろいろな練習をすると、新しい気づきが見つかります。</small></p>' : '<p><b>ノートが全部うまりました。</b></p>'}`); }
 
 // ---- 行事と大会 ----
 const tuneList = () => Object.entries(S.tunes);
@@ -381,7 +404,7 @@ async function newYear() {
   await chooseFee(); await budget(); toast(`${S.y}年目が始まった`);
 }
 async function offer(e) { const c = CLIENTS[e.id], who = CAST[c[0]]; await talk([[who, 'normal', c[1]]]); S.accept[e.id] = await sheet(`<h2>演奏の依頼が来ました</h2><p><b>${X.weekName(e.w)}(来週末) ${e.name}</b><br>${e.text}</p>${list([['喜ばれる曲', e.like.join('、')], ['謝礼', e.pay ? yen(e.pay) : 'なし'], ['運搬費', yen(-e.car)], ['得られるもの', [e.trust && '地域の信頼', e.image && '部のイメージ', e.rep && '評判', e.skill && '表現力'].filter(Boolean).join('、')]])}`, [{ t: '引き受ける', v: true, go: 1 }, { t: '今回は断る', sub: '地域の信頼が少し下がる。行事の週は、準備で練習の効き目が2割下がる', v: false }]) || (X.decline(S), false); await talk([S.accept[e.id] ? [who, 'smile', c[2]] : [who, 'sad', c[3]]]); }
-async function begin() {
+async function begin() { if (!demo) grown();
   setBusy(true); status(); const w = S.w; cueN = 0;
   if (w >= 48) return finale();
   if (w === 0 && S.y > 1) await once('story', newYear);
@@ -404,6 +427,12 @@ async function begin() {
   if (w === WHEN.camp && S.camp && !S.done.camped) { save(); if (await campWeek()) { S.done.camped = 1; status(); await weekend(); await endOfWeek(); return begin(); } }
   await coach(); save(); setBusy(false); status();
 }
+// 卒業の前に、3年生の3年間をふり返る
+async function lookBack(third) {
+  if (!third.length) return; grown(); const up = m => Math.round(X.skill(m)) - m.first, best = [...third].sort((a, b) => up(b) - up(a))[0], f = best.feats || [];
+  await talk([[person(best), 'normal', `先生。入部した日の音、\n覚えていますか。\n腕前は${best.first}しかなかったんです。`], [person(best), 'smile', f.length ? `「${f.at(-1)[2].replace(/(ようになった|になった|を見つけた)$/, '')}」……\n昔のわたしが聞いたら、\nきっと信じません。` : '少しずつでも、\n昨日よりいい音になる。\nそれが楽しかったんです。'], [person(best), 'smile', '毎日の練習は地味だったけど、\n全部、今の音につながっていました。\n続けてよかったです。']]);
+  await sheet(`<h2>3年生の3年間</h2><p>卒業していく${third.length}人が、入部してから積み上げたものです。</p>${list(third.map(m => [`<b>${m.name}</b>(${PARTS[m.inst]})<br><small>できるようになったこと ${(m.feats || []).length}個${(m.feats || []).length ? ` 最後は「${m.feats.at(-1)[2]}」` : ''}</small>`, `腕前 ${m.first} → ${Math.round(X.skill(m))}`]))}<p>いちばん伸びたのは${mention(best)}(+${up(best)})。<b>上手な人ほど、地味な練習を続けた人でした。</b></p>`, [{ t: '送り出す', go: 1, v: 1 }]);
+}
 async function finale() {
   const third = S.members.filter(m => m.grade === 3), l = X.lead(S), next = S.members.find(m => m.lead && m.grade < 3) || S.members.filter(m => m.grade < 3)[0], hero = third.find(m => m.hero), last = hero || third.find(m => m.id === l.id) || third[0];
   if (S.history.at(-1)?.y !== S.y) {
@@ -412,6 +441,7 @@ async function finale() {
   }
   const r = X.report(S), t = r.total;
   await sheet(`<h2>${S.y}年目の成績表</h2><p class="big">${t}点</p><p>${t >= 75 ? '県内で知らない人のいない部になりました。' : t >= 60 ? '堂々とした1年でした。' : t >= 45 ? '手ごたえのある1年でした。来年が楽しみです。' : t >= 32 ? '確かな土台ができました。' : '悔しさの残る1年。でも、種はまかれました。'}${S.history.length > 1 ? `去年より${sg(t - S.history.at(-2).total)}点。` : ''}</p>${list(r.rows.map(([n, v, m, x]) => [`${n}(${x})`, `${Math.round(v)} / ${m}`]))}`, [{ t: '卒業式へ', v: 1, go: 1 }]);
+  await lookBack(third);
   if (S.y >= YEARS) return theEnd();
   const G = X.nextYear(S);
   await sheet(`<h2>${G.out.length}人が卒業しました</h2><p>${G.out.map(m => `${m.name}(${PARTS[m.inst]})`).join('、') || '今年の卒業生はいません。'}</p>${list([['残った部員', `${S.members.length}人`], ['部全体の力', G.drop > .05 ? `−${G.drop.toFixed(1)}` : G.drop < -.05 ? `+${(-G.drop).toFixed(1)}` : '変わらず', G.drop > .05 ? 'minus' : ''], ['まとまり', `${Math.round(S.unity)}からの出発`], ['部の文化', Math.round(S.culture)], ...G.got.map(([n, v]) => [n, yen(v)]), ...(G.worn.length ? [['古くなった楽器', G.worn.join('、')]] : [])])}<p>部の文化が育っているほど、まとまりが残り、新入生も早く力をつけます。</p>`, [{ t: `${S.y}年目へ`, v: 1, go: 1 }]);
