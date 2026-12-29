@@ -32,6 +32,7 @@ export const TUNES = {
 const at = (m, w) => ((m + 8) % 12) * 4 + w - 1;
 export const WHEN = { join: at(4, 3), song: at(5, 1), team: at(6, 4), camp: at(7, 3), leader: at(11, 1), plan: at(11, 1), ens: at(11, 3), concert: at(3, 3) };
 export const YEARS = 10;
+export const EXAMS = [at(5, 4), at(12, 1), at(2, 4)]; // 定期テストの週。部活は短くなる
 export const CONTESTS = [
   { w: at(7, 4), name: '地区大会', mean: 41, sd: 6, pass: 4, cost: 20000, ride: 1000 }, { w: at(8, 2), name: '県大会', mean: 55, sd: 6, pass: 3, cost: 30000, ride: 2000 },
   { w: at(8, 4), name: '支部大会', mean: 68, sd: 6, pass: 2, cost: 40000, ride: 5000 }, { w: at(10, 4), name: '全国大会', mean: 81, sd: 5, pass: 0, cost: 60000, ride: 20000 },
@@ -62,7 +63,7 @@ export const TEAMS = [
   { id: 'wood5', name: '木管五重奏', need: { f: 1, c: 2, s: 1, h: 1 } }, { id: 'brass5', name: '金管五重奏', need: { t: 2, h: 1, b: 1, u: 1 } }, { id: 'perc4', name: '打楽器四重奏', need: { p: 4 } }, { id: 'brass8', name: '金管八重奏', need: { t: 3, h: 1, b: 3, u: 1 } },
 ];
 export const ENS = [{ w: at(1, 2), name: 'アンサンブル県大会', mean: 48, sd: 7, pass: 3 }, { w: at(2, 3), name: 'アンサンブル支部大会', mean: 72, sd: 6, pass: 2 }, { w: at(3, 2), name: 'アンサンブル全国大会', mean: 81, sd: 4, pass: 0 }];
-export const GEAR = { f: 120000, c: 120000, s: 180000, h: 250000, t: 150000, b: 150000, u: 350000, p: 400000 };
+export const GEAR = { f: 80000, c: 80000, s: 120000, h: 160000, t: 100000, b: 100000, u: 220000, p: 250000 };
 export const GEARS = ['古い楽器', '整備した中古', '新しい楽器', '最高級の楽器'], GEARX = [0, .5, 1, 1.8];
 export const CAMPS = [null, { name: '学校に泊まる合宿', yen: 2000, k: .6, text: '体育館で寝泊まりする手作りの合宿。' }, { name: '高原の合宿所', yen: 6000, k: 1, text: '涼しい高原で、朝から晩まで音楽づけ。' }];
 // 1年の予算の使い道。4月に1つ選ぶ
