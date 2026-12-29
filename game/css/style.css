@@ -40,10 +40,11 @@ footer{position:absolute;inset:auto 0 0;padding:0 16px calc(14px + env(safe-area
 #cmds button[aria-pressed=true]{background:var(--gold);transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
 .busy #cmds,.busy #issue{opacity:.45;pointer-events:none}
 #talk{position:absolute;inset:0;background:linear-gradient(#2f274055,#2f2740b0)}
-.cast{position:absolute;inset:0;max-width:900px;margin:auto}
-.cast>div{position:absolute;bottom:0;width:min(84%,60vh,500px);aspect-ratio:3/4;transition:filter .2s,transform .2s;transform-origin:50% 100%}
-#castL{left:-14%}#castR{right:-14%}
-.cast{transition:transform .25s}.choose .cast{transform:translateY(-168px);-webkit-mask:linear-gradient(#000 calc(100% - 60px),#0000);mask:linear-gradient(#000 calc(100% - 60px),#0000)}
+.cast{position:absolute;inset:0 0 calc(84px + env(safe-area-inset-bottom,0px));max-width:900px;margin:auto;-webkit-mask:linear-gradient(#000 calc(100% - 60px),#0000);mask:linear-gradient(#000 calc(100% - 60px),#0000)}
+.cast .flip{transform:scaleX(-1)}
+.cast>div{position:absolute;bottom:0;width:min(63%,46vh,400px);aspect-ratio:3/4;transition:filter .2s,transform .2s;transform-origin:50% 100%}
+#castL{left:-7%;-webkit-mask:linear-gradient(90deg,#0000,#000 9%);mask:linear-gradient(90deg,#0000,#000 9%)}#castR{right:-7%}
+.cast{transition:transform .25s}.choose .cast{transform:translateY(-164px)}
 .cast .off{filter:brightness(.55);transform:scale(.94)}.cast .on{z-index:1}
 .cast svg,.cast img{width:100%;height:100%;display:block;object-fit:contain;object-position:50% 100%}
 #line{position:absolute;inset:auto 12px calc(14px + env(safe-area-inset-bottom,0px));max-width:760px;margin:auto;min-height:138px;display:block;width:calc(100% - 24px);text-align:left;padding:24px 20px 14px;font-weight:500;font-size:18px;line-height:1.7;z-index:2;border-width:3px;vertical-align:top}
@@ -64,8 +65,8 @@ dialog p{font-size:15px;margin-top:10px}
 #art label{display:grid;gap:4px;font-weight:700;width:100%}#art select,#art input{font:inherit;font-size:16px;width:100%;min-height:44px}
 #tryTalk{width:100%}
 #logList p{border-top:1px solid var(--line);padding:8px 0;white-space:pre-line}#logList b{color:var(--red);margin-right:10px}
-@media(min-width:800px){.cast>div{width:min(52%,64vh)}#castL{left:2%}#castR{right:2%}}
-@media(max-height:560px){#issue{display:none}#cmds button{min-height:46px;padding:4px}#line{min-height:104px}.cast{bottom:80px}#words{min-height:1.7em}#zoom{top:70px}}
+@media(min-width:800px){.cast>div{width:min(44%,54vh)}#castL{left:0}#castR{right:0}}
+@media(max-height:560px){#issue{display:none}#cmds button{min-height:46px;padding:4px}#line{min-height:104px}.cast{bottom:80px}.choose .cast{transform:none}#words{min-height:1.7em}#zoom{top:70px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 #hud{position:absolute;inset:0;pointer-events:none}#hud button,#plan{pointer-events:auto}

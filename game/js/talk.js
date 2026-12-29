@@ -12,9 +12,11 @@ let queue = [], typing = null, full = '', log = [], choosing = false, finish = n
 export const talking = () => !!finish;
 const pics = new Map(), pic = src => { if (!pics.has(src)) { const i = new Image(); i.src = src; pics.set(src, i); } return pics.get(src); };
 const source = (c, ex) => { const k = c.art || c.id; return trial[k]?.[ex] || ART[k]?.[ex] || trial[k]?.normal || ART[k]?.normal; };
+// 左の先生は右向き、右の部員は左向きにして、向かい合わせる(もとの絵が逆を向いている人だけ反転)
+const FLIP = ['teacher', 'm_spiky'];
 function draw(c, ex) {
   const el = $(c.id === 'teacher' ? 'castL' : 'castR'), src = source(c, ex);
-  if (src) { const i = pic(src); i.alt = `${c.name}(${EXPRESSIONS[ex]})`; el.replaceChildren(i); } else el.innerHTML = placeholder(c, ex);
+  if (src) { const i = pic(src); i.className = FLIP.includes(c.art || c.id) ? 'flip' : ''; i.alt = `${c.name}(${EXPRESSIONS[ex]})`; el.replaceChildren(i); } else el.innerHTML = placeholder(c, ex);
 }
 const stop = () => { clearInterval(typing); typing = null; };
 // script: [人物, 表情, せりふ, 選択肢?] の一覧。選択肢は { t, go(続き), do(結果) }
