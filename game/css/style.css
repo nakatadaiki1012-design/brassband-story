@@ -49,13 +49,14 @@ footer{position:absolute;inset:auto 0 0;padding:0 16px calc(14px + env(safe-area
 #cmds button[aria-pressed=true]{background:var(--gold);transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
 .busy #cmds,.busy #issue{opacity:.45;pointer-events:none}
 #talk{position:absolute;inset:0;background:linear-gradient(#2f274055,#2f2740b0)}
-.cast{position:absolute;inset:0 0 calc(84px + env(safe-area-inset-bottom,0px));max-width:900px;margin:auto;-webkit-mask:linear-gradient(#000 calc(100% - 60px),#0000);mask:linear-gradient(#000 calc(100% - 60px),#0000)}
+.cast{position:absolute;inset:0 0 calc(160px + env(safe-area-inset-bottom,0px));max-width:900px;margin:auto;-webkit-mask:linear-gradient(#000 calc(100% - 60px),#0000);mask:linear-gradient(#000 calc(100% - 60px),#0000)}
 .cast .flip{transform:scaleX(-1)}
 .cast>div{position:absolute;bottom:0;width:min(63%,46vh,400px);aspect-ratio:3/4;transition:filter .2s,transform .2s;transform-origin:50% 100%}
 #castL{left:-7%;-webkit-mask:linear-gradient(90deg,#0000,#000 9%);mask:linear-gradient(90deg,#0000,#000 9%)}#castR{right:-7%}
 .cast{transition:transform .25s}.choose .cast{transform:translateY(-164px)}
 .cast .off{filter:brightness(.55);transform:scale(.94)}.cast .on{z-index:1}
 .cast svg,.cast img{width:100%;height:100%;display:block;object-fit:contain;object-position:50% 100%}
+.cast img.hold{position:absolute;inset:0}
 #line{position:absolute;inset:auto 12px calc(14px + env(safe-area-inset-bottom,0px));max-width:760px;margin:auto;min-height:138px;display:block;width:calc(100% - 24px);text-align:left;padding:24px 20px 14px;font-weight:500;font-size:18px;line-height:1.7;z-index:2;border-width:3px;vertical-align:top}
 #words{display:block;min-height:3.4em;white-space:pre-line}
 #who{position:absolute;top:-19px;left:16px;background:var(--red);color:#fff;border-radius:11px;padding:3px 16px;font-size:16px}

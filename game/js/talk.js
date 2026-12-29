@@ -5,7 +5,9 @@ import { still } from './scene.js';
 const $ = id => document.getElementById(id);
 export const HINATA = { id: 'hinata', name: '水野 ひなた', hair: '#b5623a', style: 'pony', eye: '#c9822b', top: '#fffaf2', tie: '#d9442f', ribbon: '#ffd34d' };
 export const SENSEI = { id: 'teacher', name: '顧問 宇佐美 かおり', hair: '#a8764f', style: 'bob', eye: '#a5703c', top: '#e98585', tie: '#fffaf2' };
-export const person = m => m.hero ? HINATA : { id: 'm' + m.id, art: faceOf(m), name: `${PARTS[m.inst]} ${m.name}`, hair: hairOf(m), style: ['bob', 'pony', 'short', 'long', 'spiky', 'twin'][m.style], eye: ['#8a5a3c', '#4f7a8c', '#7a5a8c'][m.id % 3], top: '#fffaf2', tie: { 1: '#58a55c', 2: '#d9442f', 3: '#3d8fc9' }[m.grade], ribbon: '#e8503a' };
+// 楽器を持つ手の絵(art/hold_楽器.webp)。数字は、顔にかからないよう下げる割合(%)
+const HOLD = { f: 3, o: 14, c: 12, g: 8, s: 6, h: 4, t: 2, b: 10 };
+export const person = m => m.hero ? { ...HINATA, hold: m.inst } : { id: 'm' + m.id, hold: m.inst, art: faceOf(m), name: `${PARTS[m.inst]} ${m.name}`, hair: hairOf(m), style: ['bob', 'pony', 'short', 'long', 'spiky', 'twin'][m.style], eye: ['#8a5a3c', '#4f7a8c', '#7a5a8c'][m.id % 3], top: '#fffaf2', tie: { 1: '#58a55c', 2: '#d9442f', 3: '#3d8fc9' }[m.grade], ribbon: '#e8503a' };
 let queue = [], typing = null, full = '', log = [], choosing = false, finish = null;
 export const talking = () => !!finish;
 const pics = new Map(), pic = src => { if (!pics.has(src)) { const i = new Image(); i.src = src; pics.set(src, i); } return pics.get(src); };
@@ -14,7 +16,7 @@ const source = (c, ex) => { const k = c.art || c.id; return trial[k]?.[ex] || AR
 const FLIP = ['teacher', 'm_spiky'];
 function draw(c, ex) {
   const el = $(c.id === 'teacher' ? 'castL' : 'castR'), src = source(c, ex);
-  if (src) { const i = pic(src); i.className = FLIP.includes(c.art || c.id) ? 'flip' : ''; i.alt = `${c.name}(${EXPRESSIONS[ex]})`; el.replaceChildren(i); } else el.innerHTML = placeholder(c, ex);
+  if (src) { const i = pic(src); i.className = FLIP.includes(c.art || c.id) ? 'flip' : ''; i.alt = `${c.name}(${EXPRESSIONS[ex]})`; el.replaceChildren(i); if (c.hold in HOLD) { const h = pic(`art/hold_${c.hold}.webp`).cloneNode(); h.className = 'hold'; h.alt = ''; h.style.transform = `translateY(${HOLD[c.hold]}%)`; el.append(h); } } else el.innerHTML = placeholder(c, ex);
 }
 const stop = () => { clearInterval(typing); typing = null; };
 // script: [人物, 表情, せりふ, 選択肢?] の一覧。選択肢は { t, go(続き), do(結果) }
