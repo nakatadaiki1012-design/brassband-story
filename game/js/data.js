@@ -36,7 +36,7 @@ export const YEARS = 10;
 export const EXAMS = [at(5, 4), at(12, 1), at(2, 4)]; // 定期テストの週。部活は短くなる
 export const CONTESTS = [
   { w: at(7, 4), name: '地区大会', mean: 41, sd: 6, pass: 4, cost: 20000, ride: 1000 }, { w: at(8, 2), name: '県大会', mean: 55, sd: 6, pass: 3, cost: 30000, ride: 2000 },
-  { w: at(8, 4), name: '支部大会', mean: 65, sd: 6, pass: 2, cost: 40000, ride: 5000 }, { w: at(10, 4), name: '全国大会', mean: 79, sd: 5, pass: 0, cost: 60000, ride: 20000 },
+  { w: at(8, 4), name: '支部大会', mean: 68, sd: 6, pass: 2, cost: 40000, ride: 5000 }, { w: at(10, 4), name: '全国大会', mean: 81, sd: 5, pass: 0, cost: 60000, ride: 20000 },
 ];
 // like:喜ばれる曲の種類 pay:謝礼 car:運搬費 得られるもの:rep評判 image印象 trust信頼 mood tired
 export const EVENTS = [
@@ -80,8 +80,8 @@ export const CAMPS = [null, { name: '学校に泊まる合宿', yen: 2000, k: .6
 export const BUDGETS = {
   save: { name: '貯金を優先する', yen: 0, text: '特別な支出はしない。勝ち進んだときや楽器のために備える' },
   teach: { name: '指導に力を入れる', yen: 60000, text: 'プロのレッスンと合奏指導が、1年間半額になる' },
-  town: { name: '地域の活動に力を入れる', yen: 30000, text: '行事の謝礼と、地域の信頼の伸びが5割増える' },
-  care: { name: '部員を支える', yen: 0, per: 3000, text: '軽食や補助。疲れが毎週少し取れ、やる気も下がりにくい' },
+  town: { name: '地域の活動に力を入れる', yen: 30000, text: '行事の謝礼が2倍になり、行事で得る信頼・評判・イメージが6割増える' },
+  care: { name: '部員を支える', yen: 0, per: 3000, text: '軽食や補助。疲れが毎週よく取れ、やる気が毎週上がる' },
 };
 export const truck = n => n > 36 ? 80000 : n > 20 ? 50000 : 40000; // 楽器を運ぶトラック代
 export const LIFE = 8; // 楽器は5年で古くなり、1段階下がる
