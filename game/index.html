@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>吹奏楽部ゲーム 10年の試作品</title>
-<meta name="claude:search" content="弱小吹奏楽部の顧問になり、10年間かけて部を育てるシミュレーションゲームの試作品です。週ごとに練習を選び、部員一人一人の力とやる気、行事、部費を管理しながら、合宿や卒業、世代交代を重ねながら、夏のコンクール、アンサンブルコンテスト、3月の定期演奏会に挑みます。斜め上から見た3Dの音楽室と、アニメ風の会話。部員の上達に合わせて演奏の音も変わります。School band management sim.">
+<meta name="claude:search" content="弱小吹奏楽部の顧問になり、10年間かけて部を育てるシミュレーションゲームの試作品です。週ごとに力を入れる練習を決め、部員一人一人の力とやる気、行事、部費を管理しながら、合宿や卒業、世代交代を重ねながら、夏のコンクール、アンサンブルコンテスト、3月の定期演奏会に挑みます。斜め上から見た3Dの音楽室と、アニメ風の会話。部員の上達に合わせて演奏の音も変わります。School band management sim.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
 <link rel="stylesheet" href="css/style.css">
@@ -25,13 +25,15 @@
     </dl>
     <nav id="tabs" aria-label="部のようす"><button type="button" data-t="people">部員<b id="tPeople"></b></button><button type="button" data-t="song">曲</button><button type="button" data-t="plan">予定</button><button type="button" data-t="money">お金<b id="tMoney"></b></button><button type="button" data-t="past">歩み</button></nav>
   </header>
-  <div id="zoom"><button id="zin" type="button" aria-label="拡大">+</button><button id="zout" type="button" aria-label="縮小">−</button></div>
+  <div id="zoom"><button id="sceneBtn" type="button">場面</button><button id="zin" type="button" aria-label="拡大">+</button><button id="zout" type="button" aria-label="縮小">−</button></div>
   <footer>
+    <div id="demo" hidden><span>お試し中 <b id="demoName"></b></span><button id="demoPick" type="button">ほかの場面</button><button id="demoEnd" type="button">終わる</button></div>
     <p id="issue"><b>今の課題</b><span id="issueText"></span></p>
     <div id="plan" hidden>
+      <h2 id="planHead"></h2><div id="mix"></div>
       <div id="opts"></div>
       <p id="planText"></p><p id="risk"></p>
-      <div class="row"><button id="planNo" type="button">選び直す</button><button id="planGo" type="button" class="go">今週はこれにする</button></div>
+      <div class="row"><button id="planNo" type="button">選び直す</button><button id="planGo" type="button" class="go">今週はこれでいく</button></div>
     </div>
     <nav id="cmds" aria-label="今週のコマンド"></nav>
   </footer>
@@ -56,7 +58,7 @@
   <h3>部員が増えたときの見え方を試す</h3><div class="seg" id="segN"></div>
   <p>動きのなめらかさ:<b id="fps">測定中</b><br>30コマ以上なら、問題なく動く目安です。</p>
   <h3>会話の絵を変えてみる</h3>
-  <p>8人の絵が、もう入っています。別の絵を試したいときに使います。</p>
+  <p>主な8人の絵は、もう入っています。新しい人物を描くときや、別の絵を試したいときに使います。</p>
   <p>依頼文を写してGeminiに渡し、できた絵をここで選ぶと、会話に出ます。緑の背景は自動で消えます。開き直すと元に戻ります。</p>
   <div id="art"></div>
   <button id="tryTalk" type="button" class="go">会話で見る</button>

@@ -1,4 +1,5 @@
 // 部員たち:並び方、見た目、動き
+import { hairOf } from './portrait.js';
 import * as T from '../vendor/three.module.min.js';
 import { merge, box, cyl, ball, toon, INSTRUMENTS, drum } from './parts.js';
 import { CENTER, RISER } from './room.js';
@@ -15,8 +16,6 @@ function seats(list) {
   while (out.length < 5) out.push([]); return [...out.slice(0, 5), pick('p')];
 }
 const RADIUS = [2.5, 3.8, 5.1, 6.4, 7.7], SPAN = .98;
-// 髪の色は、髪型ごとに会話のイラストとそろえる(bob, pony, short, long, spiky, twin)
-export const HAIR_OF = ['#4b3d38', '#6d4d3f', '#9c7e5c', '#2f3140', '#b57c38', '#8a5661'];
 const SURNAME = '青木 石田 上野 大西 風間 北川 久保 小松 坂口 白石 杉本 高瀬 千葉 辻 遠山 中原 西田 野口 浜田 平野 藤井 星野 松永 三浦 村上 森下 矢野 横山 吉岡 和田'.split(' ');
 const STYLE = ['bob', 'pony', 'short', 'long', 'spiky', 'twin'];
 
@@ -93,8 +92,8 @@ export function buildBand(count, roster, park = false) {
 
   const toC = (x, z) => Math.atan2(CENTER[0] - x, CENTER[1] - z);
   const few = !!roster, spec = few ? seats(roster) : SEATS[count]; let i = 0, hero = null;
-  const lookOf = n => ({ hair: HAIR_OF[(n * 7 + (n >> 2)) % 6], style: STYLE[(n * 7 + (n >> 2)) % 6], skirt: ![2, 4].includes((n * 7 + (n >> 2)) % 6), top: '#fffaf2', bottom: '#38436b', tie: ['#e8503a', '#3d8fc9', '#58a55c'][n % 3], name: SURNAME[n % 30] + 'さん' });
-  const lookFor = m => ({ hair: HAIR_OF[m.style], style: STYLE[m.style], skirt: ![2, 4].includes(m.style), top: '#fffaf2', bottom: '#38436b', tie: { 1: '#58a55c', 2: '#e8503a', 3: '#3d8fc9' }[m.grade], name: m.name });
+  const lookOf = n => ({ hair: hairOf({ id: n, style: (n * 7 + (n >> 2)) % 6 }), style: STYLE[(n * 7 + (n >> 2)) % 6], skirt: ![2, 4].includes((n * 7 + (n >> 2)) % 6), top: '#fffaf2', bottom: '#38436b', tie: ['#e8503a', '#3d8fc9', '#58a55c'][n % 3], name: SURNAME[n % 30] + 'さん' });
+  const lookFor = m => ({ hair: hairOf(m), style: STYLE[m.style], skirt: ![2, 4].includes(m.style), top: '#fffaf2', bottom: '#38436b', tie: { 1: '#58a55c', 2: '#e8503a', 3: '#3d8fc9' }[m.grade], name: m.name });
   spec.slice(0, 5).forEach((row, r) => [...row].forEach((seat, k) => {
     const [ch, who] = few ? seat : [seat, null], id = who ? who.id : i;
     const n = row.length, rad = RADIUS[r], sp = Math.min(SPAN, (n - 1) * 1.32 / rad / 2), th = Math.PI * 1.25 + sp - (n > 1 ? k * 2 * sp / (n - 1) : 0);

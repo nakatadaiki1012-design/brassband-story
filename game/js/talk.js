@@ -1,13 +1,11 @@
 // 手前にイラストが出る会話
-import { placeholder, ART, EXPRESSIONS } from './portrait.js';
-import { HAIR_OF } from './band.js';
+import { placeholder, ART, EXPRESSIONS, trial, faceOf, hairOf } from './portrait.js';
 import { PARTS } from './data.js';
 import { still } from './scene.js';
 const $ = id => document.getElementById(id);
 export const HINATA = { id: 'hinata', name: '水野 ひなた', hair: '#b5623a', style: 'pony', eye: '#c9822b', top: '#fffaf2', tie: '#d9442f', ribbon: '#ffd34d' };
 export const SENSEI = { id: 'teacher', name: '桐島先生', hair: '#3f3b4c', style: 'short', front: 'side', eye: '#5e7f99', top: '#5a7c9d', tie: '#e0a52e', man: true };
-export const person = m => m.hero ? HINATA : { id: 'm' + m.id, art: 'm_' + ['bob', 'pony', 'short', 'long', 'spiky', 'twin'][m.style], name: `${PARTS[m.inst]}の${m.name}さん`, hair: HAIR_OF[m.style], style: ['bob', 'pony', 'short', 'long', 'spiky', 'twin'][m.style], eye: ['#8a5a3c', '#4f7a8c', '#7a5a8c'][m.id % 3], top: '#fffaf2', tie: { 1: '#58a55c', 2: '#d9442f', 3: '#3d8fc9' }[m.grade], ribbon: '#e8503a' };
-export const trial = {};
+export const person = m => m.hero ? HINATA : { id: 'm' + m.id, art: faceOf(m), name: `${PARTS[m.inst]}の${m.name}さん`, hair: hairOf(m), style: ['bob', 'pony', 'short', 'long', 'spiky', 'twin'][m.style], eye: ['#8a5a3c', '#4f7a8c', '#7a5a8c'][m.id % 3], top: '#fffaf2', tie: { 1: '#58a55c', 2: '#d9442f', 3: '#3d8fc9' }[m.grade], ribbon: '#e8503a' };
 let queue = [], typing = null, full = '', log = [], choosing = false, finish = null;
 export const talking = () => !!finish;
 const pics = new Map(), pic = src => { if (!pics.has(src)) { const i = new Image(); i.src = src; pics.set(src, i); } return pics.get(src); };

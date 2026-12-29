@@ -74,5 +74,5 @@ export const BUDGETS = {
 };
 export const truck = n => n > 36 ? 80000 : n > 20 ? 50000 : 40000; // 楽器を運ぶトラック代
 export const LIFE = 5; // 楽器は5年で古くなり、1段階下がる
-export const HALLS = [[300, 80000, 'comm'], [600, 150000, 'civic'], [1000, 300000, 'art']]; // 席数、料金、会場(hall.js)
+export const HALLS = [[300, 80000, 'comm'], [600, 150000, 'civic'], [1000, 300000, 'art'], [250, 0, 'gym']]; // 席数、料金、会場(hall.js)
 export const STAGES = ['civic', 'art', 'harbor', 'grand'], ENSTAGES = ['civic', 'art', 'grand']; // 大会ごとの会場
