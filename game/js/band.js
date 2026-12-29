@@ -7,12 +7,12 @@ const Q = Math.PI / 2, V = (x, y, z) => new T.Vector3(x, y, z);
 const CODE = { f: 'flute', c: 'clarinet', s: 'sax', h: 'horn', t: 'trumpet', b: 'trombone', u: 'tuba' };
 export const PART = { flute: 'フルート', clarinet: 'クラリネット', sax: 'サックス', horn: 'ホルン', trumpet: 'トランペット', trombone: 'トロンボーン', tuba: 'チューバ', sticks: '打楽器' };
 const SEATS = { 24: ['ffccc', 'cssshhh', 'ttttbbuu', '', '', 4], 40: ['ffffc', 'cccccss', 'sshhhhttuu', 'tttttbbbbuuu', '', 6], 55: ['fffff', 'ccccccc', 'ccsssshhhh', 'hhttttttuuuu', 'ttttbbbbbbuuu', 8] };
-// 人数が少ないとき:入部した順に楽器を割り当てる(先頭6人が最初からいる部員)
-const ORDER = 'ctsufpcbpshtcfuhbstcpc';
-function small(n) {
-  const l = [...ORDER.slice(0, n)].map((c, i) => [c, i]), pick = s => [...s].flatMap(k => l.filter(([c]) => c === k));
-  const mid = pick('shtbu'), split = mid.length > 8 ? pick('sh').length : mid.length;
-  return [pick('fc'), mid.slice(0, split), mid.slice(split), [], [], l.filter(([c]) => c === 'p').length];
+// 部員の一覧から席を決める
+function seats(list) {
+  const pick = q => [...q].flatMap(k => list.filter(m => m.inst === k).map(m => [k, m])), wood = pick('fc'), mid = pick('sh'), low = pick('tbu'), rows = [];
+  if (wood.length + mid.length + low.length <= 14) rows.push(wood, [...mid, ...low]); else rows.push(wood.slice(0, 6), [...wood.slice(6), ...mid], low);
+  const out = [], cap = [5, 8, 10, 12, 13]; for (const r of rows) { let q = r; while (q.length) { const c = cap[Math.min(4, out.length)]; out.push(q.slice(0, c)); q = q.slice(c); } }
+  while (out.length < 5) out.push([]); return [...out.slice(0, 5), pick('p')];
 }
 const RADIUS = [2.5, 3.8, 5.1, 6.4, 7.7], SPAN = .98;
 export const HAIR = ['#3a2a2a', '#5b3a2b', '#7a4a2e', '#2d2b3d', '#93603a', '#4a3040'];
@@ -66,7 +66,7 @@ Object.keys(INSTRUMENTS).forEach(k => GEO['i_' + k] = INSTRUMENTS[k].geo);
 ['timpani', 'bass', 'snare', 'marimba'].forEach(k => GEO['d_' + k] = () => drum(k));
 const cache = {}, geo = k => cache[k] ||= GEO[k]();
 
-export function buildBand(count) {
+export function buildBand(count, roster) {
   const group = new T.Group(), pools = {}, members = [], zero = new T.Matrix4().makeScale(0, 0, 0);
   const use = (key, node, color = W, mat = toon, g = key) => { const p = pools[key] ||= { list: [], mat, g }; const it = { node, color, show: true }; p.list.push(it); return it; };
   const node = (parent, p = [0, 0, 0]) => { const n = new T.Object3D(); n.position.set(...p); parent?.add(n); return n; };
@@ -88,24 +88,25 @@ export function buildBand(count) {
   }
 
   const toC = (x, z) => Math.atan2(CENTER[0] - x, CENTER[1] - z);
-  const few = !SEATS[count], spec = few ? small(count) : SEATS[count]; let i = 0, hero = null;
+  const few = !!roster, spec = few ? seats(roster) : SEATS[count]; let i = 0, hero = null;
   const lookOf = n => ({ hair: HAIR[n * 5 % 6], style: STYLE[(n * 7 + (n >> 2)) % 6], skirt: ![2, 4].includes((n * 7 + (n >> 2)) % 6), top: '#fffaf2', bottom: '#38436b', tie: ['#e8503a', '#3d8fc9', '#58a55c'][n % 3], name: SURNAME[n % 30] + 'さん' });
+  const lookFor = m => ({ hair: HAIR[m.hair], style: STYLE[m.style], skirt: ![2, 4].includes(m.style), top: '#fffaf2', bottom: '#38436b', tie: { 1: '#58a55c', 2: '#e8503a', 3: '#3d8fc9' }[m.grade], name: m.name });
   spec.slice(0, 5).forEach((row, r) => [...row].forEach((seat, k) => {
-    const [ch, id] = few ? seat : [seat, i];
+    const [ch, who] = few ? seat : [seat, null], id = who ? who.id : i;
     const n = row.length, rad = RADIUS[r], sp = Math.min(SPAN, (n - 1) * 1.32 / rad / 2), th = Math.PI * 1.25 + sp - (n > 1 ? k * 2 * sp / (n - 1) : 0);
-    const x = CENTER[0] + Math.cos(th) * rad, z = CENTER[1] + Math.sin(th) * rad, inst = CODE[ch]; let look = lookOf(id); if (few) look.tie = id < 6 ? '#3d8fc9' : '#58a55c';
-    const isHero = !hero && inst === 'trumpet'; if (isHero) look = { ...look, hair: '#b5623a', style: 'pony', skirt: true, tie: '#e8503a', ribbon: '#ffd34d', name: '水野 ひなた', id: 'hinata' };
-    const m = person({ x, z, y: RISER(rad), face: toC(x, z), inst, i: i++, look }); if (isHero) hero = m;
+    const x = CENTER[0] + Math.cos(th) * rad, z = CENTER[1] + Math.sin(th) * rad, inst = CODE[ch]; let look = who ? lookFor(who) : lookOf(id);
+    const isHero = who ? who.hero : !hero && inst === 'trumpet'; if (isHero) look = { ...look, hair: '#b5623a', style: 'pony', skirt: true, tie: '#e8503a', ribbon: '#ffd34d', name: '水野 ひなた', id: 'hinata' };
+    const m = person({ x, z, y: RISER(rad), face: toC(x, z), inst, i: i++, look }); m.data = who; if (isHero) hero = m;
     const s = node(world, [x + Math.sin(m.face) * .82, RISER(rad - .82), z + Math.cos(m.face) * .82]); s.rotation.y = m.face; use('music', s);
   }));
-  const pr = few ? (spec[2].length ? 6.5 : 5.2) : count === 24 ? 6.7 : count === 40 ? 8 : 9.1, pn = spec[5], kit = few ? ['snare', 'bass', 'timpani', 'marimba'] : ['timpani', 'timpani', 'snare', 'bass', 'marimba', 'timpani', 'snare', 'bass'];
+  const pr = few ? RADIUS[Math.max(1, spec.slice(0, 5).filter(r => r.length).length - 1)] + 1.4 : count === 24 ? 6.7 : count === 40 ? 8 : 9.1, pn = few ? spec[5].length : spec[5], kit = few ? ['snare', 'bass', 'timpani', 'marimba'] : ['timpani', 'timpani', 'snare', 'bass', 'marimba', 'timpani', 'snare', 'bass'];
   for (let k = 0; k < pn; k++) {
     const sp = Math.min(.62, (pn - 1) * 1.45 / pr / 2), th = Math.PI * 1.25 + sp - (pn > 1 ? k * 2 * sp / (pn - 1) : 0), x = CENTER[0] + Math.cos(th) * pr, z = CENTER[1] + Math.sin(th) * pr;
-    person({ x, z, y: RISER(pr - .5), face: toC(x, z), inst: 'sticks', i: i++, look: { ...lookOf(i), skirt: false }, standing: true });
+    person({ x, z, y: RISER(pr - .5), face: toC(x, z), inst: 'sticks', i: i++, look: { ...(few ? lookFor(spec[5][k][1]) : lookOf(i)), skirt: false }, standing: true }).data = few ? spec[5][k][1] : null;
     const d = node(world, [x + Math.sin(toC(x, z)) * .74, RISER(pr - .74), z + Math.cos(toC(x, z)) * .74]); d.rotation.y = toC(x, z) + (kit[k] === 'bass' ? .4 : 0); d.scale.setScalar(.85); use('d_' + kit[k], d);
   }
   // 弱小のうちは、使われていない椅子がならぶ
-  if (few) for (const a of [-.62, -.44, .44, .62]) { const th = Math.PI * 1.25 + a, r = spec[2].length ? 6.5 : 5.2, x = CENTER[0] + Math.cos(th) * r, z = CENTER[1] + Math.sin(th) * r, n = node(world, [x, 0, z]); n.rotation.y = toC(x, z) + a; use('chair', n); }
+  if (few && roster.length < 13) for (const a of [-.62, -.44, .44, .62]) { const th = Math.PI * 1.25 + a, r = pr, x = CENTER[0] + Math.cos(th) * r, z = CENTER[1] + Math.sin(th) * r, n = node(world, [x, 0, z]); n.rotation.y = toC(x, z) + a; use('chair', n); }
   // 顧問
   const teacher = person({ x: CENTER[0], z: CENTER[1], y: .24, face: -Math.PI * .75, inst: null, i: 99, standing: true, look: { hair: '#33303d', style: 'short', top: '#4b6b8a', bottom: '#4a4050', tie: '#f0b429', scale: 1.22, name: '桐島先生', id: 'teacher' } });
   teacher.part = '顧問'; teacher.baton = node(teacher.hip); use('baton', teacher.baton);
@@ -122,13 +123,13 @@ export function buildBand(count) {
   function reach(arm, target) { a.copy(target).sub(arm.position); const l = a.length(); arm.quaternion.setFromUnitVectors(up, a.multiplyScalar(1 / l)); arm.scale.set(1, l, 1); }
 
   // mode: ensemble(合奏) tone(基礎) part(パート練習) sing(歌う) rest(休み) idle
-  function update(t, dt, { mode, tired, mood, still }) {
+  function update(t, dt, { mode, tired, mood, still, focus }) {
     const k = still ? 0 : 1, beat = t * Math.PI * 2 * 1.6;
     for (const m of members) {
-      const isT = m === teacher, s = m.seed;
-      const on = mode === 'ensemble' || mode === 'tone' || (mode === 'part' && m.inst === 'trumpet') || (mode === 'idle' && s < .55);
+      const isT = m === teacher, s = m.seed, tr = m.data ? m.data.tired : tired, md = m.data ? m.data.mood : mood, gloomy = md < 28;
+      const on = mode === 'ensemble' || mode === 'tone' || (mode === 'part' && (!focus || m.inst === CODE[focus] || m.inst === 'sticks' && focus === 'p')) || (mode === 'idle' && s < .55);
       m.play = lerp(m.play, on ? 1 : 0, Math.min(1, dt * 5));
-      const slump = tired > 60 ? .16 + s * .12 : 0, off = s * 1.1;
+      const slump = tr > 60 || gloomy ? .16 + s * .12 : 0, off = s * 1.1;
       let sx = 0, sz = 0, hop = 0, hx = 0, hy = 0;
       if (mode === 'ensemble') { sx = Math.sin(beat / 2 + off) * .06; sz = Math.sin(beat / 4 + off) * .07; }
       else if (mode === 'tone') sx = Math.sin(t * 1.5) * .045;
@@ -138,7 +139,7 @@ export function buildBand(count) {
       else { sx = Math.sin(t * 1.6 + s * 6) * .02; hy = on ? 0 : Math.sin(t * .5 + s * 12) * .5; }
       m.hip.rotation.set(sx * k + slump, 0, sz * k); m.hip.position.y = .46 + hop * k;
       m.head.rotation.set((hx + slump * 1.5 + (m.play < .5 && !isT ? .05 : 0)), hy * k, sz * .5 * k);
-      const blink = ((t * .31 + s * 5) % 1) < .035, f = tired > 60 ? 'tired' : mode === 'rest' || (mood > 75 && m.play < .5) ? 'happy' : blink ? 'blink' : 'open';
+      const blink = ((t * .31 + s * 5) % 1) < .035, f = tr > 60 || gloomy ? 'tired' : mode === 'rest' || (md > 75 && m.play < .5) ? 'happy' : blink ? 'blink' : 'open';
       for (const q in m.faces) m.faces[q].show = q === f;
       if (isT) {
         const go = mode === 'ensemble' || mode === 'tone' || mode === 'sing' ? 1 : .12, w = beat / 2 * (mode === 'tone' ? .5 : 1);

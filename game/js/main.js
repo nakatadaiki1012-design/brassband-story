@@ -1,226 +1,262 @@
-import * as T from '../vendor/three.module.min.js';
-import { buildRoom } from './room.js';
-import { buildBand } from './band.js';
-import { placeholder, cutout, ART, EXPRESSIONS } from './portrait.js';
+// ゲームの進行と画面
+import * as X from './sim.js';
+import * as V from './scene.js';
+import { talk, talking, person, HINATA, SENSEI, trial } from './talk.js';
+import { cutout, EXPRESSIONS } from './portrait.js';
 import { PROMPTS, FACE_PROMPT, FACE_WORDS } from './prompts.js';
+import { SKILLS, PARTS, TRAITS, SONGS, TUNES, EVENTS, CONTESTS, WHEN, HALLS } from './data.js';
 
-const $ = id => document.getElementById(id), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const wait = ms => new Promise(r => setTimeout(r, ms));
+const $ = id => document.getElementById(id), wait = ms => new Promise(r => setTimeout(r, ms / speed)), yen = v => `${v < 0 ? '−' : ''}${Math.abs(Math.round(v)).toLocaleString()}円`, sg = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v);
+const KEY = 'suisougaku-v5';
+let S = X.newGame(), speed = 1, busy = true, sel = null, preview = 0;
+const own = () => Object.keys(PARTS).filter(p => S.members.some(m => m.inst === p));
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+const mention = m => m.hero ? 'ひなたさん' : m.name + 'さん';
 
-// ---- 状態 ----
-const INIT = { week: 0, mood: 52, tired: 24, base: 18, piece: 0, rep: 10, image: 20, invite: 0, lazy: 0, members: 6, solved: false, joined: false };
-let S = { ...INIT, preset: 0, time: 'day' };
-const count = () => S.preset || S.members, CAP = () => Math.min(100, S.base + 30); // ★1の曲:完成度は基礎力+30まで
-let mode = 'idle', busy = false, picked = null, band, talkOpen = false;
-const WEEKS = [4, 5].flatMap(m => [1, 2, 3, 4].map(w => `${m}月${w}週`));
-const CMDS = [
-  { id: 'tone', name: '基礎', sub: '音づくり', title: '基礎練習', text: '息と音色を育てる。地味なので、やる気は少し下がる。', base: 4, mood: -3, tired: 6, done: '基礎力が伸びた' },
-  { id: 'part', name: 'パート', sub: '両方少し', title: 'パート練習', text: '基礎と曲を、どちらも少しずつ伸ばす。', base: 2, piece: 4, tired: 6, done: '教え合って、少し自信がついた' },
-  { id: 'invite', name: '勧誘', sub: '仲間集め', title: '新入生の勧誘', text: '校門や教室で部の楽しさを伝える。4月の前半だけ。', image: 5, mood: 2, tired: 5, done: '足を止めてくれる新入生がいた' },
-  { id: 'sing', name: '歌う', sub: '音程', title: '歌う・聴く練習', text: '音程を育てる。楽器を吹かないので疲れにくい。', base: 3, mood: 1, tired: 2, done: '音程がそろってきた' },
-  { id: 'ensemble', name: '合奏', sub: '曲づくり', title: '合奏', text: '曲を仕上げる。基礎力が足りないと、途中で頭打ちになる。', piece: 12, mood: 3, tired: 10, done: '曲がまとまってきた' },
-  { id: 'rest', name: '休み', sub: '回復', title: '休み', text: '疲れが取れて、やる気が戻る。演奏は伸びない。', mood: 8, tired: -26, done: '気持ちが軽くなった' },
+// ---- 共通の窓 ----
+function sheet(html, buttons, ready) {
+  $('sheetBody').innerHTML = html;
+  return new Promise(r => {
+    const close = v => { $('sheet').close(); r(v); };
+    $('sheetBtns').replaceChildren(...buttons.map(b => { const e = document.createElement('button'); e.type = 'button'; e.className = b.go ? 'go' : ''; e.disabled = !!b.off; e.textContent = b.t; if (b.sub) { const s = document.createElement('small'); s.textContent = b.sub; e.append(s); } e.onclick = () => { const v = typeof b.v === 'function' ? b.v() : b.v; if (v !== undefined) close(v); }; return e; }));
+    if (!$('sheet').open) $('sheet').showModal(); $('sheet').scrollTop = 0; ready?.(close);
+  });
+}
+$('sheet').addEventListener('cancel', e => e.preventDefault());
+const list = rows => `<ul class="list">${rows.map(([a, b, c]) => `<li class="${c || ''}"><span>${a}</span><span>${b}</span></li>`).join('')}</ul>`;
+const info = (title, html) => { $('infoTitle').textContent = title; $('infoBody').innerHTML = html; if (!$('info').open) $('info').showModal(); $('info').scrollTop = 0; };
+function toast(t, ms = 2600) { $('toast').textContent = t; $('toast').className = 'on'; clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').className = '', ms); }
+
+// ---- いつも見える数字 ----
+const nextContest = () => S.contests.length && !S.contests.at(-1).go ? null : CONTESTS[S.contests.length];
+const face = v => v < 20 ? 'やめそう' : v < 35 ? '元気がない' : v < 65 ? 'ふつう' : v < 82 ? '前向き' : '絶好調';
+function issue() {
+  const g = X.song(S), low = S.members.filter(m => m.mood < 28).sort((a, b) => a.mood - b.mood), f = g && X.fit(S, g);
+  if (low.length) return `${low.slice(0, 3).map(mention).join('、')}の元気がない。声をかけよう。`;
+  if (X.avgOf(S, 'tired') >= 50) return '疲れがたまり、練習が失敗しやすい。休みも練習のうち。';
+  if (S.w < WHEN.join) return `部員は${S.members.length}人。新入部員が入るのは、年に一度、4月3週だけ。`;
+  const e = EVENTS.find(e => e.w >= S.w && e.w <= S.w + 2 && (e.must || S.accept[e.id])); const best = e && Math.max(0, ...e.like.map(k => Math.max(0, ...Object.keys(TUNES).filter(t => TUNES[t].kind === k).map(t => S.tunes[t] || 0))));
+  if (e && best < 30) return `${e.name}が近い。「${e.like[0]}」の曲を合奏で用意したい。`;
+  if (g && nextContest()) {
+    if (f.reach >= 2) return `「${g.name}」は${f.label}。「曲と力」で見直せる。`;
+    if (S.piece >= f.cap - 1) return `今の力では、曲はこれ以上仕上がらない。${SKILLS[f.gaps.indexOf(Math.min(...f.gaps))]}を伸ばそう。`;
+    if (S.piece < 30 && nextContest().w - S.w < 8) return '本番が近いのに、曲の仕上がりが遅れている。合奏を増やそう。';
+  }
+  if (S.concert && !S.concert.list) return `定期演奏会まで${WHEN.concert - S.w}週。いろいろな種類の曲を用意しよう。`;
+  return `今週は${PARTS[S.hot]}が好調。パート練習がよく伸びる。`;
+}
+function status() {
+  const g = X.song(S), P = Math.round(X.power(S)), f = g && X.fit(S, g), top = Math.max(500, P * 1.15, g ? g.power * 1.15 : 0), c = nextContest();
+  $('week').textContent = X.weekName(Math.min(47, S.w)); $('goalName').textContent = c ? c.name + 'まで' : '定期演奏会まで'; const left = (c ? c.w : WHEN.concert) - S.w; $('left').textContent = left > 0 ? `あと${left}週` : left === 0 ? '今週末!' : '終了';
+  const set = (k, v, t) => { $(k + 'Bar').style.width = v + '%'; $(k + 'Num').textContent = Math.round(t ?? v); };
+  set('power', P / top * 100, P); set('piece', S.piece); set('mood', X.avgOf(S, 'mood')); set('tired', X.avgOf(S, 'tired'));
+  $('need').style.left = g ? g.power / top * 100 + '%' : '-9px'; $('cap').style.left = f ? `calc(${f.cap}% - 2px)` : '-9px';
+  $('tPeople').textContent = S.members.length + '人'; $('tMoney').textContent = (S.money / 10000).toFixed(1) + '万'; $('issueText').textContent = issue(); marks();
+}
+function marks() {
+  const l = busy || preview ? [] : S.members.filter(m => m.mood < 28).sort((a, b) => a.mood - b.mood).slice(0, 3);
+  $('marks').replaceChildren(...l.map(m => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<span>!</span>'; b.setAttribute('aria-label', `元気のない${mention(m)}を見る`); b.dataset.id = m.id; b.onclick = () => member(m); return b; }));
+}
+const setBusy = b => { busy = b; document.body.classList.toggle('busy', b); marks(); };
+const stage = (where = 'room') => { preview = 0; V.setScene(where, S.members); document.body.classList.toggle('away', where !== 'room'); };
+
+// ---- 部員・曲・予定・お金 ----
+const bars = (v, need, w) => `<div class="bars">${SKILLS.map((n, i) => `<div><span>${n}</span><s><i class="${need && v[i] < need[i] - 2 ? 'no' : ''}" style="width:${v[i]}%"></i>${need ? `<u style="left:${need[i]}%"></u>` : ''}</s><span>${Math.round(v[i])}</span></div>`).join('')}</div>`;
+let order = 'mood';
+function people() {
+  const by = { mood: (a, b) => a.mood - b.mood, skill: (a, b) => X.skill(b) - X.skill(a), part: (a, b) => 'fcshtbup'.indexOf(a.inst) - 'fcshtbup'.indexOf(b.inst) };
+  info(`部員 ${S.members.length}人`, `<div class="seg">${[['mood', '気がかり順'], ['skill', '腕前順'], ['part', '楽器順']].map(([k, n]) => `<button type="button" data-o="${k}" aria-pressed="${k === order}">${n}</button>`).join('')}</div><p>声かけは週に1人。${S.spoke ? '今週はもう声をかけました。' : '名前を押して選べます。'}</p>
+  <div class="people">${[...S.members].sort(by[order]).map(m => `<button type="button" data-m="${m.id}" class="${m.mood < 28 ? 'low' : ''}"><b>${m.name}</b><span>腕前 ${Math.round(X.skill(m))}</span><span>${face(m.mood)}</span><small>${m.grade}年 ${PARTS[m.inst]} ${TRAITS[m.trait][0]}</small></button>`).join('')}</div>`);
+}
+function member(m) {
+  info(m.name, `<p><b>${m.grade}年 ${PARTS[m.inst]}</b>${m.pro ? ' 経験者' : ''}<br>${TRAITS[m.trait][0]}:${TRAITS[m.trait][1]}</p>${bars(m.sk)}${list([['腕前(5つの平均)', Math.round(X.skill(m))], ['やる気', `${Math.round(m.mood)} ${face(m.mood)}`], ['疲れ', Math.round(m.tired)], ['出番の数', m.stage]])}
+  ${m.low ? `<p><b class="alert">やめたい気持ちが${m.low}週続いています。3週続くと、退部の相談に来ます。</b></p>` : ''}<h3>声をかける</h3><div class="seg"><button type="button" data-say="praise" data-id="${m.id}" ${S.spoke || busy ? 'disabled' : ''}>ほめる</button><button type="button" data-say="advise" data-id="${m.id}" ${S.spoke || busy ? 'disabled' : ''}>助言する</button><button type="button" data-say="listen" data-id="${m.id}" ${S.spoke || busy ? 'disabled' : ''}>話を聞く</button></div>
+  <p>${S.spoke ? '今週の声かけは終わりました。' : 'ほめる:やる気。助言する:苦手な力。話を聞く:やる気と疲れ。性格によって効き方が変わります。'}</p><p><button type="button" data-back="1">一覧へ</button></p>`);
+}
+function songTab() {
+  const g = X.song(S), b = X.band(S); if (!g) return info('曲と力', `<p>大会の曲は5月1週に決めます。下は、部全体の力です。</p>${bars(b)}<p>総合力は、全員の腕前の合計です。力は、苦手な部員がいるほど下がります。</p>`);
+  const f = X.fit(S, g), t = Object.entries(S.tunes);
+  info(`${g.name} ${'★'.repeat(g.lv)}`, `<p>${g.text}</p><p><b>相性:${f.label}</b>。黒い印が、この曲に必要な力です。</p>${bars(b, g.need)}${list([['まとまり', Math.round(S.unity)], ['総合力 / 曲に必要な量', `${Math.round(X.power(S))} / ${g.power}`], ['人数 / 合う人数', `${S.members.length}人 / ${g.size[0]}〜${g.size[1]}人`], ['完成度 / 今の限界', `${Math.round(S.piece)} / ${Math.round(f.cap)}`]])}
+  <p>総合力は、必要な量に届けば十分です。多すぎても点は増えません。</p>${S.w < 12 ? '<p><button type="button" data-change="1">別の曲に変える(完成度は0に戻る)</button></p>' : ''}<h3>持ち曲</h3>${list(t.map(([k, v]) => [`${TUNES[k].name}(${TUNES[k].kind})`, Math.round(v)]))}`);
+}
+function planTab() {
+  const l = EVENTS.filter(e => e.w >= S.w).map(e => [e.w, `${e.name}${e.must ? '' : S.accept[e.id] ? '(受けた)' : S.accept[e.id] === false ? '(断った)' : '(依頼が来るかも)'}`, e.like.join('、')]).concat(CONTESTS.map((c, i) => [c.w, c.name, i === S.contests.length && nextContest() ? '出場' : '勝ち進めば']).filter((c, i) => c[0] >= S.w && nextContest() && i >= S.contests.length), [[WHEN.song, '大会の曲を決める', ''], [WHEN.plan, '定期演奏会の計画', ''], [WHEN.concert, '定期演奏会', S.concert ? `${HALLS[S.concert.hall][0]}席` : '']].filter(x => x[0] >= S.w));
+  info('これからの予定', `<p>右側は、喜ばれる曲の種類です。</p>${list(l.sort((a, b) => a[0] - b[0]).map(([w, n, t]) => [`${X.weekName(w)} ${n}`, t]))}`);
+}
+function moneyTab() {
+  const f = X.forecast(S);
+  info('部のお金', `<p class="big">${yen(S.money)}</p><p><b>このまま進むと、3月の残高は約${yen(Math.round(f / 1000) * 1000)}。</b><br>${S.concert ? '' : '大会1回と、300席の演奏会を見込んだ目安です。'}${f < 0 ? '足りなくなりそうです。バザーやお祭りの謝礼で補いましょう。' : ''}</p>${list([['部費(1人、月あたり)', yen(S.fee)]])}<h3>最近の出入り</h3>${list([...S.ledger].reverse().slice(0, 24).map(([w, n, v]) => [`${X.weekName(w)} ${n}`, yen(v), v < 0 ? 'minus' : '']))}`);
+}
+$('tabs').onclick = e => { const t = e.target.closest('button')?.dataset.t; ({ people, song: songTab, plan: planTab, money: moneyTab })[t]?.(); };
+$('infoBody').onclick = async e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset, m = S.members.find(x => x.id === +(d.m ?? d.id));
+  if (d.o) { order = d.o; people(); } else if (d.back) people(); else if (d.m) member(m);
+  else if (d.change && !busy) { $('info').close(); setBusy(true); await chooseSong(true); setBusy(false); status(); save(); }
+  else if (d.say && !S.spoke && !busy) {
+    const good = X.talkTo(S, m, d.say); $('info').close(); status(); save();
+    const words = { praise: '先生、見ていてくれたんですね。\nもう少しがんばれそうです!', advise: 'なるほど、そこを直せばいいんですね。\n今日から意識してみます。', listen: '話したら、少し楽になりました。\nありがとうございます。' };
+    await talk([[person(m), good ? 'smile' : 'normal', words[d.say] + (good ? '' : '')]]); toast(good ? '性格に合った声かけだった' : '気持ちは伝わった'); status();
+  }
+};
+
+// ---- 今週のコマンド ----
+const O = {
+  tone: ['ロングトーン', '長く伸ばす音で、響きのある音色を育てる。'], rhythm: ['リズム練習', '拍を感じ、出だしと長さをそろえる。'], pitch: ['歌う・聴く', '声と耳で音の高さをつかむ。疲れにくい。'], scale: ['音階練習', '指や舌の動きを速く正確にする。'], listen: ['名演を聴く', '良い演奏から、歌わせ方を学ぶ。'],
+  section: ['分奏', '木管、金管などに分かれて合わせる。まとまりと曲の両方が進む。'], rest: ['休み', '疲れが取れて、やる気が戻る。演奏は伸びない。'],
+  invite: ['新入生の勧誘', '部の楽しさを伝える。部のイメージも上がる。'], bazaar: ['バザー', '地域の協力で部のお金を集める。'], ads: ['演奏会の宣伝', '町でチラシを配る。定期演奏会のお客さんが増える。'], proBand: ['合奏指導の講師', '4万円。まとまり、表現力、曲が大きく伸びる。'],
+};
+const MENU = [
+  { id: 'base', name: '基礎', sub: '個人の力', opts: () => ['tone', 'rhythm', 'pitch', 'scale', 'listen'].map(k => [k]) },
+  { id: 'part', name: 'パート', sub: '準備', opts: () => [['section'], ...own().sort((a, b) => (b === S.hot) - (a === S.hot)).map(p => ['part', p])] },
+  { id: 'ens', name: '合奏', sub: '曲づくり', opts: () => [...(S.song && nextContest() ? [['ensemble', 'song']] : []), ...Object.keys(TUNES).map(t => ['ensemble', t]), ...(S.song && !nextContest() ? [['ensemble', 'song']] : [])] },
+  { id: 'rest', name: '休み', sub: '回復', opts: () => [['rest']] },
+  { id: 'etc', name: 'その他', sub: 'お金と人', opts: () => [...(S.w < WHEN.join ? [['invite']] : []), ...(S.concert && S.w <= WHEN.concert ? [['ads']] : []), ['bazaar'], ['proBand'], ...own().map(p => ['proPart', p])] },
 ];
-const NAMES = { base: '基礎力', piece: '完成度', image: '部のイメージ', mood: 'やる気', tired: '疲れ' };
-
-// ---- 3D ----
-const renderer = new T.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' });
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
-let ratio = Math.min(devicePixelRatio || 1, 2);
-const scene = new T.Scene(), cam = new T.PerspectiveCamera(26, 1, 1, 200);
-const hemi = new T.HemisphereLight('#ffffff', '#e9c9a4', 1.5), sun = new T.DirectionalLight('#fff3d8', 2.1);
-sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 50 }); sun.shadow.normalBias = .06; sun.shadow.bias = -.0005; sun.shadow.radius = 3;
-sun.position.set(6, 18, 11); scene.add(hemi, sun, sun.target);
-const view = { yaw: 0, zoom: 1, y: 0 };
-
-function sky() {
-  const e = S.time === 'evening';
-  scene.background = new T.Color(e ? '#f8b98c' : '#cdebf7'); scene.fog = new T.Fog(scene.background, 62, 120);
-  sun.color.set(e ? '#ffb888' : '#fff3d8'); sun.intensity = e ? 1.9 : 2.1; hemi.color.set(e ? '#ffe2dc' : '#ffffff'); hemi.groundColor.set(e ? '#c0a0b8' : '#e9c9a4'); hemi.intensity = e ? 1.35 : 1.5;
-  room.glass.color.set(e ? '#ffc27a' : '#bfe6fa'); room.beam.color.set(e ? '#ffab4d' : '#fff1b8'); room.beam.opacity = e ? .5 : .3;
+const label = ([k, o]) => k === 'part' ? `${PARTS[o]}` : k === 'proPart' ? `${PARTS[o]}のレッスン` : k === 'ensemble' ? (o === 'song' ? X.song(S).name : TUNES[o].name) : O[k][0];
+const cost = ([k, o]) => k === 'proPart' ? 20000 : k === 'proBand' ? 40000 : k === 'ensemble' && o !== 'song' && S.tunes[o] == null ? 5000 : 0;
+function describe([k, o]) {
+  if (k === 'part') return `${PARTS[o]}の苦手な力が大きく伸びる。ほかの部員は個人練習。${o === S.hot ? '今週は好調で、よく伸びる。' : ''}`;
+  if (k === 'proPart') return '2万円。プロに習い、大きく伸びる。その後4週間、このパートの伸びが2割増える。';
+  if (k === 'ensemble') { const r = S.prep != null && S.w - S.prep <= 2 ? '' : '準備不足なので、効果は半分になる。先にパート練習か分奏を。'; return o === 'song' ? `大会の曲を仕上げる。${r}` : `行事や演奏会で使う「${TUNES[o].kind}」の曲。今の仕上がり ${Math.round(S.tunes[o] || 0)}。${S.tunes[o] == null ? '楽譜代5,000円。' : ''}${r}`; }
+  return O[k][1];
 }
-function place() {
-  const w = innerWidth, h = innerHeight; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false);
-  cam.aspect = w / h; const t = Math.tan(cam.fov * Math.PI / 360), wide = count() < 20 ? 10 : count() > 40 ? 14.5 : count() > 24 ? 12.6 : 10.6, tall = h > w * 1.2;
-  const d = Math.max(14 / (2 * t), wide / (2 * t * cam.aspect)) / view.zoom, yaw = Math.PI / 4 + view.yaw, pitch = tall ? .76 : .68;
-  const c = count() < 20 ? .9 : count() > 40 ? -1.4 : count() > 24 ? -.6 : .3, tgt = new T.Vector3(c, .4, c);
-  cam.position.set(tgt.x + Math.sin(yaw) * Math.cos(pitch) * d, tgt.y + Math.sin(pitch) * d, tgt.z + Math.cos(yaw) * Math.cos(pitch) * d);
-  scene.fog.near = d + 18; scene.fog.far = d + 70;
-  cam.lookAt(tgt); cam.setViewOffset(w, h, 0, tall ? -h * .015 : Math.min(40, h * .04), w, h); cam.updateProjectionMatrix();
+$('cmds').innerHTML = MENU.map(c => `<button type="button" data-c="${c.id}" aria-pressed="false">${c.name}<small>${c.sub}</small></button>`).join('');
+function open(id, pick) {
+  const c = MENU.find(x => x.id === id); $('plan').hidden = !c; $('issue').hidden = !!c; document.querySelectorAll('#cmds button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === id)); sel = null; if (!c) return;
+  const l = c.opts(), i = pick ?? 0; sel = l[i]; const old = $('opts').scrollLeft;
+  $('opts').hidden = l.length < 2; $('opts').innerHTML = l.map((o, n) => `<button type="button" data-i="${n}" aria-pressed="${n === i}">${label(o)}${o[0] === 'part' && o[1] === S.hot ? '<small>好調</small>' : ''}</button>`).join(''); $('opts').scrollLeft = pick == null ? 0 : old; $('opts').dataset.c = id;
+  const E = X.FLAT[sel[0]], up = E.sk ? SKILLS.filter((_, n) => E.sk[n] > 1.5) : [], extra = [...up, ...(E.unity > 1 ? ['まとまり'] : []), ...(sel[0] === 'ensemble' && sel[1] !== 'song' ? ['曲の仕上がり'] : E.piece ? ['完成度'] : [])], fail = E.tired < 0 || ['invite', 'bazaar', 'ads'].includes(sel[0]) ? 0 : X.FAIL(S), y = cost(sel);
+  $('planText').textContent = describe(sel); $('risk').innerHTML = `<b>${extra.length ? '伸びる:' + extra.join('、') + '<br>' : ''}やる気 ${sg(E.mood)} 疲れ ${sg(E.tired)} 失敗 ${fail}%</b>`; $('planGo').disabled = y > S.money; $('planGo').textContent = y > S.money ? 'お金が足りない' : '今週はこれにする';
 }
-let room, roomLevel = -1;
-function rebuild() {
-  const lv = S.preset > 24 ? 2 : S.preset ? 1 : 0;
-  if (lv !== roomLevel) { if (room) { scene.remove(room.group); room.dispose(); } room = buildRoom(lv); roomLevel = lv; scene.add(room.group); sky(); }
-  if (band) { scene.remove(band.group); band.dispose(); } band = buildBand(count()); scene.add(band.group); }
+$('cmds').onclick = e => { const b = e.target.closest('button'); if (b && !busy) open(b.dataset.c); };
+$('opts').onclick = e => { const b = e.target.closest('button'); if (b) open($('opts').dataset.c, +b.dataset.i); };
+$('planNo').onclick = () => open(null);
+$('planGo').onclick = async () => {
+  if (!sel || busy) return; const [k, o] = sel, name = label(sel), w = S.w; open(null); setBusy(true); if (preview) stage();
+  V.setMode({ rest: 'rest', invite: 'rest', bazaar: 'rest', ads: 'rest', listen: 'rest', part: 'part', proPart: 'part', pitch: 'sing', ensemble: 'ensemble', section: 'ensemble', proBand: 'ensemble' }[k] || 'tone', o);
+  toast(`${X.weekName(w)} ${k === 'part' ? name + 'のパート練習' : name}`, 1500 / speed); const b0 = X.band(S), t0 = { ...S.tunes }, r = X.practice(S, k, o); await wait(2600);
+  const d = X.band(S).map((v, i) => [SKILLS[i], v - b0[i]]).filter(x => x[1] >= .15).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n, v]) => `${n} +${v.toFixed(1)}`); if (r.dp > .5) d.push(`完成度 +${Math.round(r.dp)}`); if (r.du > .8) d.push(`まとまり +${Math.round(r.du)}`); if (k === 'ensemble' && o !== 'song') d.push(`${TUNES[o].name} +${Math.round(S.tunes[o] - (t0[o] || 0))}`);
+  toast([r.bad ? '疲れで集中が切れ、効果は半分だった' : '', d.join(' '), ...r.notes].filter(Boolean).join('\n') || 'ひと息ついた', 3200 / speed); status(); await wait(r.notes.length || r.bad ? 2800 : 1700); V.setMode('idle');
+  await weekend(); await endOfWeek(); await begin();
+};
 
-// 音符
-const notes = [];
-function makeNotes() {
-  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.beginPath(); x.ellipse(22, 48, 14, 10, -.4, 0, 7); x.fill(); x.fillRect(31, 8, 5, 40); x.beginPath(); x.moveTo(34, 8); x.quadraticCurveTo(56, 18, 48, 34); x.quadraticCurveTo(48, 22, 34, 20); x.fill();
-  const map = new T.CanvasTexture(c);
-  for (let i = 0; i < 12; i++) { const s = new T.Sprite(new T.SpriteMaterial({ map, transparent: true, color: ['#e8503a', '#f5a623', '#3d8fc9'][i % 3], depthWrite: false })); s.scale.setScalar(.5); s.userData = { p: i / 12, m: 0 }; scene.add(s); notes.push(s); }
+// ---- 行事と大会 ----
+const tuneList = () => Object.entries(S.tunes);
+async function perform(where, sec = 3200) { stage(where); V.setMode('ensemble'); await wait(sec); }
+async function weekend() {
+  for (const e of EVENTS) if (e.w === S.w && !S.done[e.id] && (e.must || S.accept[e.id])) {
+    const t = await sheet(`<h2>${e.name}</h2><p>${e.text}<br><b>喜ばれる曲:${e.like.join('、')}</b></p><h3>どの曲を演奏しますか</h3>`, tuneList().map(([k, v]) => ({ t: TUNES[k].name, sub: `${TUNES[k].kind} 仕上がり ${Math.round(v)}`, v: k })));
+    toast(`${e.name}\n${TUNES[t].name}`, 2600 / speed); await perform(e.place); const r = X.show(S, e, t); S.done[e.id] = 1; status();
+    await sheet(`<h2>${e.name}の結果</h2><p class="big">${r.q > 60 ? '大成功' : r.q > 42 ? '成功' : r.q > 25 ? 'まずまず' : 'ほろ苦い本番'}</p><p>${r.ok ? '選んだ曲が、お客さんの好みに合いました。' : r.q > 42 ? '好みの曲とは少し違いましたが、演奏の力で楽しんでもらえました。' : '曲がこの場に合わず、反応は今ひとつでした。'}${r.q <= 25 ? 'もっと仕上げてから臨みたいところです。' : ''}</p>${list([...r.got.map(([n, v]) => [n, sg(v)]), ...(e.pay ? [['謝礼', yen(e.pay)]] : []), ...(e.car ? [['運搬費', yen(-e.car), 'minus']] : [])])}`, [{ t: '学校へ戻る', v: 1, go: 1 }]); stage(); V.setMode('idle');
+  }
+  const i = S.contests.length, c = nextContest(); if (c && c.w === S.w) await contest(c, i);
+  if (S.w === WHEN.concert && S.concert && !S.concert.list) await bigConcert();
 }
-function moveNotes(dt) {
-  const on = ['ensemble', 'tone', 'sing', 'part'].includes(mode) && !still;
-  for (const n of notes) {
-    const u = n.userData; u.p += dt * .42;
-    if (u.p > 1) { u.p -= 1; const l = band.members.filter(m => m.inst && (mode !== 'part' || m.inst === 'trumpet')); u.m = l[Math.random() * l.length | 0]; }
-    n.visible = !!(on && u.m && band.members.includes(u.m)); if (!n.visible) continue;
-    const r = u.m.root.position; n.position.set(r.x + Math.sin(u.p * 6 + u.m.seed * 9) * .22, r.y + 1.7 + u.p * 1.5, r.z); n.material.opacity = Math.min(1, u.p * 6) * (1 - u.p);
+async function contest(c, i) {
+  const n = S.members.length, trip = c.cost + c.ride * n;
+  const truck = await sheet(`<h2>${c.name}</h2><p>いよいよ本番です。参加費と移動に${yen(trip)}かかります。楽器を運ぶトラックを決めてください。</p>${list([['部のお金', yen(S.money)]])}`, [
+    { t: '中型トラック', sub: '4万円。すべての楽器を運べる', v: 'mid', go: 1, off: S.money < trip + 40000 }, { t: '近くの学校と相乗り', sub: '2万円。早朝出発で疲れる', v: 'share', off: S.money < trip + 20000 }, { t: '小型トラック', sub: '1万5千円。大きな打楽器を置いていく(点が下がる)', v: 'small', off: S.money < trip + 15000 },
+    ...(S.money < trip + 15000 ? [{ t: '緊急の募金を呼びかける', sub: '必要な分は集まるが、やる気と部のイメージが下がる', v: 'beg' }] : [])]);
+  if (truck === 'beg') { X.pay(S, '緊急の募金', trip + 15000 - S.money); S.image = Math.max(0, S.image - 6); S.members.forEach(m => m.mood = Math.max(5, m.mood - 6)); }
+  X.pay(S, `${c.name}の参加費と移動`, -trip); X.pay(S, 'トラック', -{ mid: 40000, share: 20000, small: 15000, beg: 15000 }[truck]); if (truck === 'share') S.members.forEach(m => m.tired = Math.min(100, m.tired + 8));
+  let extra = truck === 'small' || truck === 'beg' ? -3 : 0; const g = X.song(S), f = X.fit(S, g), solo = S.members.filter(m => m.inst === g.key).sort((a, b) => X.skill(b) - X.skill(a))[0] || S.members.find(m => m.hero); stage('hall'); status();
+  const roll = p => Math.random() * 100 < p, lim = v => Math.round(Math.max(15, Math.min(92, v))), p1 = lim(30 + X.skill(solo) * .6 + solo.mood * .25 + (solo.trait === 'stage' ? 15 : solo.trait === 'shy' ? -15 + solo.stage * 2 : 0)), p2 = lim(25 + S.unity * .7), p3 = lim(20 + f.b[4] * .8 + S.piece * .2);
+  const res = (ok, a, b, say) => { extra += ok ? a : b; return [[SENSEI, ok ? 'smile' : 'sad', ok ? say : '(うまく伝わらなかった……。\n気持ちを切りかえよう)']]; };
+  await talk([[person(solo), 'serious', `先生、もうすぐ出番です。\n${solo.trait === 'shy' ? '手が、少し震えます。' : '準備はできています。'}`],
+    [SENSEI, 'serious', `(${mention(solo)}の見せ場が来る)`, [{ t: `思い切り吹かせる(成功 ${p1}%)`, do: () => res(roll(p1), 2.5, -2, '(いい音だ! 会場の空気が変わった)') }, { t: '落ち着いて、いつもどおりに', do: () => (extra += .5, [[SENSEI, 'normal', '(安定している。このまま行こう)']]) }]],
+    [SENSEI, 'serious', '(静かな場面だ。響きをどう作る?)', [{ t: `ぎりぎりまで音量を落とす(成功 ${p2}%)`, do: () => res(roll(p2), 2, -1.5, '(全員の息がそろった……!)') }, { t: '無理のない音量で歌わせる', do: () => (extra += .5, [[SENSEI, 'normal', '(自然な響きだ)']]) }]],
+    [SENSEI, 'serious', '(最後の山場。すべてを出し切ろう)', [{ t: `テンポを揺らして大きく歌う(成功 ${p3}%)`, do: () => res(roll(p3), 3, -2.5, '(みんな、最高だ!)') }, { t: '練習どおりにまとめる', do: () => (extra += .5, [[SENSEI, 'normal', '(よくやった。胸を張ろう)']]) }]]]);
+  V.setMode('ensemble'); toast(`演奏中\n${g.name}`, 2600 / speed); await wait(3000); V.setMode('rest');
+  const sc = X.contestScore(S, extra), J = X.judge(S, i, sc.score);
+  await sheet(`<h2>${c.name} 結果発表</h2><p>わたしたちの演奏は……</p><p class="big">${J.me.medal}</p><p>${sc.score.toFixed(1)}点</p>`, [{ t: i < 3 ? '代表校の発表を聞く' : '全体の結果を見る', v: 1, go: 1 }]);
+  const worst = sc.parts.filter(p => p[1] < -1).sort((a, b) => a[1] - b[1])[0], tip = worst ? { '曲に力が届かなかった': `「${g.name}」は${f.label}曲でした。必要な力を伸ばすか、合う曲を選びましょう。`, '響きが薄かった': '曲に対して総合力が足りません。一人一人を伸ばすか、少人数に合う曲を選びましょう。', 'やる気と疲れ': '疲れやすさが響きました。本番前に休みを入れましょう。', '本番の判断': '勝負どころで力が出せませんでした。小さな本番を重ねると強くなります。' }[worst[0]] : S.piece < 45 ? '曲の仕上がりを上げると、まだ伸びます。' : S.unity < 45 ? '分奏と合奏で、まとまりを育てましょう。' : '';
+  await sheet(`<h2>${J.me.go ? `${CONTESTS[i + 1].name}へ進出!` : i === 3 ? '全国の舞台を終えました' : J.me.medal === '金賞' ? '金賞。でも、代表には届かず' : '代表には届きませんでした'}</h2>${list(J.all.map((x, k) => [`${k + 1}位 ${x.name}`, `${x.medal}${x.go ? ' 代表' : ''} ${x.score.toFixed(1)}`, x.me ? 'me' : '']))}<h3>点の内わけ</h3>${list(sc.parts.map(([n, v]) => [n, v.toFixed(1), v < 0 ? 'minus' : '']))}${tip ? `<p><b>次の一手</b> ${tip}</p>` : ''}`, [{ t: '学校へ帰る', v: 1, go: 1 }]);
+  stage(); status(); await talk(J.me.go ? [[HINATA, 'surprise', '呼ばれた……!\n先生、わたしたち、呼ばれました!'], [HINATA, 'smile', 'まだこのメンバーで吹けるんですね!']] : [[HINATA, 'sad', '……悔しいです。\nもっと、このメンバーで吹きたかった。'], [SENSEI, 'normal', 'その気持ちが、来年の音になる。\n次は、3月の定期演奏会だ。']]);
+}
+async function bigConcert() {
+  const c = S.concert, all = [...(S.song ? [['song', X.song(S).name, '本格', S.piece]] : []), ...tuneList().map(([k, v]) => [k, TUNES[k].name, TUNES[k].kind, v])].sort((a, b) => b[3] - a[3]);
+  const l = await sheet(`<h2>定期演奏会</h2><p>1年の集大成です。演奏する曲を、4曲まで選んでください。<b>いろいろな種類</b>があると、幅広いお客さんが喜びます。</p><div class="checks">${all.map(([k, n, t, v], i) => `<label><input type="checkbox" id="pg-${k}" value="${k}" ${i < 4 ? 'checked' : ''}><span>${n}</span><span>${t} ${Math.round(v)}</span></label>`).join('')}</div>`, [{ t: '幕を開ける', go: 1, v: () => { const a = [...document.querySelectorAll('.checks input:checked')].map(x => x.value); if (a.length && a.length <= 4) return a; toast('1曲から4曲の間で選んでください'); } }]);
+  toast('定期演奏会 開演', 2600 / speed); await perform('hall', 4600); X.concert(S, l); status(); V.setMode('rest'); const v = S.members[0], say = [];
+  const add = (ok, a, b) => say.push(ok ? a : b); add(c.play > 45, '「音がきれいで、涙が出ました」(60代)', '「もっと上手になった姿も、また聴きたいです」(40代)'); add(c.prog > 62, '「知っている曲も難しい曲もあって、飽きませんでした」(30代)', '「似た雰囲気の曲が続いて、子どもが少し退屈していました」(30代)'); add(c.full > 70, '「満席の熱気がすごかった!」(中学生)', '「空席が目立って、もったいないと思いました」(50代)'); if (c.want > c.seats) say.push(`「満席で入れませんでした。来年はもっと大きな会場で」(${c.want - c.seats}人が入れず)`);
+  await sheet(`<h2>定期演奏会の結果</h2><p class="big">${c.come}人</p>${list([['満足度', `${Math.round(c.sat)}点`], ['演奏の出来', Math.round(c.play)], ['曲目の良さ', Math.round(c.prog)], ['演出', c.stage], ['席の埋まり具合', Math.round(c.full) + '%']])}<h3>お客さんのアンケート</h3>${say.map(t => `<p>${t}</p>`).join('')}`, [{ t: '客席に礼をする', v: 1, go: 1 }]); stage(); V.setMode('idle');
+}
+async function endOfWeek() {
+  const r = X.endWeek(S);
+  for (const m of r.leave) {
+    const p = X.keepChance(m); let left = false;
+    await talk([[person(m), 'sad', m.tired > 55 ? '先生……もう、体がついていきません。\n部を、やめようと思います。' : '先生、すみません。\n吹いていても、楽しくなくなってしまって……。\n部を、やめようと思います。'], [SENSEI, 'serious', '', [
+      { t: `もう一度、一緒にやろう(思いとどまる ${p}%)`, do: () => X.persuade(m) ? [[SENSEI, 'normal', '君の音が必要なんだ。\n少し休んで、また来てくれないか。'], [person(m), 'surprise', '……わたしの音が、ですか。'], [person(m), 'smile', 'もう少しだけ、続けてみます。']] : (left = true, [[SENSEI, 'normal', '君の音が必要なんだ。'], [person(m), 'sad', 'ありがとうございます。\nでも、もう決めたんです。\n……お世話になりました。']]) },
+      { t: '気持ちを尊重する', do: () => (left = true, [[SENSEI, 'sad', '……そうか。気づけなくて、すまなかった。\nここまで、ありがとう。'], [person(m), 'sad', 'お世話になりました。']]) }]]]);
+    if (left) { X.quit(S, m); stage(); status(); await sheet(`<h2>${m.name}さんが退部しました</h2><p>${PARTS[m.inst]}の席が1つ空きました。${S.w > WHEN.join ? '次に部員が入ってくるのは、来年の4月です。' : ''}</p>${S.members.some(x => x.inst === m.inst) ? '' : `<p><b>${PARTS[m.inst]}の奏者がいなくなりました。</b></p>`}<p>仲間のやる気と、部のイメージが下がりました。</p>`, [{ t: '前を向く', v: 1, go: 1 }]); }
   }
 }
 
-// ---- 操作 ----
-const ptr = new Map(); let moved = 0, pinch = 0;
-const zoomTo = z => { view.zoom = Math.max(.75, Math.min(2.6, z)); place(); };
-$('zin').onclick = () => zoomTo(view.zoom * 1.25); $('zout').onclick = () => zoomTo(view.zoom / 1.25);
-const V = $('view');
-V.addEventListener('pointerdown', e => { ptr.set(e.pointerId, [e.clientX, e.clientY]); V.setPointerCapture(e.pointerId); if (ptr.size === 1) moved = 0; pinch = 0; });
-V.addEventListener('pointermove', e => {
-  const o = ptr.get(e.pointerId); if (!o) return; const dx = e.clientX - o[0]; moved += Math.abs(dx) + Math.abs(e.clientY - o[1]); ptr.set(e.pointerId, [e.clientX, e.clientY]);
-  if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoomTo(view.zoom * d / pinch); pinch = d; moved = 99; }
-  else if (moved > 6) { view.yaw = Math.max(-.55, Math.min(.55, view.yaw - dx * .005)); place(); }
-});
-const up = e => { if (ptr.delete(e.pointerId) && e.type === 'pointerup' && moved < 8 && !ptr.size) tap(e.clientX, e.clientY); pinch = 0; };
-V.addEventListener('pointerup', up); V.addEventListener('pointercancel', up);
-V.addEventListener('wheel', e => { e.preventDefault(); zoomTo(view.zoom * Math.exp(-e.deltaY * .0012)); }, { passive: false });
-const P = new T.Vector3();
-const screen = (m, y) => { m.head.getWorldPosition(P); P.y += y; P.project(cam); return [(P.x + 1) / 2 * innerWidth, (1 - P.y) / 2 * innerHeight]; };
-function tap(x, y) {
-  if (busy || talkOpen) return; let best = null, bd = 34;
-  for (const m of band.members) { const [u, v] = screen(m, -.25), d = Math.hypot(u - x, v - y); if (d < bd) { bd = d; best = m; } }
-  if (!best) return;
-  if (best === band.hero) return talk(!S.solved ? STORY : S.joined ? AFTER : BEFORE); if (best === band.teacher) return talk(TEACHER);
-  talk([[memberChar(best), S.tired > 60 ? 'sad' : 'smile', S.tired > 60 ? '先生、少しだけ休みませんか。\nみんな、音に元気がなくて……。' : `${best.part}担当です。\n先生、今日もよろしくお願いします!`]]);
+// ---- 週のはじめ ----
+async function chooseSong(again) {
+  const best = [...SONGS].sort((a, b) => a.lv - b.lv).map(g => [g, X.fit(S, g)]);
+  const id = await sheet(`<h2>大会の曲を選ぶ</h2><p>${S.members.length}人、総合力${Math.round(X.power(S))}の部です。難しい曲は高い点をねらえますが、力が足りないと逆効果です。大きな曲ほど良いわけではありません。</p><div class="pick">${best.map(([g, f]) => { const i = f.gaps.map((d, k) => d * (g.w[k] ? 1 : 0)).indexOf(Math.min(...f.gaps.map((d, k) => d * (g.w[k] ? 1 : 0)))); return `<button type="button" data-s="${g.id}"><em class="r${f.reach < 2 && f.label !== 'ぴったり' ? 1 : f.reach}">${f.label}</em><b>${'★'.repeat(g.lv)} ${g.name}</b><br>${g.text}<br>${g.size[0]}〜${g.size[1]}人向き 活躍:${PARTS[g.key]} 楽譜${yen(g.cost)}${f.gaps[i] < -2 ? `<br>足りない力:${SKILLS[i]}(あと${Math.round(-f.gaps[i])})` : ''}</button>`; }).join('')}</div>`, again ? [{ t: '今の曲のままにする', v: 'keep' }] : [], close => { $('sheetBody').querySelectorAll('[data-s]').forEach(b => b.onclick = () => close(b.dataset.s)); });
+  if (id === 'keep' || id === S.song) return; S.song = id; S.piece = 0; const g = X.song(S), f = X.fit(S, g); X.pay(S, `楽譜「${g.name}」`, -g.cost); status();
+  await talk(f.reach >= 2 ? [[HINATA, 'surprise', `「${g.name}」……!\nあこがれの曲ですけど、今のわたしたちに\n吹けるんでしょうか。`], [HINATA, 'sad', '楽譜を見て、固まっている子もいます……。']] : [[HINATA, 'smile', `「${g.name}」ですね!\nこの曲、わたしたちに合っている気がします。`]]);
 }
-
-// ---- 会話 ----
-const HINATA = { id: 'hinata', name: '水野 ひなた', hair: '#b5623a', style: 'pony', eye: '#c9822b', top: '#fffaf2', tie: '#d9442f', ribbon: '#ffd34d' };
-const SENSEI = { id: 'teacher', name: '桐島先生', hair: '#3f3b4c', style: 'short', front: 'side', eye: '#5e7f99', top: '#5a7c9d', tie: '#e0a52e', man: true };
-const memberChar = m => ({ id: 'm' + m.i, name: `${m.part}の${m.name}`, hair: m.look.hair, style: m.look.style, eye: ['#8a5a3c', '#4f7a8c', '#7a5a8c'][m.i % 3], top: '#fffaf2', tie: m.look.tie });
-const STORY = [
-  [HINATA, 'sad', 'あの……新しい顧問の先生ですか?'],
-  [SENSEI, 'normal', '桐島です。今日からよろしく。\n部員は、これで全員?'],
-  [HINATA, 'sad', 'はい、6人です。\n去年は、大会にも出られませんでした。'],
-  [HINATA, 'serious', 'それでも、わたし……\n全国大会に行ってみたいんです。\nおかしいですか?'],
-  [SENSEI, 'serious', '', [
-    { t: 'おかしくない。まず一音から育てよう', mood: 6, go: [[SENSEI, 'smile', 'おかしくないよ。\n大きな夢ほど、最初の一音が大切なんだ。'], [HINATA, 'surprise', '一音……。'], [HINATA, 'smile', 'はい! 基礎練習、\nわたしが声をかけてみます!']] },
-    { t: 'まず1曲、楽しく吹こう', mood: 9, go: [[SENSEI, 'smile', 'その前に、1曲楽しく吹こう。\n楽しそうな部には、人が集まる。'], [HINATA, 'surprise', '楽しく、ですか?'], [HINATA, 'smile', '……久しぶりです、そういうの。\n新入生にも聴いてほしいな。']] },
-  ]],
+async function planConcert() {
+  const sels = [['hall', '会場', HALLS.map(([n, y], i) => [i, `${n}席(${yen(y)})`])], ['price', '入場料', [[0, '無料(寄付を募る)'], [500, '500円(来る人が1割減る)'], [1000, '1,000円(来る人が2割5分減る)']]], ['deco', '演出', [[0, 'プログラムだけ(1万円)'], [1, '司会と照明(3万円)'], [2, '照明と共演の合唱団(6万円)']]], ['ad', '宣伝', [[0, 'しない'], [50, 'ポスター(1万円)'], [100, 'ポスターと招待状(3万円)']]]];
+  const read = () => Object.fromEntries(sels.map(([k]) => [k, +$('cp-' + k).value])), total = c => HALLS[c.hall][1] + 40000 + [10000, 30000, 60000][c.deco] + { 0: 0, 50: 10000, 100: 30000 }[c.ad];
+  const c = await sheet(`<h2>定期演奏会の計画</h2><p>3月3週の演奏会に向けて、会場を予約します。あとから宣伝を重ねると、お客さんは増えます。</p><div class="form">${sels.map(([k, n, o]) => `<label for="cp-${k}">${n}<select id="cp-${k}">${o.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>`).join('')}</div><p id="cpSum"></p>`, [{ t: 'この計画で予約する', go: 1, v: () => { const c = read(); if (total(c) <= S.money || c.hall + c.deco + c.ad === 0) return c; toast('部のお金が足りません'); } }], () => {
+    const show = () => { const c = read(); $('cpSum').innerHTML = `<b>費用 ${yen(total(c))}(トラック4万円をふくむ)</b><br>部のお金 ${yen(S.money)}<br>今の見込み 約${X.crowd(S, c)}人 / ${HALLS[c.hall][0]}席`; }; $('sheetBody').querySelectorAll('select').forEach(s => s.onchange = show); show(); });
+  S.concert = c; if (total(c) > S.money) { X.pay(S, '保護者会からの援助', total(c) - S.money); S.trust = Math.max(0, S.trust - 5); toast('足りない分は保護者会が助けてくれた'); } X.pay(S, '定期演奏会の会場、運搬、宣伝', -total(c)); status();
+}
+const RANDOM = [
+  async () => { const m = S.members[Math.random() * S.members.length | 0]; await talk([[person(m), 'surprise', '先生、大変です!\n楽器の調子がおかしくて、音が出ません。'], [SENSEI, 'serious', '', [{ t: 'すぐ修理に出す(12,000円)', do: () => (X.pay(S, '楽器の修理', -12000), m.mood = Math.min(100, m.mood + 6), [[person(m), 'smile', 'ありがとうございます!\n大事に使います。']]) }, { t: 'しばらく工夫して使おう', do: () => { S.members.filter(x => x.inst === m.inst).forEach(x => { x.sk[0] = Math.max(0, x.sk[0] - 3); x.mood = Math.max(5, x.mood - 5); }); return [[person(m), 'sad', '……わかりました。\nなんとか、やってみます。']]; } }]]]); },
+  async () => { const l = [...S.members].sort(() => Math.random() - .5), [a, b] = l; if (!b) return; await talk([[person(a), 'serious', `${mention(b)}と、練習のしかたで\nけんかになってしまいました。`], [SENSEI, 'normal', '', [{ t: '2人の話をゆっくり聞く', do: () => { [a, b].forEach(m => { m.mood = Math.min(100, m.mood + 5); m.tired = Math.min(100, m.tired + 3); }); S.unity = Math.min(100, S.unity + 2); return [[person(a), 'smile', '同じことで悩んでいたみたいです。\n話せてよかった。']]; } }, { t: '音で確かめよう、と合奏に誘う', do: () => { const ok = S.unity > 35; [a, b].forEach(m => m.mood = Math.max(5, m.mood + (ok ? 7 : -7))); return [[person(a), ok ? 'smile' : 'sad', ok ? '吹いてみたら、なんだか\nどうでもよくなりました!' : '……やっぱり、合いません。']]; } }]]]); },
+  async () => { S.members.forEach(m => { m.mood = Math.min(100, m.mood + 4); m.tired = Math.max(0, m.tired - 5); }); await talk([[HINATA, 'smile', '商店街の人が、差し入れをくれました!\n「がんばってるね」って。'], [SENSEI, 'smile', 'みんなでいただこう。\nお礼は、いい音で返さないとな。']]); },
+  async () => { const m = S.members.filter(m => m.grade === 1 && !m.pro)[0]; if (!m) return; m.sk = m.sk.map(v => v + 3); m.mood = Math.min(100, m.mood + 10); await talk([[person(m), 'smile', '先生、聴いてください!\n昨日まで出なかった音が、出たんです!'], [SENSEI, 'smile', 'おお、きれいな音だ。\n毎日続けた成果だね。']]); },
 ];
-const BEFORE = [[HINATA, 'serious', '新入生が入ってくるのは、4月だけです。\nひとりでも多く、来てほしいな。']];
-const AFTER = [[HINATA, 'smile', '先生、後輩ができました!\n来年の4月まで、このメンバーですね。\nひとりも欠けずに、進みたいです。']];
-const TEACHER = [[SENSEI, 'normal', '基礎だけでは、曲は仕上がらない。\n曲だけでは、音が育たない。'], [SENSEI, 'smile', '両方のつり合いを見ていこう。\nさあ、今週は何をしようか。']];
-const trial = {}; // 設定画面で選んだ絵
-let queue = [], cast = {}, typing = null, full = '', log = [], choosing = false;
+const once = async (k, f) => { if (S.done[k]) return; await f(); S.done[k] = 1; status(); };
+async function begin() {
+  setBusy(true); status(); const w = S.w;
+  if (w >= 48) return finale();
+  if (w === 0) await once('story', async () => {
+    await talk([[HINATA, 'sad', 'あの……新しい顧問の先生ですか?'], [SENSEI, 'normal', '桐島です。今日からよろしく。\n部員は、これで全員?'], [HINATA, 'sad', 'はい、6人です。\n去年は、大会にも出られませんでした。'], [HINATA, 'serious', 'それでも、わたし……\n全国大会に行ってみたいんです。\nおかしいですか?'],
+      [SENSEI, 'serious', '', [{ t: 'おかしくない。まず一音から育てよう', do: () => { S.members.forEach(m => { m.sk[0] += 2; m.mood += 3; }); return [[SENSEI, 'smile', 'おかしくないよ。\n大きな夢ほど、最初の一音が大切なんだ。'], [HINATA, 'smile', 'はい! 基礎練習、\nわたしが声をかけてみます!']]; } }, { t: 'まず1曲、楽しく吹こう', do: () => { S.members.forEach(m => m.mood += 8); S.image += 3; return [[SENSEI, 'smile', 'その前に、1曲楽しく吹こう。\n楽しそうな部には、人が集まる。'], [HINATA, 'smile', '……久しぶりです、そういうの。\n新入生にも聴いてほしいな。']]; } }]]]);
+    S.fee = await sheet('<h2>今年の部費を決める</h2><p>1人が毎月払うお金です。高いほど部は助かりますが、部員の負担になり、やる気に響きます。</p>', [{ t: '月1,000円', sub: 'やる気が下がりにくい。お金はきびしい', v: 1000 }, { t: '月2,000円', sub: 'ほどほど。はじめての人におすすめ', v: 2000, go: 1 }, { t: '月3,000円', sub: 'お金に余裕。やる気が下がりやすい', v: 3000 }]);
+    await sheet('<h2>1年の進め方</h2><p>1. 毎週、下の5つから練習を1つ選びます。<br>2. <b>個人やパートで準備してから合奏</b>すると、よく仕上がります。<br>3. 元気のない部員には「!」が出ます。押して声をかけてください(週に1人)。<br>4. 新入部員が来るのは4月3週だけ。来週末には歓迎演奏があります。</p>', [{ t: '始める', v: 1, go: 1 }]);
+  });
+  if (w === WHEN.join) await once('join', async () => { const r = X.join(S); await sheet(`<h2>新入部員がやってきた</h2><p class="big">${r.n}人</p>${list(r.rows.map(([a, b]) => [a, '+' + +b.toFixed(1)]))}<p>経験者は${r.pro}人。次に部員が入ってくるのは、来年の4月です。</p>`, [{ t: '音楽室に迎える', v: 1, go: 1 }]); stage(); toast(`${S.members.length}人の吹奏楽部になった`); });
+  if (w === WHEN.song) await once('song', () => chooseSong());
+  if (w === WHEN.plan) await once('plan', planConcert);
+  for (const e of EVENTS) if (e.w === w + 1 && !e.must && S.accept[e.id] === undefined) S.accept[e.id] = await sheet(`<h2>演奏の依頼が来ました</h2><p><b>${X.weekName(e.w)}(来週末) ${e.name}</b><br>${e.text}</p>${list([['喜ばれる曲', e.like.join('、')], ['謝礼', e.pay ? yen(e.pay) : 'なし'], ['運搬費', yen(-e.car)], ['得られるもの', [e.trust && '地域の信頼', e.image && '部のイメージ', e.rep && '評判', e.skill && '表現力'].filter(Boolean).join('、')]])}`, [{ t: '引き受ける', v: true, go: 1 }, { t: '今回は断る', sub: '地域の信頼が少し下がる', v: false }]) || (X.decline(S), false);
+  if (w > 3 && w < 46 && !S.done['r' + w] && Math.random() < .17) await once('r' + w, () => { const l = RANDOM.map((_, i) => i).filter(i => i !== S.lastR), i = l[Math.random() * l.length | 0]; S.lastR = i; return RANDOM[i](); });
+  save(); setBusy(false); status();
+}
+async function finale() {
+  const third = S.members.filter(m => m.grade === 3), r = X.report(S), last = third[0];
+  if (!S.done.end) { if (last) await talk([[person(last), 'smile', '先生、3年間ありがとうございました。\n最後の1年が、いちばん楽しかったです。'], [HINATA, 'sad', '先輩……。'], [HINATA, 'smile', '来年は、わたしが引っぱります。\n必ず、もっと上へ行きます!']]); S.done.end = 1; save(); }
+  const t = r.total; await sheet(`<h2>1年目の成績表</h2><p class="big">${t}点</p><p>${t >= 70 ? '弱小と呼ばれた部は、もうどこにもありません。' : t >= 50 ? '見ちがえるような1年でした。来年が楽しみです。' : t >= 35 ? '確かな土台ができました。' : '悔しさの残る1年。でも、種はまかれました。'}</p>${list(r.rows.map(([n, v, m, x]) => [`${n}(${x})`, `${Math.round(v)} / ${m}`]))}${list([['部員', `${S.members.length}人`], ['卒業する3年生', `${third.length}人`], ['部のお金', yen(S.money)], ['演奏の評判', Math.round(S.rep)], ['部のイメージ', Math.round(S.image)]])}<p>試作品はここまでです。2年目からは、これから作ります。</p>`, [{ t: 'もう一度、1年目から遊ぶ', v: 1, go: 1 }]); restart();
+}
+function restart() { S = X.newGame(); save(); stage(); V.setMode('idle'); open(null); begin(); }
 
-function draw(c, ex) {
-  const el = $(c.id === 'teacher' ? 'castL' : 'castR'), src = trial[c.id]?.[ex] || ART[c.id]?.[ex] || trial[c.id]?.normal || ART[c.id]?.normal;
-  if (src) { const i = new Image(); i.src = src; i.alt = `${c.name}(${EXPRESSIONS[ex]})`; el.replaceChildren(i); } else el.innerHTML = placeholder(c, ex);
-}
-function talk(script) {
-  if (talkOpen) return; talkOpen = true; queue = [...script]; log = []; cast = {}; $('castL').innerHTML = $('castR').innerHTML = ''; $('talk').hidden = false; status();
-  document.querySelector('footer').hidden = $('zoom').hidden = document.querySelector('header').hidden = true; next(); $('line').focus({ preventScroll: true });
-}
-function say(text) {
-  full = text; clearInterval(typing); typing = null; if (still) return void ($('words').textContent = text);
-  let n = 0; $('words').textContent = ''; typing = setInterval(() => { $('words').textContent = text.slice(0, ++n); if (n >= text.length) { clearInterval(typing); typing = null; } }, 32);
-}
-function next() {
-  if (choosing) return; if (typing) { clearInterval(typing); typing = null; $('words').textContent = full; return; }
-  const l = queue.shift(); if (!l) return endTalk(); const [c, ex, text, opts] = l;
-  draw(c, ex); $('castL').className = c.id === 'teacher' ? 'on' : 'off'; $('castR').className = c.id === 'teacher' ? 'off' : 'on'; $('who').textContent = c.name;
-  if (opts) {
-    choosing = true; $('talk').classList.add('choose'); say('(どう答えようか)');
-    $('choices').replaceChildren(...opts.map(o => { const b = document.createElement('button'); b.type = 'button'; b.textContent = o.t; b.onclick = () => { choosing = false; $('talk').classList.remove('choose'); clearInterval(typing); typing = null; $('choices').replaceChildren(); S.mood = Math.min(100, S.mood + o.mood); S.solved = true; queue = [...o.go]; status(); next(); }; return b; }));
-  } else { say(text); log.push([c.name, text]); }
-}
-function endTalk() { clearInterval(typing); typing = null; talkOpen = false; $('talk').hidden = true; document.querySelector('footer').hidden = $('zoom').hidden = document.querySelector('header').hidden = false; status(); }
-$('line').onclick = next;
-$('skipBtn').onclick = () => { if (choosing) return; clearInterval(typing); typing = null; const i = queue.findIndex(l => l[3]); if (i < 0) { queue = []; endTalk(); } else { queue.slice(0, i).forEach(l => log.push([l[0].name, l[2]])); queue = queue.slice(i); next(); } };
-$('logBtn').onclick = () => { $('logList').replaceChildren(...log.map(([n, t]) => { const p = document.createElement('p'), b = document.createElement('b'); b.textContent = n; p.append(b, t); return p; })); $('log').showModal(); };
-
-// ---- 毎週のコマンド ----
-function issue() {
-  if (S.preset) return `${S.preset}人に育ったときの見え方です。「見本の設定」で弱小に戻せます。`;
-  if (!S.joined) return `部員はまだ${S.members}人。新入部員が入るのは、年に一度、4月3週だけ。`;
-  if (S.piece >= CAP()) return '基礎力が足りず、曲はこれ以上仕上がらない。基礎に戻ろう。';
-  if (S.lazy >= 4) return '基礎から離れすぎて、音が荒れてきた。';
-  if (S.tired >= 50) return '疲れがたまり、失敗しやすい。休みも練習のうち。';
-  return S.piece < S.base ? '基礎は曲より先に進んでいる。そろそろ合奏で曲を進めよう。' : '曲は進んでいる。黒い印が、今の基礎力で仕上げられる限界。';
-}
-const join = () => { // 新入部員:年に1回だけ
-  const rep = Math.min(100, S.rep + Math.round(S.piece / 2)), rows = [['もともとの希望者', 3], [`演奏の評判 ${rep}`, rep * .08], [`部のイメージ ${S.image}`, S.image * .1], ['勧誘のがんばり', S.invite]];
-  const n = Math.floor(rows.reduce((a, x) => a + x[1], 0) + 1e-9);
-  $('joinNum').textContent = `${n}人`; $('joinWhy').replaceChildren(...rows.map(([t, v]) => { const l = document.createElement('li'); for (const x of [t, '+' + (+v.toFixed(1))]) { const e = document.createElement('span'); e.textContent = x; l.append(e); } return l; }));
-  S.rep = rep; S.members += n; S.joined = true;
-  return new Promise(r => { $('join').showModal(); $('joinGo').onclick = () => $('join').close(); $('join').onclose = () => { rebuild(); place(); r(n); }; });
-};
-const risk = c => c.tired < 0 ? 0 : S.tired >= 70 ? 30 : S.tired >= 50 ? 10 : 0;
-function status() {
-  $('week').textContent = WEEKS[S.week]; $('left').textContent = `あと${15 - S.week}週`;
-  for (const k of ['base', 'piece', 'mood', 'tired']) { $(k + 'Bar').style.width = S[k] + '%'; $(k + 'Num').textContent = S[k]; }
-  $('cap').style.left = `calc(${CAP()}% - 1px)`; $('issueText').textContent = issue();
-  document.querySelectorAll('#cmds button').forEach(b => b.hidden = b.dataset.c === (S.joined ? 'invite' : 'part'));
-  $('marks').hidden = talkOpen || busy || S.solved;
-}
-$('cmds').innerHTML = CMDS.map(c => `<button type="button" data-c="${c.id}" aria-pressed="false">${c.name}<small>${c.sub}</small></button>`).join('');
-const gain = (c, k) => k === 'piece' ? Math.max(0, Math.min(CAP() - S.piece, c.piece || 0)) : c[k] || 0; // 完成度は基礎力で頭打ち
-function pick(c) {
-  picked = c; $('plan').hidden = !c; $('issue').hidden = !!c; document.querySelectorAll('#cmds button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === c?.id));
-  if (c) { const s = n => (n > 0 ? '+' : '') + n; $('planName').textContent = c.title; $('planText').textContent = c.text; $('risk').textContent = Object.keys(NAMES).filter(k => gain(c, k)).map(k => `${NAMES[k]} ${s(gain(c, k))}`).join(' ') + ` 失敗の確率 ${risk(c)}%`; }
-}
-$('cmds').onclick = e => { const b = e.target.closest('button'); if (b && !busy) pick(CMDS.find(c => c.id === b.dataset.c)); };
-$('planNo').onclick = () => pick(null);
-function toast(t, ms = 2400) { $('toast').textContent = t; $('toast').className = 'on'; clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').className = '', ms); }
-$('planGo').onclick = async () => {
-  const c = picked; if (!c || busy) return; busy = true; document.body.classList.add('busy'); const bad = Math.random() * 100 < risk(c);
-  pick(null); mode = c.id; status(); toast(`${WEEKS[S.week]} ${c.title}`, 1800); await wait(4200);
-  const add = (k, v) => S[k] = Math.max(0, Math.min(100, S[k] + v));
-  const g = Object.fromEntries(Object.keys(NAMES).map(k => [k, gain(c, k)]));
-  for (const k of ['base', 'piece', 'image']) add(k, bad ? Math.floor(g[k] / 2) : g[k]);
-  add('mood', bad ? -6 : g.mood); add('tired', g.tired); if (c.id === 'invite') S.invite += bad ? 1 : 2;
-  S.lazy = c.base ? 0 : S.lazy + 1; if (S.lazy > 4) add('base', -1);
-  toast(bad ? '疲れで集中が切れてしまった\n効果は半分、やる気が下がった' : c.piece > 4 && g.piece < c.piece ? '曲が頭打ちになった\n基礎力を上げると、まだ伸びる' : c.done, 2600); S.week++;
-  if (S.week === 2) { status(); await wait(1800); const n = await join(); status(); toast(`${n}人の新しい仲間が加わり、${S.members}人になった`, 3000); }
-  if (S.week >= WEEKS.length) { S.week = WEEKS.length - 1; status(); await wait(2600); toast(`見本はここまでです\n基礎力 ${S.base} 完成度 ${S.piece} 部員 ${S.members}人\n4月1週へ戻ります`, 5200); await wait(5200); S = { ...S, ...INIT }; rebuild(); place(); }
-  mode = 'idle'; busy = false; document.body.classList.remove('busy'); status(); marks();
-};
-
-// ---- 見本の設定 ----
-$('menuBtn').onclick = () => { marks(); $('menu').showModal(); };
-const seg = (id, list, get, set) => { const el = $(id), show = () => { el.innerHTML = list.map(([v, t], i) => `<button type="button" data-i="${i}" aria-pressed="${v === get()}">${t}</button>`).join(''); }; el.onclick = e => { const b = e.target.closest('button'); if (b) { set(list[b.dataset.i][0]); show(); } }; el.show = show; };
-seg('segN', [[0, '弱小'], [24, '24人'], [40, '40人'], [55, '55人']], () => S.preset, v => { S.preset = v; status(); rebuild(); place(); slow = 0; });
-seg('segT', [['day', '昼'], ['evening', '夕方']], () => S.time, v => { S.time = v; sky(); place(); });
-seg('segF', [[20, '元気'], [46, 'ふつう'], [78, 'へとへと']], () => S.tired < 35 ? 20 : S.tired > 60 ? 78 : 46, v => { S.tired = v; status(); });
-function marks() { ['segN', 'segT', 'segF'].forEach(k => $(k).show()); }
+// ---- 設定 ----
+const seg = (id, l, get, set) => { const el = $(id), show = () => { el.innerHTML = l.map(([v, t], i) => `<button type="button" data-i="${i}" aria-pressed="${v === get()}">${t}</button>`).join(''); }; el.onclick = e => { const b = e.target.closest('button'); if (b) { set(l[b.dataset.i][0]); show(); } }; el.show = show; };
+seg('segS', [[1, 'ふつう'], [2.5, 'はやい']], () => speed, v => { speed = v; try { localStorage.setItem(KEY + '-speed', v); } catch {} });
+seg('segT', [[false, '昼'], [true, '夕方']], V.getTime, V.setTime);
+seg('segN', [[0, '今の部'], [24, '24人'], [40, '40人'], [55, '55人']], () => preview, v => { if (busy) return; if (v) { V.setScene('room', v); preview = v; } else stage(); marks(); });
+$('menuBtn').onclick = () => { ['segS', 'segT', 'segN'].forEach(k => $(k).show()); $('reset').textContent = '記録を消して、1年目の4月からやり直す'; $('menu').showModal(); };
+$('reset').onclick = () => { const b = $('reset'); if (busy) return void (b.textContent = '練習や行事が終わってから押してください'); if (!b.textContent.startsWith('本当に')) return void (b.textContent = '本当に消しますか? もう一度押すとやり直します'); $('menu').close(); restart(); };
+$('zin').onclick = () => V.zoomBy(1.25); $('zout').onclick = () => V.zoomBy(1 / 1.25);
 const copy = async t => { try { await navigator.clipboard.writeText(t); $('copied').textContent = '依頼文を写しました。Geminiに貼り付けてください。'; } catch { $('copied').textContent = t; } };
-$('art').innerHTML = Object.entries(PROMPTS).map(([k, p]) => `<div><b>${p.name}</b><div class="row"><button type="button" data-k="${k}">最初の絵の依頼文を写す</button></div>
-<div class="row"><label for="ex-${k}">どの表情の絵ですか<select id="ex-${k}">${Object.entries(EXPRESSIONS).map(([e, n]) => `<option value="${e}">${n}</option>`).join('')}</select></label><label for="file-${k}">できた絵を選ぶ<input id="file-${k}" type="file" accept="image/png,image/jpeg,image/webp"></label></div></div>`).join('') + '<div><b>ほかの表情</b><div class="row"><button type="button" data-k="face">表情違いの依頼文を写す</button></div></div>';
+$('art').innerHTML = Object.entries(PROMPTS).map(([k, p]) => `<div><b>${p.name}</b><div class="row"><button type="button" data-k="${k}">最初の絵の依頼文を写す</button></div><div class="row"><label for="ex-${k}">どの表情の絵ですか<select id="ex-${k}">${Object.entries(EXPRESSIONS).map(([e, n]) => `<option value="${e}">${n}</option>`).join('')}</select></label><label for="file-${k}">できた絵を選ぶ<input id="file-${k}" type="file" accept="image/png,image/jpeg,image/webp"></label></div></div>`).join('') + '<div><b>ほかの表情</b><div class="row"><button type="button" data-k="face">表情違いの依頼文を写す</button></div></div>';
 $('art').onclick = e => { const k = e.target.dataset?.k; if (k) copy(k === 'face' ? `${FACE_PROMPT}\n\n(【 】の中を、描きたい表情に入れ替える)\n${FACE_WORDS.join('\n')}` : PROMPTS[k].text); };
-$('art').onchange = async e => {
-  if (e.target.type !== 'file' || !e.target.files[0]) return; const k = e.target.id.slice(5), ex = $('ex-' + k).value;
-  try { (trial[k] ||= {})[ex] = await cutout(e.target.files[0]); $('copied').textContent = `${PROMPTS[k].name}の「${EXPRESSIONS[ex]}」を入れました。`; } catch { $('copied').textContent = 'この絵は読み込めませんでした。PNGかJPEGで試してください。'; }
-};
-$('tryTalk').onclick = () => { $('menu').close(); if (!busy) talk(STORY); };
+$('art').onchange = async e => { if (e.target.type !== 'file' || !e.target.files[0]) return; const k = e.target.id.slice(5), ex = $('ex-' + k).value; try { (trial[k] ||= {})[ex] = await cutout(e.target.files[0]); $('copied').textContent = `${PROMPTS[k].name}の「${EXPRESSIONS[ex]}」を入れました。`; } catch { $('copied').textContent = 'この絵は読み込めませんでした。PNGかJPEGで試してください。'; } };
+$('tryTalk').onclick = () => { $('menu').close(); if (!busy) talk([[HINATA, 'normal', '先生、おはようございます。'], [SENSEI, 'normal', 'おはよう。今日も早いね。'], [HINATA, 'smile', '音楽室、いちばん乗りです!'], [SENSEI, 'smile', 'その調子だ。'], [HINATA, 'surprise', 'あっ、もうこんな時間!'], [HINATA, 'sad', 'まだ音階が終わっていないのに……。'], [HINATA, 'serious', '放課後、もう一度やります。'], [SENSEI, 'serious', '大事なのは、量より集中だよ。']]).then(status); };
 
-// ---- 毎コマ ----
-let last = 0, slow = 0, acc = 0, frames = 0;
-function frame(ms) {
-  requestAnimationFrame(frame); const raw = (ms - last) / 1000, dt = Math.min(.05, raw); last = ms;
-  band.update(ms / 1000, dt, { mode, tired: S.tired, mood: S.mood, still }); moveNotes(dt); renderer.render(scene, cam);
-  if (!$('marks').hidden) { const [x, y] = screen(band.hero, .55); $('marks').firstChild.style.transform = `translate(${x - 24}px,${y - 52}px)`; }
-  if (raw < 1) { acc += raw; frames++; }
-  if (acc > 1.5) { const f = frames / acc; $('fps').textContent = `1秒に約${Math.round(f)}コマ`; acc = frames = 0; slow = f < 28 ? slow + 1 : 0; if (slow > 1) { slow = 0; if (ratio > 1) { ratio = 1; place(); } else if (sun.castShadow) sun.castShadow = false; } }
+// ---- 起動 ----
+async function start(hot) {
+  let old = hot?.v5; try { old ||= JSON.parse(localStorage.getItem(KEY)); speed = +localStorage.getItem(KEY + '-speed') || 1; } catch {}
+  if (old?.v === 5) S = old;
+  try { await Promise.race([Promise.all(['700', '900'].map(w => document.fonts.load(`${w} 40px "Zen Maru Gothic"`, '今週の目標音程をそろえる吹奏楽部全国へ一音に心まずは仲間!部員募集中'))), new Promise(r => setTimeout(r, 2500))]); } catch {}
+  V.init({ tap: m => { if (busy || talking()) return; if (m === 'teacher') return void talk([[SENSEI, 'normal', issue()]]).then(status); if (m) member(m); }, frame: () => { for (const b of $('marks').children) { const m = V.find(+b.dataset.id); if (m) { const [x, y] = V.screen(m, .55); b.style.transform = `translate(${x - 24}px,${y - 52}px)`; } } }, fps: f => $('fps').textContent = `1秒に約${Math.round(f)}コマ` });
+  stage(); V.run(() => ({ mood: 55, tired: 20 })); $('load').remove(); if (S.w) toast(`${X.weekName(Math.min(47, S.w))}の続きから`); begin().catch(fail);
 }
-const mark = document.createElement('button'); mark.type = 'button'; mark.setAttribute('aria-label', '悩みのある部員と話す'); mark.innerHTML = '<span>!</span>'; mark.onclick = () => talk(STORY); $('marks').append(mark);
-
-async function start(saved) {
-  if (saved?.v4) S = { ...S, ...saved.v4 };
-  try { await Promise.race([Promise.all(['700', '900'].map(w => document.fonts.load(`${w} 40px "Zen Maru Gothic"`, '今週の目標音程をそろえる吹奏楽部全国へ一音に心まずは仲間!部員募集中'))), wait(2500)]); } catch {}
-  makeNotes(); rebuild(); place(); status(); marks(); addEventListener('resize', place); requestAnimationFrame(t => { last = t; frame(t); $('load').remove(); });
-}
-const hot = self.claude?.hot; hot?.snapshot?.(() => ({ v4: S }));
 const fail = e => { console.error(e); const l = $('load'); if (l) l.textContent = 'この端末では3Dを表示できませんでした'; };
+let kept = null; const hot = self.claude?.hot; hot?.snapshot?.(() => { try { kept = JSON.parse(localStorage.getItem(KEY)); } catch {} return { v5: kept }; });
 if (hot?.ready) hot.ready(d => start(d).catch(fail)); else start().catch(fail);
