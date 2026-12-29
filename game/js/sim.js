@@ -3,6 +3,8 @@ import { SONGS, TUNES, EVENTS, CONTESTS, WHEN, SKILLS, HALLS, TRAITS, PARTS, DIV
 let R = Math.random; const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v)), sum = a => a.reduce((x, y) => x + y, 0), mean = a => a.length ? sum(a) / a.length : 0;
 const rnd = (a, b) => a + R() * (b - a), pickOne = a => a[R() * a.length | 0];
 const NAMES = '青木 石田 上野 大西 風間 北川 久保 小松 坂口 白石 杉本 高瀬 千葉 辻 遠山 中原 西田 野口 浜田 平野 藤井 星野 松永 三浦 村上 森下 矢野 横山 吉岡 和田 秋山 荒木 飯田 池田 泉 今井 岩崎 内田 江口 遠藤 大野 岡本 小川 奥村 片山 金子 川口 菊地 木下 工藤 熊谷 黒田 小池 近藤 佐野 沢田 柴田 島田 須藤 関口 田口 竹内 武田 田村 津田 土屋 手塚 寺田 内藤 中島 永井 成瀬 野村 萩原 橋本 服部 早川 原田 樋口 福島 古川 堀 本田 前田 増田 松本 丸山 水谷 宮崎 武藤 望月 安田 山崎 湯浅 吉村 若林 渡部'.split(' ');
+const GIRLS = 'さくら 美咲 陽菜 結衣 あかり 七海 琴音 真央 彩花 千尋 ほのか 莉子 楓 のぞみ 詩織 美月 桃子 ゆい 奏 凛 まどか 早紀 瑞希 菜々子 柚 和奏 ひかり 千夏 心春 紗良'.split(' '), BOYS = '翔太 大輝 蓮 悠真 颯 陸 健太 奏太 響 拓海 優斗 航 駿 直樹 圭 湊 樹 亮 大和 遼'.split(' ');
+const sur = n => n.split(' ')[0], given = (id, style) => { const l = [2, 4].includes(style) ? BOYS : GIRLS; return l[(id * 7 + 3) % l.length]; }; // 髪型2と4は男子
 const IDEAL = { f: .11, c: .2, s: .13, h: .1, t: .15, b: .12, u: .09, p: .1 }, TR = Object.keys(TRAITS);
 // 運は、記録に入れた種と「年・週・場面」から決める。読みこみ直しても、同じ結果になる
 const mul = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -16,8 +18,8 @@ export const skill = m => mean(m.sk);
 export const song = S => SONGS.find(s => s.id === S.song);
 
 function member(S, inst, grade, lo, hi, o = {}) {
-  const id = S.next++, free = NAMES.filter(n => !S.members.some(m => m.name === n) && !S.quits.includes(n));
-  return { id, name: pickOne(free), inst, grade, trait: pickOne(TR), sk: SKILLS.map(() => rnd(lo, hi)), mood: rnd(48, 66), tired: 15, low: 0, join: rnd(-1, 1), stage: 0, hair: R() * 6 | 0, style: R() * 6 | 0, ...o };
+  const id = S.next++, free = NAMES.filter(n => !S.members.some(m => sur(m.name) === n) && !S.quits.some(q => sur(q) === n)), style = R() * 6 | 0;
+  return { id, name: `${pickOne(free)} ${given(id, style)}`, inst, grade, trait: pickOne(TR), sk: SKILLS.map(() => rnd(lo, hi)), mood: rnd(48, 66), tired: 15, low: 0, join: rnd(-1, 1), stage: 0, hair: R() * 6 | 0, style, ...o };
 }
 export function newGame() {
   const S = { seed: Math.random() * 2 ** 32 >>> 0, v: 6, y: 1, w: 0, gear: {}, age: {}, books: {}, budget: 'save', culture: 0, alumni: [], history: [], div: 'small', team: null, camp: null, ens: null, lead: 1, trophies: 0, next: 0, members: [], quits: [], song: null, piece: 0, unity: 16, tunes: { school: 38 }, rep: 10, image: 20, trust: 20, invite: 0, ads: 0, money: 150000, fee: 2000, ledger: [], accept: {}, done: {}, lesson: {}, spoke: false, contests: [], concert: null, hot: 't', seen: {} }; key(S, 'new');
@@ -28,7 +30,7 @@ export function newGame() {
 export function pay(S, name, yen) { yen = Math.round(yen); if (!yen) return; S.money += yen; const k = name.replace(/「.*」/, '').replace(/^(.*)の(謝礼|運搬|楽器|レッスン|参加費と移動|移動)$/, (_, a, b) => ({ 謝礼: '行事の謝礼', 運搬: '行事の運搬', 楽器: '楽器の買いかえ', レッスン: 'レッスン', 参加費と移動: '大会の参加費と移動', 移動: 'アンサンブルの移動' })[b]); (S.books ||= {})[k] = (S.books[k] || 0) + yen; S.ledger.push([S.w, name, yen, S.y]); if (S.ledger.length > 80) S.ledger.shift(); }
 export function migrate(S) { // 以前の版の記録も続けられるようにする
   if (S?.v === 5) Object.assign(S, { v: 6, y: 1, gear: {}, culture: 5, alumni: [], history: [], div: S.song ? 'open' : 'small', team: null, camp: null, ens: null, lead: (S.members.find(m => m.hero) || S.members[0])?.id, trophies: 0 });
-  return S?.v === 6 && S.members?.length ? (S.books ||= {}, S.age ||= {}, S.budget ||= 'save', S.seed ??= Math.random() * 2 ** 32 >>> 0, S) : null;
+  return S?.v === 6 && S.members?.length ? (S.books ||= {}, S.age ||= {}, S.budget ||= 'save', S.seed ??= Math.random() * 2 ** 32 >>> 0, S.members.forEach(m => { if (!m.name.includes(' ')) m.name += ' ' + given(m.id, m.style); }), S) : null;
 }
 
 // ---- 部全体の力 ----

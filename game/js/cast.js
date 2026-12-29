@@ -1,14 +1,14 @@
 // 部員と宇佐美先生のほかに出てくる人たち。hair以下は、絵ができるまでの仮の絵に使う
 export const CAST = {
-  usami: { id: 'usami', name: '副顧問 桐島先生', hair: '#3f3b4c', style: 'short', front: 'side', eye: '#5e7f99', top: '#5a7c9d', tie: '#e0a52e', man: true },
-  principal: { id: 'principal', name: '榊原校長', hair: '#a9a6ad', style: 'short', front: 'side', eye: '#5a5560', top: '#4a4658', tie: '#8f3b46', man: true },
-  parent: { id: 'parent', name: '保護者会長 栗原さん', hair: '#5d4038', style: 'long', eye: '#6b4c3a', top: '#8d7fb0', tie: '#f3e3c8' },
-  shop: { id: 'shop', name: '商店街会長 蔵本さん', hair: '#5a5450', style: 'short', eye: '#5b4334', top: '#3f5f95', tie: '#fffaf2', man: true },
-  hall: { id: 'hall', name: '公民館長 鶴見さん', hair: '#d8d3cd', style: 'bob', eye: '#5b5f6b', top: '#a7687a', tie: '#f3e3c8' },
-  momoi: { id: 'momoi', name: '小中学校の桃井先生', hair: '#7b4b3a', style: 'pony', eye: '#7a4f3a', top: '#f2c14e', tie: '#fffaf2', ribbon: '#e98a7a' },
-  pro: { id: 'pro', name: 'プロ奏者 神崎さん', hair: '#2f2b38', style: 'long', eye: '#6b5a8c', top: '#2f2b38', tie: '#c9a24a' },
-  rival: { id: 'rival', name: '北嶺高校の部長 氷室さん', hair: '#4b5a78', style: 'short', front: 'side', eye: '#4f7a9c', top: '#38436b', tie: '#c9ced9', man: true },
-  captain: { id: 'captain', name: '野球部の主将 大河内さん', hair: '#2f2a2a', style: 'short', eye: '#5b3f2e', top: '#fffaf2', tie: '#38436b', man: true },
+  usami: { id: 'usami', name: '副顧問 桐島 誠', hair: '#3f3b4c', style: 'short', front: 'side', eye: '#5e7f99', top: '#5a7c9d', tie: '#e0a52e', man: true },
+  principal: { id: 'principal', name: '校長 榊原 重信', hair: '#a9a6ad', style: 'short', front: 'side', eye: '#5a5560', top: '#4a4658', tie: '#8f3b46', man: true },
+  parent: { id: 'parent', name: '保護者会長 栗原 美和', hair: '#5d4038', style: 'long', eye: '#6b4c3a', top: '#8d7fb0', tie: '#f3e3c8' },
+  shop: { id: 'shop', name: '商店街会長 蔵本 源治', hair: '#5a5450', style: 'short', eye: '#5b4334', top: '#3f5f95', tie: '#fffaf2', man: true },
+  hall: { id: 'hall', name: '公民館長 鶴見 千代', hair: '#d8d3cd', style: 'bob', eye: '#5b5f6b', top: '#a7687a', tie: '#f3e3c8' },
+  momoi: { id: 'momoi', name: '小中学校の先生 桃井 まどか', hair: '#7b4b3a', style: 'pony', eye: '#7a4f3a', top: '#f2c14e', tie: '#fffaf2', ribbon: '#e98a7a' },
+  pro: { id: 'pro', name: 'プロ奏者 神崎 玲', hair: '#2f2b38', style: 'long', eye: '#6b5a8c', top: '#2f2b38', tie: '#c9a24a' },
+  rival: { id: 'rival', name: '北嶺高校の部長 氷室 透', hair: '#4b5a78', style: 'short', front: 'side', eye: '#4f7a9c', top: '#38436b', tie: '#c9ced9', man: true },
+  captain: { id: 'captain', name: '野球部の主将 大河内 剛', hair: '#2f2a2a', style: 'short', eye: '#5b3f2e', top: '#fffaf2', tie: '#38436b', man: true },
 };
 // 依頼主のせりふ。ask:依頼 yes:引き受けた no:断った good/bad:本番のあと
 export const CLIENTS = {

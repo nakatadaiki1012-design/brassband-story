@@ -17,7 +17,7 @@ const own = () => Object.keys(PARTS).filter(p => S.members.some(m => m.inst === 
 const L = () => person(X.lead(S)); // その年に部を引っぱる部員
 let demo = null, mine = null; // お試し中の場面と、そのあいだ取っておく本当の記録
 const save = () => { if (demo) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
-const mention = m => m.hero ? 'ひなたさん' : m.name + 'さん';
+const mention = m => m.hero ? 'ひなたさん' : m.name.split(' ')[0] + 'さん';
 
 // ---- 共通の窓 ----
 function sheet(html, buttons, ready) {
@@ -56,7 +56,7 @@ function issue() {
 }
 // ---- 副顧問の助言。上にあるものほど急ぎ。[合言葉, 当てはまる条件, せりふ] ----
 const TIPS = [
-  ['first', () => S.y === 1 && S.w === 0, () => ['副顧問の桐島だよ。\n下の「個人」「パート」\n「合奏」が今週の重点。', '1つ選ぶと、1週間が進むよ。\n最初は「個人」がおすすめ。\n音をのばす練習が土台なんだ。', '迷ったら、いつでも\n「副顧問に相談」を\n押してね。']],
+  ['first', () => S.y === 1 && S.w === 0, () => ['副顧問の桐島 誠だよ。\n下の「個人」「パート」\n「合奏」が今週の重点。', '1つ選ぶと、1週間が進むよ。\n最初は「個人」がおすすめ。\n音をのばす練習が土台なんだ。', '迷ったら、いつでも\n「副顧問に相談」を\n押してね。']],
   ['invite', () => S.w < WHEN.join && S.w > 0, () => ['今週末は歓迎演奏だよ。\n出来がよいほど、\n新入部員が増えるんだ。', '「合奏」で曲を仕上げるか、\n「その他」の勧誘が効くよ。\n入部は年に一度きりだからね。']],
   ['low', () => S.members.some(m => m.mood < 28), () => ['元気のない部員がいるね。\n頭の上の「!」を押して、\n声をかけてあげて。', '元気のない週が3週続くと、\n退部の相談に\n来てしまうんだ。']],
   ['tired', () => X.avgOf(S, 'tired') >= 50, () => ['みんな、疲れているね。\n疲れたままだと、\n練習の失敗が増えるんだ。', '今週は「休み」にしよう。\n休むのも練習のうちだよ。']],
@@ -167,9 +167,9 @@ const ETC = {
   invite: ['新入生の勧誘', '部の楽しさを伝える。部のイメージも上がる。'], bazaar: ['バザー', '地域の協力で部のお金を集める。同じ年にくり返すと、売り上げは減っていく。'], ads: ['演奏会の宣伝', '町でチラシを配る。定期演奏会のお客さんが増える。'], proBand: ['合奏指導の講師', 'プロが合奏を見る。まとまり、表現力、曲が大きく伸びる。講師を呼べるのは2週に1度。'],
 };
 const MENU = [
-  { id: 'ind', name: '個人', sub: '一人の力' }, { id: 'part', name: 'パート', sub: '仲間と準備' }, { id: 'ens', name: '合奏', sub: '曲づくり' }, { id: 'even', name: 'まんべんなく', sub: '3つとも同じ' }, { id: 'rest', name: '休み', sub: '疲れを取る' }, { id: 'etc', name: 'その他', sub: 'お金と人' },
+  { id: 'ind', name: '個人に重点', sub: '個人6:パ2:合2' }, { id: 'part', name: 'パートに重点', sub: '個2:パート6:合2' }, { id: 'ens', name: '合奏に重点', sub: '個2:パ2:合奏6' }, { id: 'even', name: 'まんべんなく', sub: '3つを同じだけ' }, { id: 'rest', name: '休み', sub: '疲れを取る' }, { id: 'etc', name: 'その他', sub: 'お金と人' },
 ];
-const HEAD = { ind: '個人練習に力を入れる', part: 'パート練習に力を入れる', ens: '合奏に力を入れる', even: '3つをまんべんなく', rest: '休みを多めに取る', etc: '練習のほかに、すること' }, TRIO = [['ind', '個人'], ['part', 'パート'], ['ens', '合奏']];
+const HEAD = { ind: '個人練習に時間の6割。パートと合奏も2割ずつ行う', part: 'パート練習に時間の6割。個人と合奏も2割ずつ行う', ens: '合奏に時間の6割。個人とパートも2割ずつ行う', even: '個人・パート・合奏を同じだけ行う', rest: '休みを多めに取る', etc: '練習のほかに、すること' }, TRIO = [['ind', '個人'], ['part', 'パート'], ['ens', '合奏']];
 let cur = null, tab = 'ind', act = 0; // 重点、中身を選んでいる練習、「その他」の何番目か
 const acts = () => [...(S.w < WHEN.join ? [['invite']] : []), ...(S.concert && S.w <= WHEN.concert ? [['ads']] : []), ...(X.bazaarRate(S) ? [['bazaar']] : []), ...(X.proOk(S) ? [['proBand'], ...own().map(p => ['proPart', p])] : [])];
 const inside = { ind: () => Object.keys(IND), part: () => ['hot', ...(X.ensNext(S) ? ['ens'] : []), 'section', ...own()], ens: () => [...(S.song ? ['song'] : []), 'basic', ...Object.keys(TUNES)] };
@@ -364,7 +364,7 @@ async function begin() {
   if (w >= 48) return finale();
   if (w === 0 && S.y > 1) await once('story', newYear);
   if (w === 0 && S.y === 1) await once('story', async () => {
-    await talk([[HINATA, 'sad', 'あの……新しい顧問の先生ですか?'], [SENSEI, 'normal', '宇佐美です。今日からよろしくね。\n部員は、これで全員かしら?'], [HINATA, 'sad', 'はい、6人です。\n去年は、大会にも出られませんでした。'], [HINATA, 'serious', 'それでも、わたし……\n全国大会に行ってみたいんです。\nおかしいですか?'],
+    await talk([[HINATA, 'sad', 'あの……新しい顧問の先生ですか?'], [SENSEI, 'normal', '宇佐美 かおりです。今日からよろしくね。\n部員は、これで全員かしら?'], [HINATA, 'sad', 'はい、6人です。\n去年は、大会にも出られませんでした。'], [HINATA, 'serious', 'それでも、わたし……\n全国大会に行ってみたいんです。\nおかしいですか?'],
       [SENSEI, 'serious', '', [{ t: 'おかしくない。まず一音から育てよう', do: () => { S.members.forEach(m => { m.sk[0] += 2; m.mood += 3; }); return [[SENSEI, 'smile', 'おかしくないですよ。\n大きな夢ほど、\n最初の一音が大切なの。'], [HINATA, 'smile', 'はい! 基礎練習、\nわたしが声をかけてみます!']]; } }, { t: 'まず1曲、楽しく吹こう', do: () => { S.members.forEach(m => m.mood += 8); S.image += 3; return [[SENSEI, 'smile', 'その前に、1曲楽しく吹きましょう。\n楽しそうな部には、人が集まるものよ。'], [HINATA, 'smile', '……久しぶりです、そういうの。\n新入生にも聴いてほしいな。']]; } }]]]);
     await chooseFee();
     await sheet('<h2>1年の進め方</h2><p>1. 個人練習、パート練習、合奏は、毎週すべて行います。先生は、<b>どれに力を入れるか</b>を決めます。<br>2. <b>個人 → パート → 合奏</b>と、週ごとに重点を進めると効果が上がります。同じ重点が続くと、慣れて伸びにくくなります。<br>3. <b>やる気が高いほど練習量が増え</b>、よく身につきます。 元気のない部員には「!」が出ます。押して声をかけてください(週に1人)。<br>4. 新入部員が来るのは4月3週だけ。来週末には歓迎演奏があります。</p>', [{ t: '始める', v: 1, go: 1 }]);
