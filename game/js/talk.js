@@ -9,7 +9,8 @@ export const SENSEI = { id: 'teacher', name: '顧問 宇佐美 かおり', hair:
 // m:絵の中の吹き口の位置(%)。それを to(人物の口のすぐ下)に合わせ、r 度回し、s 倍にする
 const HOLD = {
   t: { m: [89, 52], to: [51, 56], s: .85 }, c: { m: [90, 41], to: [51, 56], r: -15, s: .78 }, o: { m: [87, 40], to: [51, 56], r: -14, s: .78 },
-  u: { m: [49, 57], to: [53, 57], r: -12, s: 1.1 }, e: { m: [60, 52], to: [54, 59], r: -10, s: 1 }, h: { m: [46, 36], to: [50, 55], s: 1.15 }, b: { m: [65, 56], to: [52, 59], r: -6, s: .95 },
+  u: { m: [49, 57], to: [53, 57], r: -12, s: 1.45 }, e: { m: [45, 54], to: [53, 58], r: -8, s: 1.3 }, h: { m: [46, 36], to: [50, 55], s: 1.15 }, b: { m: [65, 56], to: [52, 59], r: -6, s: 1.25 },
+  p: { m: [52, 82], to: [50, 79], s: .85 }, k: { m: [68, 75], to: [80, 73], s: 1.2 },
   s: { m: [62, 31], to: [51, 56], s: 1.2 }, g: { m: [51, 50], to: [52, 55], s: 1.25 }, f: { m: [84, 46], to: [80, 50], s: .92 },
 };
 export const person = m => m.hero ? { ...HINATA, hold: m.inst } : { id: 'm' + m.id, hold: m.inst, art: faceOf(m), name: `${PARTS[m.inst]} ${m.name}`, hair: hairOf(m), style: ['bob', 'pony', 'short', 'long', 'spiky', 'twin'][m.style], eye: ['#8a5a3c', '#4f7a8c', '#7a5a8c'][m.id % 3], top: '#fffaf2', tie: { 1: '#58a55c', 2: '#d9442f', 3: '#3d8fc9' }[m.grade], ribbon: '#e8503a' };
