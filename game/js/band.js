@@ -111,7 +111,7 @@ export function buildBand(count, roster, park = false) {
   // 弱小のうちは、使われていない椅子がならぶ
   if (few && !park && roster.length < 13) for (const a of [-.62, -.44, .44, .62]) { const th = Math.PI * 1.25 + a, r = pr, x = CENTER[0] + Math.cos(th) * r, z = CENTER[1] + Math.sin(th) * r, n = node(world, [x, 0, z]); n.rotation.y = toC(x, z) + a; use('chair', n); }
   // 顧問
-  const teacher = person({ x: CENTER[0], z: CENTER[1], y: .24, face: -Math.PI * .75, inst: null, i: 99, standing: true, look: { hair: '#33303d', style: 'short', top: '#4b6b8a', bottom: '#4a4050', tie: '#f0b429', scale: 1.22, name: '桐島先生', id: 'teacher' } });
+  const teacher = person({ x: CENTER[0], z: CENTER[1], y: .24, face: -Math.PI * .75, inst: null, i: 99, standing: true, look: { hair: '#a8764f', style: 'bob', top: '#e98585', bottom: '#4a4050', tie: '#fffaf2', scale: 1.22, name: '桐島先生', id: 'teacher' } });
   teacher.part = '顧問'; teacher.baton = node(teacher.hip); use('baton', teacher.baton);
   { const s = node(world, [CENTER[0] - .62, 0, CENTER[1] - .62]); s.rotation.y = -Math.PI * .75; s.scale.setScalar(1.15); if (!park) use('music', s); }
 

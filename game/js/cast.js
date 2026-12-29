@@ -1,6 +1,6 @@
 // 部員と桐島先生のほかに出てくる人たち。hair以下は、絵ができるまでの仮の絵に使う
 export const CAST = {
-  usami: { id: 'usami', name: '副顧問 宇佐美先生', hair: '#a86f4a', style: 'bob', eye: '#7a5a3c', top: '#e9a9a0', tie: '#fffaf2' },
+  usami: { id: 'usami', name: '副顧問 宇佐美先生', hair: '#3f3b4c', style: 'short', front: 'side', eye: '#5e7f99', top: '#5a7c9d', tie: '#e0a52e', man: true },
   principal: { id: 'principal', name: '榊原校長', hair: '#a9a6ad', style: 'short', front: 'side', eye: '#5a5560', top: '#4a4658', tie: '#8f3b46', man: true },
   parent: { id: 'parent', name: '保護者会長 栗原さん', hair: '#5d4038', style: 'long', eye: '#6b4c3a', top: '#8d7fb0', tie: '#f3e3c8' },
   shop: { id: 'shop', name: '商店街会長 蔵本さん', hair: '#5a5450', style: 'short', eye: '#5b4334', top: '#3f5f95', tie: '#fffaf2', man: true },
