@@ -6,7 +6,7 @@ import { talk, talking, person, HINATA, SENSEI } from './talk.js';
 import { cutout, EXPRESSIONS, trial, ART, lacking } from './portrait.js';
 import { CAST, CLIENTS } from './cast.js';
 import { PROMPTS, FACE_PROMPT, FACE_WORDS, FIRST } from './prompts.js';
-import { SKILLS, PARTS, TRAITS, SONGS, TUNES, EVENTS, WHEN, HALLS, CONTESTS, DIVS, GEARS, CAMPS, ENS, YEARS, BUDGETS, LIFE, truck, STAGES, ENSTAGES, ORDER, KADAI } from './data.js';
+import { SKILLS, PARTS, TRAITS, SONGS, TUNES, EVENTS, WHEN, HALLS, CONTESTS, DIVS, GEARS, CAMPS, ENS, YEARS, BUDGETS, LIFE, truck, STAGES, ENSTAGES, ORDER, KADAI, MEMO } from './data.js';
 import { VENUES, isHall } from './hall.js';
 import { reach } from './auto.js';
 
@@ -146,7 +146,7 @@ const outcome = h => h.i < 0 ? '出場なし' : `${DIVS[h.div].name} ${h.div ===
 function past() {
   info('部の歩み', `${S.history.length ? list(S.history.map(h => [`${h.y}年目 ${outcome(h)}<br><small>部員${h.n}人 演奏会${h.come}人 満足度${h.sat}${h.ens ? ` アンサンブル${ENS[h.ens.i].name.slice(6)}${h.ens.medal}` : ''}</small>`, `${h.total}点`])) : '<p>まだ1年目です。1年を終えるごとに、ここに記録が残ります。</p>'}<h3>積み上げてきたもの</h3>${list([['部の文化(新入生の力と、伸びの限界が上がる)', Math.round(S.culture)], ['演奏の評判', Math.round(S.rep)], ['部のイメージ', Math.round(S.image)], ['地域の信頼', Math.round(S.trust)], ['金賞の数', S.trophies], ['卒業生', `${S.alumni.length}人`]])}`);
 }
-$('tabs').onclick = e => { const t = e.target.closest('button')?.dataset.t; ({ people, song: songTab, plan: planTab, money: moneyTab, past })[t]?.(); };
+$('tabs').onclick = e => { const t = e.target.closest('button')?.dataset.t; ({ people, song: songTab, plan: planTab, money: moneyTab, past, memo: memoBook })[t]?.(); };
 $('infoBody').onclick = async e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset, m = S.members.find(x => x.id === +(d.m ?? d.id));
   if (d.hear) hearPlay(d.hear); else if (d.buy) { if (!busy && X.buy(S, d.buy)) { status(); save(); moneyTab(); toast(`${PARTS[d.buy]}に${GEARS[X.gear(S, d.buy)]}が届いた`); } }
@@ -205,8 +205,19 @@ $('planGo').onclick = async () => {
   const r = X.practice(S, k, o), d = X.band(S).map((v, i) => [SKILLS[i], v - b0[i]]).filter(x => x[1] >= .15).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n, v]) => `${n} +${v.toFixed(1)}`); if (r.dp > .5) d.push(`完成度 +${Math.round(r.dp)}`); if (r.du > .8) d.push(`まとまり +${Math.round(r.du)}`); if (TUNES[P.ens] && S.tunes[P.ens] - t0 > .5) d.push(`${TUNES[P.ens].name} +${Math.round(S.tunes[P.ens] - t0)}`);
   const air = r.idle >= Math.max(2, S.members.length / 6) ? `${r.idle}人は、練習に身が入っていないようだ` : r.eager >= Math.max(2, S.members.length / 5) ? `やる気の高い${r.eager}人は、残って自主練もした` : '';
   toast([r.bad ? '疲れで集中が切れ、効果は半分だった' : '', d.join(' '), ...r.notes, air].filter(Boolean).join('\n') || 'ひと息ついた', 3200 / speed); status(); await wait(r.notes.length || r.bad || air ? 2800 : 1700); A.stop(.7); V.setMode('idle');
+  await memo(k);
   await weekend(); await endOfWeek(); await begin();
 };
+// 練習ノート:練習のあと、部員の気づきが少しずつ集まる
+const MEMOS = Object.entries(MEMO).flatMap(([c, l]) => l.map((n, i) => ({ id: c + i, c, t: n[0], text: n[1], say: n[2] })));
+async function memo(k) {
+  if (demo) return; const P = X.plan(S), now = S.y * 48 + S.w, have = S.memo ||= []; if (now - (S.memoAt ?? -9) < (have.length < 6 ? 2 : 4)) return;
+  const cs = k === 'rest' ? ['rest'] : k.startsWith('pro') ? ['pro', 'ens'] : k === 'ind' ? [P.ind] : k === 'part' ? ['part'] : k === 'ens' || k === 'hall' ? [P.ens === 'basic' ? 'basic' : 'ens'] : k === 'even' ? [[P.ind, 'part', 'ens'][now % 3]] : [];
+  const n = MEMOS.find(x => cs.includes(x.c) && !have.includes(x.id)); if (!n) return;
+  const M = X.active(S), m = M[(now * 7 + have.length * 3) % M.length]; if (!m || m.mood < 35) return;
+  have.push(n.id); S.memoAt = now; await talk([[person(m), 'smile', `先生、聞いてください!\n${n.say}`]]); toast(`練習ノートに書いた(${have.length}/${MEMOS.length})\n「${n.t}」`, 2600); await wait(1500);
+}
+function memoBook() { const have = S.memo || []; info('練習ノート', `<p>部員たちの気づきを書きとめたノートです。<b>本当の練習でも使えるコツ</b>なので、自分の楽器でもためしてみてください。</p><p class="big">${have.length} / ${MEMOS.length}</p>${have.length ? MEMOS.filter(n => have.includes(n.id)).map(n => `<h3>${n.t}</h3><p>${n.text}</p>`).join('') : '<p>まだ何も書かれていません。練習を重ねると、少しずつ増えていきます。</p>'}${have.length < MEMOS.length ? '<p><small>いろいろな練習をすると、新しい気づきが見つかります。</small></p>' : '<p><b>ノートが全部うまりました。</b></p>'}`); }
 
 // ---- 行事と大会 ----
 const tuneList = () => Object.entries(S.tunes);
