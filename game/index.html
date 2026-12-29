@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>吹奏楽部ゲーム 見た目の見本</title>
+<meta name="claude:search" content="吹奏楽部を育てるシミュレーションゲームの、見た目の見本です。斜め上から見た3Dの音楽室で部員が演奏し、週ごとの練習を選んだり、部員を押してアニメ風イラストの会話を見たりできます。箱庭のような明るい木の部屋。School band management sim, isometric music room prototype.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main id="game">
+  <canvas id="view" aria-label="斜め上から見た3Dの音楽室"></canvas>
+  <div id="marks"></div>
+  <header>
+    <div id="date"><b>3年目</b><span id="week">6月2週</span></div>
+    <div id="goal"><span>地区大会まで</span><b id="left">あと6週</b></div>
+    <button id="menuBtn" type="button">見本の設定</button>
+    <dl>
+      <div><dt>やる気</dt><dd><i id="moodBar"></i></dd><dd id="moodNum"></dd></div>
+      <div><dt>疲れ</dt><dd><i id="tiredBar"></i></dd><dd id="tiredNum"></dd></div>
+    </dl>
+  </header>
+  <div id="zoom"><button id="zin" type="button" aria-label="拡大">+</button><button id="zout" type="button" aria-label="縮小">−</button></div>
+  <p id="toast" role="status"></p>
+  <footer>
+    <p id="issue"><b>今の課題</b><span>音程が低く、和音が濁っている。歌う練習が近道。</span></p>
+    <div id="plan" hidden>
+      <div><h2 id="planName"></h2><p id="planText"></p></div>
+      <p id="risk"></p>
+      <div class="row"><button id="planNo" type="button">選び直す</button><button id="planGo" type="button" class="go">今週はこれにする</button></div>
+    </div>
+    <nav id="cmds" aria-label="今週のコマンド"></nav>
+  </footer>
+  <section id="talk" hidden aria-label="会話">
+    <div class="cast"><div id="castL"></div><div id="castR"></div></div>
+    <div class="tools"><button id="logBtn" type="button">読み返す</button><button id="skipBtn" type="button">とばす</button></div>
+    <div id="choices"></div>
+    <button id="line" type="button"><b id="who"></b><span id="words" aria-live="polite"></span><i aria-hidden="true"></i></button>
+  </section>
+  <p id="load">音楽室を準備しています</p>
+</main>
+<dialog id="menu">
+  <form method="dialog"><h2>見本の設定</h2><button>閉じる</button></form>
+  <h3>部員の人数</h3><div class="seg" id="segN"></div>
+  <h3>時間</h3><div class="seg" id="segT"></div>
+  <h3>疲れ具合</h3><div class="seg" id="segF"></div>
+  <p>動きのなめらかさ:<b id="fps">測定中</b><br>30コマ以上なら、ゲームとして問題なく動く目安です。</p>
+  <h3>Geminiの絵を試す</h3>
+  <p>依頼文を写してGeminiに渡し、できた絵をここで選ぶと、会話にすぐ出ます。緑の背景は自動で消えます。絵はこの画面の中だけで使われ、開き直すと元に戻ります。</p>
+  <div id="art"></div>
+  <button id="tryTalk" type="button" class="go">会話で見る</button>
+  <p id="copied" role="status"></p>
+</dialog>
+<dialog id="log"><form method="dialog"><h2>会話の読み返し</h2><button>閉じる</button></form><div id="logList"></div></dialog>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
