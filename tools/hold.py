@@ -10,7 +10,8 @@ def hold(path):
     r, g, b, al = [a[..., i] for i in range(4)]
     skin = (al > 60) & (r > 205) & (g > 165) & (b > 135) & (r - b > 22); inst = (al > 60) & ~skin & ~((r < 90) & (g < 90) & (b < 90) & (np.abs(r - b) > 12))
     m = Image.fromarray((inst * 255).astype('uint8')).filter(ImageFilter.MinFilter(5)).filter(ImageFilter.MaxFilter(5))
-    R = int(sys.argv[3]) if len(sys.argv) > 3 else 141  # ぼかし始める遠さ。太い楽器は小さめに
+    R = int(sys.argv[3]) if len(sys.argv) > 3 else 141  # ぼかし始める遠さ。太い楽器は小さめに。0 でぼかしなし
+    if R == 0: return im  # 0 ならぼかさない(マレットのように細い物は、ぼかすと棒が消える)
     near = np.asarray(m.filter(ImageFilter.MaxFilter(R)).filter(ImageFilter.GaussianBlur(R * .28))).astype(float) / 255
     a[..., 3] = al * np.clip((near - .25) / .5, 0, 1); return Image.fromarray(a.round().astype('uint8'), 'RGBA')
 if __name__ == '__main__':
