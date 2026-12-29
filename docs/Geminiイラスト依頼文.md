@@ -395,4 +395,4 @@
 
 ### 取りこみ方(楽器を持つ手の絵)
 
-`python3 tools/cutout.py 絵のファイル hold_楽器の記号` で `game/art/hold_?.webp` になります(記号は f o c g s h t b e u k p)。重ねる位置は `game/js/talk.js` の `HOLD` で、楽器ごとに「下げる割合」を決めています。取りこみ済み:フルート、オーボエ、クラリネット、ファゴット、サックス、ホルン、トランペット、トロンボーン。
+`python3 tools/cutout.py 絵のファイル hold_楽器の記号` で `game/art/hold_?.webp` になります(記号は f o c g s h t b e u k p)。重ねる位置は `game/js/talk.js` の `HOLD` で、楽器ごとに「下げる割合」を決めています。取りこみ済み:打楽器以外の11種類。
