@@ -33,8 +33,8 @@ const at = (m, w) => ((m + 8) % 12) * 4 + w - 1;
 export const WHEN = { join: at(4, 3), song: at(5, 1), team: at(6, 4), camp: at(7, 3), leader: at(11, 1), plan: at(11, 1), ens: at(11, 3), concert: at(3, 3) };
 export const YEARS = 10;
 export const CONTESTS = [
-  { w: at(7, 4), name: '地区大会', mean: 41, sd: 6, pass: 4, cost: 20000, ride: 1500 }, { w: at(8, 2), name: '県大会', mean: 55, sd: 6, pass: 3, cost: 30000, ride: 3000 },
-  { w: at(8, 4), name: '支部大会', mean: 68, sd: 6, pass: 2, cost: 40000, ride: 9000 }, { w: at(10, 4), name: '全国大会', mean: 81, sd: 5, pass: 0, cost: 60000, ride: 28000 },
+  { w: at(7, 4), name: '地区大会', mean: 41, sd: 6, pass: 4, cost: 20000, ride: 1000 }, { w: at(8, 2), name: '県大会', mean: 55, sd: 6, pass: 3, cost: 30000, ride: 2000 },
+  { w: at(8, 4), name: '支部大会', mean: 68, sd: 6, pass: 2, cost: 40000, ride: 5000 }, { w: at(10, 4), name: '全国大会', mean: 81, sd: 5, pass: 0, cost: 60000, ride: 20000 },
 ];
 // like:喜ばれる曲の種類 pay:謝礼 car:運搬費 得られるもの:rep評判 image印象 trust信頼 mood tired
 export const EVENTS = [
@@ -53,7 +53,7 @@ export const EVENTS = [
 ];
 // 部門:小編成は代表になりやすいが、支部大会が最後。easy=各大会でどれだけ点の目安が下がるか
 export const DIVS = {
-  small: { name: '小編成の部', max: 30, last: 2, easy: [7, 9, 11], pts: [4, 9, 15], text: '30人まで。代表に届きやすく、支部大会が最後の舞台。' },
+  small: { name: '小編成の部', max: 30, last: 2, easy: [3, 5, 8], pts: [4, 9, 15], text: '30人まで。代表に届きやすく、支部大会が最後の舞台。' },
   open: { name: '大編成の部', max: 55, last: 3, easy: [0, 0, 0, 0], pts: [5, 10, 20, 28], text: '55人まで。強豪がそろうが、全国大会につながる。' },
 };
 // アンサンブルコンテスト:少人数のチーム

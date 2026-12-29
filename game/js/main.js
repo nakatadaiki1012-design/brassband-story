@@ -161,14 +161,14 @@ const IND = {
   own: ['苦手な力', '一人一人が、自分のいちばん苦手な力を伸ばす。'], tone: ['ロングトーン', '長く伸ばす音で、全員の音色を育てる。'], rhythm: ['リズム', '出だしと長さをそろえ、リズム感を育てる。'], pitch: ['歌う・聴く', '声と耳で音程をつかむ。疲れにくい。'], scale: ['音階', '指や舌を鍛え、技術を伸ばす。'], listen: ['名演を聴く', '良い演奏から、表現力を学ぶ。やる気も上がる。'],
 };
 const ETC = {
-  invite: ['新入生の勧誘', '部の楽しさを伝える。部のイメージも上がる。'], bazaar: ['バザー', '地域の協力で部のお金を集める。同じ年にくり返すと、売り上げは減っていく。'], ads: ['演奏会の宣伝', '町でチラシを配る。定期演奏会のお客さんが増える。'], proBand: ['合奏指導の講師', 'プロが合奏を見る。まとまり、表現力、曲が大きく伸びる。'],
+  invite: ['新入生の勧誘', '部の楽しさを伝える。部のイメージも上がる。'], bazaar: ['バザー', '地域の協力で部のお金を集める。同じ年にくり返すと、売り上げは減っていく。'], ads: ['演奏会の宣伝', '町でチラシを配る。定期演奏会のお客さんが増える。'], proBand: ['合奏指導の講師', 'プロが合奏を見る。まとまり、表現力、曲が大きく伸びる。講師を呼べるのは2週に1度。'],
 };
 const MENU = [
   { id: 'ind', name: '個人', sub: '一人の力' }, { id: 'part', name: 'パート', sub: '仲間と準備' }, { id: 'ens', name: '合奏', sub: '曲づくり' }, { id: 'even', name: 'まんべんなく', sub: '3つとも同じ' }, { id: 'rest', name: '休み', sub: '疲れを取る' }, { id: 'etc', name: 'その他', sub: 'お金と人' },
 ];
 const HEAD = { ind: '個人練習に力を入れる', part: 'パート練習に力を入れる', ens: '合奏に力を入れる', even: '3つをまんべんなく', rest: '休みを多めに取る', etc: '練習のほかに、すること' }, TRIO = [['ind', '個人'], ['part', 'パート'], ['ens', '合奏']];
 let cur = null, tab = 'ind', act = 0; // 重点、中身を選んでいる練習、「その他」の何番目か
-const acts = () => [...(S.w < WHEN.join ? [['invite']] : []), ...(S.concert && S.w <= WHEN.concert ? [['ads']] : []), ['bazaar'], ['proBand'], ...own().map(p => ['proPart', p])];
+const acts = () => [...(S.w < WHEN.join ? [['invite']] : []), ...(S.concert && S.w <= WHEN.concert ? [['ads']] : []), ['bazaar'], ...(X.proOk(S) ? [['proBand'], ...own().map(p => ['proPart', p])] : [])];
 const inside = { ind: () => Object.keys(IND), part: () => ['hot', ...(X.ensNext(S) ? ['ens'] : []), 'section', ...own()], ens: () => [...(S.song ? ['song'] : []), 'basic', ...Object.keys(TUNES)] };
 const nameOf = (k, v) => k === 'ind' ? IND[v][0] : k === 'ens' ? (v === 'song' ? X.song(S).name : v === 'basic' ? '基礎合奏' : TUNES[v].name) : v === 'hot' ? `${PARTS[S.hot]}(好調)` : v === 'section' ? '分奏' : v === 'ens' ? 'アンサンブル' : PARTS[v];
 const textOf = (k, v) => k === 'ind' ? IND[v][1] : k === 'ens' ? (v === 'song' ? '大会の曲を仕上げる。まとまりも育つ。' : v === 'basic' ? '全員で長い音やハーモニーを合わせる。音色・音程・まとまりが伸びる。曲は仕上がらない。' : `行事や演奏会で使う「${TUNES[v].kind}」の曲。今の仕上がり ${Math.round(S.tunes[v] || 0)}。${S.tunes[v] == null ? '楽譜代5,000円。' : ''}`)
@@ -218,7 +218,7 @@ function cue(name, p) {
     $('cueTap').onclick = () => { const d = Math.abs(x - .5) * 100; done(d < w / 2 ? 'hit' : d < w / 2 + 7 ? 'near' : 'miss'); }; $('cueAuto').onclick = () => done(roll()); raf = requestAnimationFrame(tick); $('cueTap').focus({ preventScroll: true });
   });
 }
-const lim = v => Math.round(Math.max(15, Math.min(92, v))), cueGain = { hit: 5, near: 1, miss: -4 };
+const lim = v => Math.round(Math.max(15, Math.min(92, v))), cueGain = { hit: 3, near: 1, miss: -2 };
 async function perform(where, id, finish, max = 8, hall, ask) { stage(where, S.members, false, hall); let got = 0; if (ask) { V.setMode('rest'); got = cueGain[await cue(ask, lim(30 + finish * .45 + S.unity * .25))]; } V.setMode('ensemble'); await show(fitSec(sound(id, where, finish), max)); A.stop(.6); return got; }
 // ホールでは、途中で舞台の奥から客席を見せる
 async function show(sec) { const t = V.hall() && sec >= 5 ? [['house', .45], ['front', .78]].map(([s, k]) => setTimeout(() => V.setShot(s), sec * k * 1000 / speed)) : []; await listen(sec); t.forEach(clearTimeout); }
@@ -245,19 +245,19 @@ async function baseball(t, fin, q) {
   await wait(2600); A.stop(.8); return hit ? '応援に背中を押され、わが校はサヨナラ勝ち!' : '試合は延長の末、惜しくも敗れました。それでも、選手たちはスタンドに深く礼をしました。';
 }
 async function contest(c, i) {
-  const M = X.team(S), n = M.length, big = truck(n), share = big / 2, trip = c.cost + c.ride * n; if (i === 3 && !S.done.support) { S.done.support = 1; const y = Math.round(S.trust) * 12000; X.pay(S, '全国大会の遠征支援', y); await sheet(`<h2>街からの応援</h2><p>全国大会へ向かうわたしたちのために、街の人たちが募金をしてくれました。</p><p class="big">${yen(y)}</p>`, [{ t: 'ありがとうございます', v: 1, go: 1 }]); await talk([[CAST.shop, 'smile', '街のみんなからだ。\n遠慮なく使ってくれよ!'], [CAST.parent, 'smile', '応援の横断幕も作りました。\n思いきり、楽しんできてくださいね。']]); }
+  const M = X.team(S), n = M.length, big = truck(n), share = big / 2, trip = c.cost + c.ride * n; if (i === 3 && !S.done.support) { S.done.support = 1; const y = Math.min(Math.round(S.trust) * 12000, Math.round(trip * .8 / 1000) * 1000); X.pay(S, '全国大会の遠征支援', y); await sheet(`<h2>街からの応援</h2><p>全国大会へ向かうわたしたちのために、街の人たちが募金をしてくれました。</p><p class="big">${yen(y)}</p>`, [{ t: 'ありがとうございます', v: 1, go: 1 }]); await talk([[CAST.shop, 'smile', '街のみんなからだ。\n遠慮なく使ってくれよ!'], [CAST.parent, 'smile', '応援の横断幕も作りました。\n思いきり、楽しんできてくださいね。']]); }
   const cart = await sheet(`<h2>${c.name}</h2><p>いよいよ本番です。参加費と移動に${yen(trip)}かかります。楽器を運ぶトラックを決めてください。</p>${list([['部のお金', yen(S.money)]])}`, [
     { t: n > 36 ? '大型トラック' : '中型トラック', sub: `${yen(big)}。すべての楽器を運べる`, v: 'mid', go: 1, off: S.money < trip + big }, { t: '近くの学校と相乗り', sub: `${yen(share)}。早朝出発で疲れる`, v: 'share', off: S.money < trip + share }, { t: '小型トラック', sub: '1万5千円。大きな打楽器を置いていく(点が下がる)', v: 'small', off: S.money < trip + 15000 },
-    ...(S.money < trip + 15000 ? [{ t: '緊急の募金を呼びかける', sub: '必要な分は集まるが、やる気と部のイメージが下がる', v: 'beg' }] : [])]);
-  if (cart === 'beg') { X.pay(S, '緊急の募金', trip + 15000 - S.money); S.image = Math.max(0, S.image - 6); S.members.forEach(m => m.mood = Math.max(5, m.mood - 6)); }
+    ...(S.money < trip + 15000 ? [{ t: '緊急の募金を呼びかける', sub: '必要な分は集まるが、来年の予算から返す。やる気、部のイメージ、地域の信頼が下がる', v: 'beg' }] : [])]);
+  if (cart === 'beg') { S.debt = (S.debt || 0) + trip + 15000 - S.money; S.trust = Math.max(0, S.trust - 8); X.pay(S, '緊急の募金', trip + 15000 - S.money); S.image = Math.max(0, S.image - 6); S.members.forEach(m => m.mood = Math.max(5, m.mood - 6)); }
   X.pay(S, `${c.name}の参加費と移動`, -trip); X.pay(S, 'トラック', -{ mid: big, share, small: 15000, beg: 15000 }[cart]); if (cart === 'share') S.members.forEach(m => m.tired = Math.min(100, m.tired + 8));
   let extra = cart === 'small' || cart === 'beg' ? -3 : 0; const g = X.song(S), f = X.fit(S, g), solo = M.filter(m => m.inst === g.key).sort((a, b) => X.skill(b) - X.skill(a))[0] || X.lead(S); const place = STAGES[i]; stage(place, M, false, { fill: [.5, .68, .86, 1][i], who: 'rival', title: `吹奏楽コンクール ${c.name}` }); toast(`${c.name}の会場\n${VENUES[place].name}`, 2600 / speed); status(); await wait(2400); if (i && S.div === 'open' && !S.done.rival) { S.done.rival = 1; await talk([[CAST.rival, 'serious', `北嶺の氷室です。\n${S.y === 1 ? '見ない学校ですね。\n……でも、いい目をしている。' : '今年も、ここで会えましたね。\n負けるつもりはありません。'}`], [L(), 'serious', 'わたしたちも、\n自分たちの音を届けるだけです。']]); }
   const p1 = lim(30 + X.skill(solo) * .6 + solo.mood * .25 + (solo.trait === 'stage' ? 15 : solo.trait === 'shy' ? -15 + solo.stage * 2 : 0)), p2 = lim(25 + S.unity * .7), p3 = lim(20 + f.b[4] * .8 + S.piece * .2);
   const res = (v, a, b, say) => { extra += v === 'hit' ? a : v === 'near' ? .5 : b; return [[SENSEI, v === 'hit' ? 'smile' : v === 'near' ? 'normal' : 'sad', v === 'hit' ? say : v === 'near' ? '(少しずれたけれど、\nなんとかまとまったわ)' : '(うまく伝わらなかった……。\n気持ちを切りかえよう)']]; };
   await talk([[person(solo), 'serious', `先生、もうすぐ出番です。\n${solo.trait === 'shy' ? '手が、少し震えます。' : '準備はできています。'}`],
-    [SENSEI, 'serious', `(${mention(solo)}の見せ場が来る)`, [{ t: `思い切り吹かせる(成功 ${p1}%)`, do: async () => res(await cue('ソロへの合図', p1), 2.5, -2, '(いい音! 会場の空気が変わった)') }, { t: '落ち着いて、いつもどおりに', do: () => (extra += .5, [[SENSEI, 'normal', '(安定しているわね。このまま行きましょう)']]) }]],
-    [SENSEI, 'serious', '(静かな場面ね。響きをどう作ろうかしら)', [{ t: `ぎりぎりまで音量を落とす(成功 ${p2}%)`, do: async () => res(await cue('静かな入りの合図', p2), 2, -1.5, '(全員の息がそろった……!)') }, { t: '無理のない音量で歌わせる', do: () => (extra += .5, [[SENSEI, 'normal', '(自然な響きね)']]) }]],
-    [SENSEI, 'serious', '(最後の山場。すべてを出し切りましょう)', [{ t: `テンポを揺らして大きく歌う(成功 ${p3}%)`, do: async () => res(await cue('最後の山場の合図', p3), 3, -2.5, '(みんな、最高だ!)') }, { t: '練習どおりにまとめる', do: () => (extra += .5, [[SENSEI, 'normal', '(みんな、よくがんばったわ)']]) }]]]);
+    [SENSEI, 'serious', `(${mention(solo)}の見せ場が来る)`, [{ t: `思い切り吹かせる(成功 ${p1}%)`, do: async () => res(await cue('ソロへの合図', p1), 1.5, -1.5, '(いい音! 会場の空気が変わった)') }, { t: '落ち着いて、いつもどおりに', do: () => (extra += .5, [[SENSEI, 'normal', '(安定しているわね。このまま行きましょう)']]) }]],
+    [SENSEI, 'serious', '(静かな場面ね。響きをどう作ろうかしら)', [{ t: `ぎりぎりまで音量を落とす(成功 ${p2}%)`, do: async () => res(await cue('静かな入りの合図', p2), 1.5, -1.5, '(全員の息がそろった……!)') }, { t: '無理のない音量で歌わせる', do: () => (extra += .5, [[SENSEI, 'normal', '(自然な響きね)']]) }]],
+    [SENSEI, 'serious', '(最後の山場。すべてを出し切りましょう)', [{ t: `テンポを揺らして大きく歌う(成功 ${p3}%)`, do: async () => res(await cue('最後の山場の合図', p3), 2, -1.5, '(みんな、最高だ!)') }, { t: '練習どおりにまとめる', do: () => (extra += .5, [[SENSEI, 'normal', '(みんな、よくがんばったわ)']]) }]]]);
   V.setMode('ensemble'); toast(`演奏中\n${g.name}`, 2600 / speed); await show(sound(S.song, place, S.piece, M)); A.stop(1); V.setMode('rest');
   const sc = X.contestScore(S, extra), J = X.judge(S, i, sc.score); await ovation(sc.score);
   await sheet(`<h2>${c.name} 結果発表</h2><p>わたしたちの演奏は……</p><p class="big">${J.me.medal}</p><p>${sc.score.toFixed(1)}点</p>`, [{ t: i < X.contests(S).length - 1 ? '代表校の発表を聞く' : '全体の結果を見る', v: 1, go: 1 }]);
@@ -268,7 +268,7 @@ async function contest(c, i) {
 async function ensContest() {
   const c = X.ensNext(S), l = X.ensMembers(S), a = l.sort((p, q) => X.skill(q) - X.skill(p))[0]; let extra = 0; if (S.ens.results.length) X.pay(S, `${c.name}の移動`, -Math.max(0, Math.min(S.money, 3000 * l.length))); const n = S.ens.results.length, place = ENSTAGES[n]; stage(place, l, true, { fill: [.35, .5, .7][n], who: 'rival', title: c.name }); toast(`${c.name}の会場\n${VENUES[place].name}`, 2600 / speed); status(); await wait(2000);
   const p = Math.round(Math.max(20, Math.min(90, 30 + S.ens.prep * .5 + a.stage)));
-  await talk([[person(a), 'serious', `先生、${c.name}です。\n指揮者がいないので、\nわたしたちだけで息を合わせます。`], [SENSEI, 'normal', '', [{ t: `互いの音を信じて、攻めておいで(成功 ${p}%)`, do: async () => { const v = await cue('送り出すひと声', p), ok = v !== 'miss'; extra = v === 'hit' ? 5 : v === 'near' ? 1 : -4; return [[person(a), ok ? 'smile' : 'surprise', ok ? 'はい! 行ってきます!' : 'は、はい……!']]; } }, { t: 'いつもの音で大丈夫', do: () => (extra = 1, [[person(a), 'normal', 'はい。落ち着いて吹いてきます。']]) }]]]);
+  await talk([[person(a), 'serious', `先生、${c.name}です。\n指揮者がいないので、\nわたしたちだけで息を合わせます。`], [SENSEI, 'normal', '', [{ t: `互いの音を信じて、攻めておいで(成功 ${p}%)`, do: async () => { const v = await cue('送り出すひと声', p), ok = v !== 'miss'; extra = v === 'hit' ? 3 : v === 'near' ? 1 : -2; return [[person(a), ok ? 'smile' : 'surprise', ok ? 'はい! 行ってきます!' : 'は、はい……!']]; } }, { t: 'いつもの音で大丈夫', do: () => (extra = 1, [[person(a), 'normal', 'はい。落ち着いて吹いてきます。']]) }]]]);
   V.setMode('ensemble'); toast('アンサンブル 演奏中', 2400 / speed); await show(fitSec(sound('eight', place, S.ens.prep, l), 10)); A.stop(.8); V.setMode('rest'); const J = X.ensPlay(S, extra); await ovation(J.me.score);
   await sheet(`<h2>${c.name}</h2><p class="big">${J.me.medal}</p><p>${J.me.go ? '次の大会への代表に選ばれました!' : '出場した部員は、大きな経験を積みました。'}</p>${list(J.all.map((x, k) => [`${k + 1}位 ${x.name}`, `${x.medal}${x.go ? ' 代表' : ''} ${x.score.toFixed(1)}`, x.me ? 'me' : '']))}`, [{ t: '学校へ帰る', v: 1, go: 1 }]); stage(); V.setMode('idle'); status();
 }
@@ -336,7 +336,7 @@ const RANDOM = [
   async () => { const m = S.members[Math.random() * S.members.length | 0]; await talk([[person(m), 'surprise', '先生、大変です!\n楽器の調子がおかしくて、音が出ません。'], [SENSEI, 'serious', '', [{ t: 'すぐ修理に出す(12,000円)', do: () => (X.pay(S, '楽器の修理', -12000), m.mood = Math.min(100, m.mood + 6), [[person(m), 'smile', 'ありがとうございます!\n大事に使います。']]) }, { t: 'しばらく工夫して使おう', do: () => { S.members.filter(x => x.inst === m.inst).forEach(x => { x.sk[0] = Math.max(0, x.sk[0] - 3); x.mood = Math.max(5, x.mood - 5); }); return [[person(m), 'sad', '……わかりました。\nなんとか、やってみます。']]; } }]]]); },
   async () => { const l = [...S.members].sort(() => Math.random() - .5), [a, b] = l; if (!b) return; await talk([[person(a), 'serious', `${mention(b)}と、練習のしかたで\nけんかになってしまいました。`], [SENSEI, 'normal', '', [{ t: '2人の話をゆっくり聞く', do: () => { [a, b].forEach(m => { m.mood = Math.min(100, m.mood + 5); m.tired = Math.min(100, m.tired + 3); }); S.unity = Math.min(100, S.unity + 2); return [[person(a), 'smile', '同じことで悩んでいたみたいです。\n話せてよかった。']]; } }, { t: '音で確かめよう、と合奏に誘う', do: () => { const ok = S.unity > 35; [a, b].forEach(m => m.mood = Math.max(5, m.mood + (ok ? 7 : -7))); return [[person(a), ok ? 'smile' : 'sad', ok ? '吹いてみたら、なんだか\nどうでもよくなりました!' : '……やっぱり、合いません。']]; } }]]]); },
   async () => { S.members.forEach(m => { m.mood = Math.min(100, m.mood + 4); m.tired = Math.max(0, m.tired - 5); }); await talk([[CAST.shop, 'smile', 'がんばってるねえ!\nこれ、商店街からの差し入れだよ。'], [L(), 'smile', 'わあ、ありがとうございます!'], [SENSEI, 'smile', 'みんなでいただきましょう。\nお礼は、いい音で返さないとね。']]); },
-  async () => { const m = S.members.filter(m => m.grade === 1 && !m.pro)[0]; if (!m) return; m.sk = m.sk.map(v => v + 3); m.mood = Math.min(100, m.mood + 10); await talk([[person(m), 'smile', '先生、聴いてください!\n昨日まで出なかった音が、出たんです!'], [SENSEI, 'smile', 'まあ、きれいな音。\n毎日続けた成果ですね。']]); },
+  async () => { const m = S.members.filter(m => m.grade === 1 && !m.pro)[0]; if (!m) return; m.sk = m.sk.map(v => Math.min(100, v + 3)); m.mood = Math.min(100, m.mood + 10); await talk([[person(m), 'smile', '先生、聴いてください!\n昨日まで出なかった音が、出たんです!'], [SENSEI, 'smile', 'まあ、きれいな音。\n毎日続けた成果ですね。']]); },
   async () => { // 卒業生が教えに来る
     const a = S.alumni.filter(a => a[3] && S.members.some(m => m.inst === a[1])), g = a[Math.random() * a.length | 0]; if (!g) return; const l = S.members.filter(m => m.inst === g[1]); l.forEach(m => { m.sk = m.sk.map(v => Math.min(100, v + 1.6)); m.mood = Math.min(100, m.mood + 7); }); S.culture = Math.min(100, S.culture + 1.5);
     await talk([[person(l[0]), 'surprise', `先生、${g[2]}年目に卒業した${g[0]}先輩が\n教えに来てくれました!`], [SENSEI, 'smile', '立派になりましたね。\nさあ、しっかり教わっていらっしゃい。'], [person(l[0]), 'smile', `${PARTS[g[1]]}みんなで、コツを教わりました。\nわたしも、あんな先輩になりたいです。`]]); },
@@ -365,7 +365,7 @@ async function begin() {
     await chooseFee();
     await sheet('<h2>1年の進め方</h2><p>1. 個人練習、パート練習、合奏は、毎週すべて行います。先生は、<b>どれに力を入れるか</b>を決めます。<br>2. <b>個人 → パート → 合奏</b>と、週ごとに重点を進めると効果が上がります。同じ重点が続くと、慣れて伸びにくくなります。<br>3. <b>やる気が高いほど練習量が増え</b>、よく身につきます。 元気のない部員には「!」が出ます。押して声をかけてください(週に1人)。<br>4. 新入部員が来るのは4月3週だけ。来週末には歓迎演奏があります。</p>', [{ t: '始める', v: 1, go: 1 }]);
   });
-  if (w === WHEN.join) await once('join', async () => { const how = await sheet('<h2>今日は入部の日</h2><p>新入生の楽器を、どの方針で決めますか。</p>', [{ t: 'バランスよく', sub: '足りないパートから順に補う', v: 'even', go: 1 }, { t: '木管を厚く', sub: 'フルート、クラリネット、サックス', v: 'wood' }, { t: '金管を厚く', sub: 'トランペット、ホルン、トロンボーン', v: 'brass' }, { t: '低音と打楽器を厚く', sub: '響きとリズムの土台', v: 'base' }]), r = X.join(S, how); await sheet(`<h2>新入部員がやってきた</h2><p class="big">${r.n}人</p>${list(r.rows.map(([a, b]) => [a, '+' + +b.toFixed(1)]))}<p>経験者は${r.pro}人。次に部員が入ってくるのは、来年の4月です。</p>`, [{ t: '音楽室に迎える', v: 1, go: 1 }]); stage(); toast(`${S.members.length}人の吹奏楽部になった`); });
+  if (w === WHEN.join) await once('join', async () => { const how = await sheet('<h2>今日は入部の日</h2><p>新入生の楽器を、どの方針で決めますか。</p>', [{ t: 'バランスよく', sub: '足りないパートから順に補う', v: 'even', go: 1 }, { t: '木管を厚く', sub: 'フルート、クラリネット、サックス', v: 'wood' }, { t: '金管を厚く', sub: 'トランペット、ホルン、トロンボーン', v: 'brass' }, { t: '低音と打楽器を厚く', sub: '響きとリズムの土台', v: 'base' }]), r = X.join(S, how); await sheet(`<h2>新入部員がやってきた</h2><p class="big">${r.n}人</p>${list(r.rows.map(([a, b]) => [a, (b < 0 ? '' : '+') + +b.toFixed(1)]))}<p>経験者は${r.pro}人。次に部員が入ってくるのは、来年の4月です。</p>`, [{ t: '音楽室に迎える', v: 1, go: 1 }]); stage(); toast(`${S.members.length}人の吹奏楽部になった`); });
   if (w === WHEN.song) await once('song', () => chooseSong());
   if (w === WHEN.team) { await once('team', chooseTeam); await once('camp', planCamp); }
   if (w === WHEN.leader) await once('leader', chooseLeader);
