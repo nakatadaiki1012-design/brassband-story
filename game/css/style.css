@@ -16,11 +16,14 @@ header button{pointer-events:auto;justify-self:end;font-size:14px;padding:4px 12
 #date b,#goal span{display:block}
 #date span,#goal b{font-size:19px;font-weight:900}
 #goal{background:var(--ink)}#goal b{color:#ffd873}
-header dl{grid-column:1/-1;display:flex;gap:8px}
-dl>div{display:flex;align-items:center;gap:8px;background:var(--paper);border-radius:11px;padding:4px 10px;font-size:14px;font-weight:700;width:172px}
-dl dd:nth-of-type(1){flex:1;height:10px;border-radius:5px;background:#eadfca;overflow:hidden}
+header dl{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+@media(max-width:700px){header dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+dl>div{display:flex;align-items:center;gap:8px;background:var(--paper);border-radius:11px;padding:4px 10px;font-size:14px;font-weight:700;white-space:nowrap}
+dl dd:nth-of-type(1){flex:1;height:10px;border-radius:5px;background:#eadfca;overflow:hidden;position:relative}
+#baseBar{background:#4f9d69}#pieceBar{background:var(--red)}#cap{position:absolute;top:0;bottom:0;width:3px;background:var(--ink)}
+#joinNum{font-size:52px;font-weight:900;color:var(--red);line-height:1.1}#joinWhy{list-style:none;margin:12px 0;padding:0}#joinWhy li{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:7px 0;font-weight:700}#joinGo{width:100%;margin-top:14px}
 dl i{display:block;height:100%;background:var(--gold);transition:width .5s}#tiredBar{background:#6d7fc4}
-#zoom{position:absolute;right:16px;top:calc(128px + env(safe-area-inset-top,0px));display:grid;gap:8px}
+#zoom{position:absolute;right:16px;top:calc(164px + env(safe-area-inset-top,0px));display:grid;gap:8px}
 #zoom button{width:44px;padding:0;font-size:22px;line-height:1}
 #marks button{position:absolute;left:0;top:0;width:48px;height:52px;padding:0;border:0;background:none}
 #marks span{display:grid;place-items:center;width:40px;height:40px;margin:auto;border-radius:50% 50% 50% 8px;background:var(--red);color:#fff;font-size:24px;font-weight:900;border:3px solid #fff;animation:bob 1.1s ease-in-out infinite alternate}
@@ -63,5 +66,5 @@ dialog p{font-size:15px;margin-top:10px}
 #tryTalk{width:100%}
 #logList p{border-top:1px solid var(--line);padding:8px 0;white-space:pre-line}#logList b{color:var(--red);margin-right:10px}
 @media(min-width:800px){.cast>div{width:min(52%,64vh)}#castL{left:2%}#castR{right:2%}}
-@media(max-height:560px){#issue{display:none}#cmds button{min-height:46px;padding:4px}#line{min-height:104px}.cast{bottom:80px}#words{min-height:1.7em}header dl{grid-column:auto}#zoom{top:70px}}
+@media(max-height:560px){#issue{display:none}#cmds button{min-height:46px;padding:4px}#line{min-height:104px}.cast{bottom:80px}#words{min-height:1.7em}#zoom{top:70px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

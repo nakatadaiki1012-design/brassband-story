@@ -13,10 +13,12 @@
   <canvas id="view" aria-label="斜め上から見た3Dの音楽室"></canvas>
   <div id="marks"></div>
   <header>
-    <div id="date"><b>3年目</b><span id="week">6月2週</span></div>
-    <div id="goal"><span>地区大会まで</span><b id="left">あと6週</b></div>
+    <div id="date"><b>1年目</b><span id="week">4月1週</span></div>
+    <div id="goal"><span>地区大会まで</span><b id="left">あと15週</b></div>
     <button id="menuBtn" type="button">見本の設定</button>
     <dl>
+      <div><dt>基礎力</dt><dd><i id="baseBar"></i></dd><dd id="baseNum"></dd></div>
+      <div><dt>曲の完成度</dt><dd><i id="pieceBar"></i><u id="cap"></u></dd><dd id="pieceNum"></dd></div>
       <div><dt>やる気</dt><dd><i id="moodBar"></i></dd><dd id="moodNum"></dd></div>
       <div><dt>疲れ</dt><dd><i id="tiredBar"></i></dd><dd id="tiredNum"></dd></div>
     </dl>
@@ -24,7 +26,7 @@
   <div id="zoom"><button id="zin" type="button" aria-label="拡大">+</button><button id="zout" type="button" aria-label="縮小">−</button></div>
   <p id="toast" role="status"></p>
   <footer>
-    <p id="issue"><b>今の課題</b><span>音程が低く、和音が濁っている。歌う練習が近道。</span></p>
+    <p id="issue"><b>今の課題</b><span id="issueText"></span></p>
     <div id="plan" hidden>
       <div><h2 id="planName"></h2><p id="planText"></p></div>
       <p id="risk"></p>
@@ -42,7 +44,7 @@
 </main>
 <dialog id="menu">
   <form method="dialog"><h2>見本の設定</h2><button>閉じる</button></form>
-  <h3>部員の人数</h3><div class="seg" id="segN"></div>
+  <h3>部の段階</h3><div class="seg" id="segN"></div>
   <h3>時間</h3><div class="seg" id="segT"></div>
   <h3>疲れ具合</h3><div class="seg" id="segF"></div>
   <p>動きのなめらかさ:<b id="fps">測定中</b><br>30コマ以上なら、ゲームとして問題なく動く目安です。</p>
@@ -51,6 +53,13 @@
   <div id="art"></div>
   <button id="tryTalk" type="button" class="go">会話で見る</button>
   <p id="copied" role="status"></p>
+</dialog>
+<dialog id="join">
+  <h2>新入部員がやってきた</h2>
+  <p id="joinNum"></p>
+  <ul id="joinWhy"></ul>
+  <p>次に部員が入ってくるのは、来年の4月です。</p>
+  <button id="joinGo" type="button" class="go">音楽室に迎える</button>
 </dialog>
 <dialog id="log"><form method="dialog"><h2>会話の読み返し</h2><button>閉じる</button></form><div id="logList"></div></dialog>
 <script type="module" src="js/main.js"></script>

@@ -7,6 +7,13 @@ const Q = Math.PI / 2, V = (x, y, z) => new T.Vector3(x, y, z);
 const CODE = { f: 'flute', c: 'clarinet', s: 'sax', h: 'horn', t: 'trumpet', b: 'trombone', u: 'tuba' };
 export const PART = { flute: 'フルート', clarinet: 'クラリネット', sax: 'サックス', horn: 'ホルン', trumpet: 'トランペット', trombone: 'トロンボーン', tuba: 'チューバ', sticks: '打楽器' };
 const SEATS = { 24: ['ffccc', 'cssshhh', 'ttttbbuu', '', '', 4], 40: ['ffffc', 'cccccss', 'sshhhhttuu', 'tttttbbbbuuu', '', 6], 55: ['fffff', 'ccccccc', 'ccsssshhhh', 'hhttttttuuuu', 'ttttbbbbbbuuu', 8] };
+// 人数が少ないとき:入部した順に楽器を割り当てる(先頭6人が最初からいる部員)
+const ORDER = 'ctsufpcbpshtcfuhbstcpc';
+function small(n) {
+  const l = [...ORDER.slice(0, n)].map((c, i) => [c, i]), pick = s => [...s].flatMap(k => l.filter(([c]) => c === k));
+  const mid = pick('shtbu'), split = mid.length > 8 ? pick('sh').length : mid.length;
+  return [pick('fc'), mid.slice(0, split), mid.slice(split), [], [], l.filter(([c]) => c === 'p').length];
+}
 const RADIUS = [2.5, 3.8, 5.1, 6.4, 7.7], SPAN = .98;
 export const HAIR = ['#3a2a2a', '#5b3a2b', '#7a4a2e', '#2d2b3d', '#93603a', '#4a3040'];
 const SURNAME = '青木 石田 上野 大西 風間 北川 久保 小松 坂口 白石 杉本 高瀬 千葉 辻 遠山 中原 西田 野口 浜田 平野 藤井 星野 松永 三浦 村上 森下 矢野 横山 吉岡 和田'.split(' ');
@@ -81,21 +88,24 @@ export function buildBand(count) {
   }
 
   const toC = (x, z) => Math.atan2(CENTER[0] - x, CENTER[1] - z);
-  const spec = SEATS[count]; let i = 0, hero = null;
+  const few = !SEATS[count], spec = few ? small(count) : SEATS[count]; let i = 0, hero = null;
   const lookOf = n => ({ hair: HAIR[n * 5 % 6], style: STYLE[(n * 7 + (n >> 2)) % 6], skirt: ![2, 4].includes((n * 7 + (n >> 2)) % 6), top: '#fffaf2', bottom: '#38436b', tie: ['#e8503a', '#3d8fc9', '#58a55c'][n % 3], name: SURNAME[n % 30] + 'さん' });
-  spec.slice(0, 5).forEach((row, r) => [...row].forEach((ch, k) => {
+  spec.slice(0, 5).forEach((row, r) => [...row].forEach((seat, k) => {
+    const [ch, id] = few ? seat : [seat, i];
     const n = row.length, rad = RADIUS[r], sp = Math.min(SPAN, (n - 1) * 1.32 / rad / 2), th = Math.PI * 1.25 + sp - (n > 1 ? k * 2 * sp / (n - 1) : 0);
-    const x = CENTER[0] + Math.cos(th) * rad, z = CENTER[1] + Math.sin(th) * rad, inst = CODE[ch]; let look = lookOf(i);
+    const x = CENTER[0] + Math.cos(th) * rad, z = CENTER[1] + Math.sin(th) * rad, inst = CODE[ch]; let look = lookOf(id); if (few) look.tie = id < 6 ? '#3d8fc9' : '#58a55c';
     const isHero = !hero && inst === 'trumpet'; if (isHero) look = { ...look, hair: '#b5623a', style: 'pony', skirt: true, tie: '#e8503a', ribbon: '#ffd34d', name: '水野 ひなた', id: 'hinata' };
     const m = person({ x, z, y: RISER(rad), face: toC(x, z), inst, i: i++, look }); if (isHero) hero = m;
     const s = node(world, [x + Math.sin(m.face) * .82, RISER(rad - .82), z + Math.cos(m.face) * .82]); s.rotation.y = m.face; use('music', s);
   }));
-  const pr = count === 24 ? 6.7 : count === 40 ? 8 : 9.1, pn = spec[5], kit = ['timpani', 'timpani', 'snare', 'bass', 'marimba', 'timpani', 'snare', 'bass'];
+  const pr = few ? (spec[2].length ? 6.5 : 5.2) : count === 24 ? 6.7 : count === 40 ? 8 : 9.1, pn = spec[5], kit = few ? ['snare', 'bass', 'timpani', 'marimba'] : ['timpani', 'timpani', 'snare', 'bass', 'marimba', 'timpani', 'snare', 'bass'];
   for (let k = 0; k < pn; k++) {
-    const sp = Math.min(.62, (pn - 1) * 1.45 / pr / 2), th = Math.PI * 1.25 + sp - k * 2 * sp / (pn - 1), x = CENTER[0] + Math.cos(th) * pr, z = CENTER[1] + Math.sin(th) * pr;
+    const sp = Math.min(.62, (pn - 1) * 1.45 / pr / 2), th = Math.PI * 1.25 + sp - (pn > 1 ? k * 2 * sp / (pn - 1) : 0), x = CENTER[0] + Math.cos(th) * pr, z = CENTER[1] + Math.sin(th) * pr;
     person({ x, z, y: RISER(pr - .5), face: toC(x, z), inst: 'sticks', i: i++, look: { ...lookOf(i), skirt: false }, standing: true });
     const d = node(world, [x + Math.sin(toC(x, z)) * .74, RISER(pr - .74), z + Math.cos(toC(x, z)) * .74]); d.rotation.y = toC(x, z) + (kit[k] === 'bass' ? .4 : 0); d.scale.setScalar(.85); use('d_' + kit[k], d);
   }
+  // 弱小のうちは、使われていない椅子がならぶ
+  if (few) for (const a of [-.62, -.44, .44, .62]) { const th = Math.PI * 1.25 + a, r = spec[2].length ? 6.5 : 5.2, x = CENTER[0] + Math.cos(th) * r, z = CENTER[1] + Math.sin(th) * r, n = node(world, [x, 0, z]); n.rotation.y = toC(x, z) + a; use('chair', n); }
   // 顧問
   const teacher = person({ x: CENTER[0], z: CENTER[1], y: .24, face: -Math.PI * .75, inst: null, i: 99, standing: true, look: { hair: '#33303d', style: 'short', top: '#4b6b8a', bottom: '#4a4050', tie: '#f0b429', scale: 1.22, name: '桐島先生', id: 'teacher' } });
   teacher.part = '顧問'; teacher.baton = node(teacher.hip); use('baton', teacher.baton);

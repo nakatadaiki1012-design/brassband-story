@@ -8,16 +8,20 @@ const $ = id => document.getElementById(id), still = matchMedia('(prefers-reduce
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 // ---- 状態 ----
-let S = { week: 0, mood: 68, tired: 46, count: 24, time: 'day', solved: false };
+const INIT = { week: 0, mood: 52, tired: 24, base: 18, piece: 0, rep: 10, image: 20, invite: 0, lazy: 0, members: 6, solved: false, joined: false };
+let S = { ...INIT, preset: 0, time: 'day' };
+const count = () => S.preset || S.members, CAP = () => Math.min(100, S.base + 30); // ★1の曲:完成度は基礎力+30まで
 let mode = 'idle', busy = false, picked = null, band, talkOpen = false;
-const WEEKS = ['6月2週', '6月3週', '6月4週', '7月1週', '7月2週', '7月3週'];
+const WEEKS = [4, 5].flatMap(m => [1, 2, 3, 4].map(w => `${m}月${w}週`));
 const CMDS = [
-  { id: 'tone', name: '基礎', sub: '音色', title: '基礎練習', text: '音色がよく伸びる。やる気は少し下がる。', mood: -4, tired: 6, done: '音色が伸びた' },
-  { id: 'part', name: 'パート', sub: '厚み', title: 'パート練習', text: '今週はトランペットが好調。厚みがよく伸びる。', mood: 1, tired: 7, done: 'トランペットの厚みが増した' },
-  { id: 'sing', name: '歌う', sub: '音程', title: '歌う・聴く練習', text: '音程が伸びる。楽器を吹かないので疲れにくい。', mood: 2, tired: 2, done: '音程がそろってきた' },
-  { id: 'ensemble', name: '合奏', sub: '完成度', title: '合奏', text: '曲の完成度がよく伸びる。疲れがたまる。', mood: 2, tired: 11, done: '曲の完成度が上がった' },
+  { id: 'tone', name: '基礎', sub: '音づくり', title: '基礎練習', text: '息と音色を育てる。地味なので、やる気は少し下がる。', base: 4, mood: -3, tired: 6, done: '基礎力が伸びた' },
+  { id: 'part', name: 'パート', sub: '両方少し', title: 'パート練習', text: '基礎と曲を、どちらも少しずつ伸ばす。', base: 2, piece: 4, tired: 6, done: '教え合って、少し自信がついた' },
+  { id: 'invite', name: '勧誘', sub: '仲間集め', title: '新入生の勧誘', text: '校門や教室で部の楽しさを伝える。4月の前半だけ。', image: 5, mood: 2, tired: 5, done: '足を止めてくれる新入生がいた' },
+  { id: 'sing', name: '歌う', sub: '音程', title: '歌う・聴く練習', text: '音程を育てる。楽器を吹かないので疲れにくい。', base: 3, mood: 1, tired: 2, done: '音程がそろってきた' },
+  { id: 'ensemble', name: '合奏', sub: '曲づくり', title: '合奏', text: '曲を仕上げる。基礎力が足りないと、途中で頭打ちになる。', piece: 12, mood: 3, tired: 10, done: '曲がまとまってきた' },
   { id: 'rest', name: '休み', sub: '回復', title: '休み', text: '疲れが取れて、やる気が戻る。演奏は伸びない。', mood: 8, tired: -26, done: '気持ちが軽くなった' },
 ];
+const NAMES = { base: '基礎力', piece: '完成度', image: '部のイメージ', mood: 'やる気', tired: '疲れ' };
 
 // ---- 3D ----
 const renderer = new T.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' });
@@ -37,15 +41,18 @@ function sky() {
 }
 function place() {
   const w = innerWidth, h = innerHeight; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false);
-  cam.aspect = w / h; const t = Math.tan(cam.fov * Math.PI / 360), wide = S.count > 40 ? 14.5 : S.count > 24 ? 12.6 : 10.6, tall = h > w * 1.2;
+  cam.aspect = w / h; const t = Math.tan(cam.fov * Math.PI / 360), wide = count() < 20 ? 10 : count() > 40 ? 14.5 : count() > 24 ? 12.6 : 10.6, tall = h > w * 1.2;
   const d = Math.max(14 / (2 * t), wide / (2 * t * cam.aspect)) / view.zoom, yaw = Math.PI / 4 + view.yaw, pitch = tall ? .76 : .68;
-  const c = S.count > 40 ? -1.4 : S.count > 24 ? -.6 : .3, tgt = new T.Vector3(c, .4, c);
+  const c = count() < 20 ? .9 : count() > 40 ? -1.4 : count() > 24 ? -.6 : .3, tgt = new T.Vector3(c, .4, c);
   cam.position.set(tgt.x + Math.sin(yaw) * Math.cos(pitch) * d, tgt.y + Math.sin(pitch) * d, tgt.z + Math.cos(yaw) * Math.cos(pitch) * d);
   scene.fog.near = d + 18; scene.fog.far = d + 70;
   cam.lookAt(tgt); cam.setViewOffset(w, h, 0, tall ? -h * .015 : Math.min(40, h * .04), w, h); cam.updateProjectionMatrix();
 }
-let room;
-function rebuild() { if (band) { scene.remove(band.group); band.dispose(); } band = buildBand(S.count); scene.add(band.group); }
+let room, roomLevel = -1;
+function rebuild() {
+  const lv = S.preset > 24 ? 2 : S.preset ? 1 : 0;
+  if (lv !== roomLevel) { if (room) { scene.remove(room.group); room.dispose(); } room = buildRoom(lv); roomLevel = lv; scene.add(room.group); sky(); }
+  if (band) { scene.remove(band.group); band.dispose(); } band = buildBand(count()); scene.add(band.group); }
 
 // 音符
 const notes = [];
@@ -84,7 +91,7 @@ function tap(x, y) {
   if (busy || talkOpen) return; let best = null, bd = 34;
   for (const m of band.members) { const [u, v] = screen(m, -.25), d = Math.hypot(u - x, v - y); if (d < bd) { bd = d; best = m; } }
   if (!best) return;
-  if (best === band.hero) return talk(S.solved ? AFTER : STORY); if (best === band.teacher) return talk(TEACHER);
+  if (best === band.hero) return talk(!S.solved ? STORY : S.joined ? AFTER : BEFORE); if (best === band.teacher) return talk(TEACHER);
   talk([[memberChar(best), S.tired > 60 ? 'sad' : 'smile', S.tired > 60 ? '先生、少しだけ休みませんか。\nみんな、音に元気がなくて……。' : `${best.part}担当です。\n先生、今日もよろしくお願いします!`]]);
 }
 
@@ -93,17 +100,18 @@ const HINATA = { id: 'hinata', name: '水野 ひなた', hair: '#b5623a', style:
 const SENSEI = { id: 'teacher', name: '桐島先生', hair: '#3f3b4c', style: 'short', front: 'side', eye: '#5e7f99', top: '#5a7c9d', tie: '#e0a52e', man: true };
 const memberChar = m => ({ id: 'm' + m.i, name: `${m.part}の${m.name}`, hair: m.look.hair, style: m.look.style, eye: ['#8a5a3c', '#4f7a8c', '#7a5a8c'][m.i % 3], top: '#fffaf2', tie: m.look.tie });
 const STORY = [
-  [HINATA, 'sad', 'あの、先生。\nソロのことで、少しいいですか。'],
-  [SENSEI, 'normal', 'もちろん。どうした?'],
-  [HINATA, 'sad', '練習では吹けるんです。\nでも、本番を思うと手が震えて……。'],
-  [HINATA, 'serious', 'わたしより、うまい1年生に\n代わったほうがいいんでしょうか。'],
+  [HINATA, 'sad', 'あの……新しい顧問の先生ですか?'],
+  [SENSEI, 'normal', '桐島です。今日からよろしく。\n部員は、これで全員?'],
+  [HINATA, 'sad', 'はい、6人です。\n去年は、大会にも出られませんでした。'],
+  [HINATA, 'serious', 'それでも、わたし……\n全国大会に行ってみたいんです。\nおかしいですか?'],
   [SENSEI, 'serious', '', [
-    { t: '君の音で聴きたい', mood: 6, go: [[SENSEI, 'smile', '代わりはいないよ。\n私は、君の音で聴きたい。'], [HINATA, 'surprise', 'えっ……!'], [HINATA, 'smile', 'はい! 本番でも吹けるように、\n毎日みんなの前で吹いてみます!']] },
-    { t: '1年生と競ってみよう', mood: 2, go: [[SENSEI, 'serious', '決めるのは来週にしよう。\n2人とも、全員の前で吹いてほしい。'], [HINATA, 'surprise', 'みんなの前で、ですか。'], [HINATA, 'serious', '……わかりました。\n逃げずに、やってみます。']] },
+    { t: 'おかしくない。まず一音から育てよう', mood: 6, go: [[SENSEI, 'smile', 'おかしくないよ。\n大きな夢ほど、最初の一音が大切なんだ。'], [HINATA, 'surprise', '一音……。'], [HINATA, 'smile', 'はい! 基礎練習、\nわたしが声をかけてみます!']] },
+    { t: 'まず1曲、楽しく吹こう', mood: 9, go: [[SENSEI, 'smile', 'その前に、1曲楽しく吹こう。\n楽しそうな部には、人が集まる。'], [HINATA, 'surprise', '楽しく、ですか?'], [HINATA, 'smile', '……久しぶりです、そういうの。\n新入生にも聴いてほしいな。']] },
   ]],
 ];
-const AFTER = [[HINATA, 'smile', '先生、聴いててください。\n今日は最後まで吹ききります!']];
-const TEACHER = [[SENSEI, 'normal', '音程がそろえば、和音はもっと響く。\n遠回りに見えても、土台からだ。'], [SENSEI, 'smile', 'さあ、今週は何をしようか。']];
+const BEFORE = [[HINATA, 'serious', '新入生が入ってくるのは、4月だけです。\nひとりでも多く、来てほしいな。']];
+const AFTER = [[HINATA, 'smile', '先生、後輩ができました!\n来年の4月まで、このメンバーですね。\nひとりも欠けずに、進みたいです。']];
+const TEACHER = [[SENSEI, 'normal', '基礎だけでは、曲は仕上がらない。\n曲だけでは、音が育たない。'], [SENSEI, 'smile', '両方のつり合いを見ていこう。\nさあ、今週は何をしようか。']];
 const trial = {}; // 設定画面で選んだ絵
 let queue = [], cast = {}, typing = null, full = '', log = [], choosing = false;
 
@@ -134,16 +142,34 @@ $('skipBtn').onclick = () => { if (choosing) return; clearInterval(typing); typi
 $('logBtn').onclick = () => { $('logList').replaceChildren(...log.map(([n, t]) => { const p = document.createElement('p'), b = document.createElement('b'); b.textContent = n; p.append(b, t); return p; })); $('log').showModal(); };
 
 // ---- 毎週のコマンド ----
+function issue() {
+  if (S.preset) return `${S.preset}人に育ったときの見え方です。「見本の設定」で弱小に戻せます。`;
+  if (!S.joined) return `部員はまだ${S.members}人。新入部員が入るのは、年に一度、4月3週だけ。`;
+  if (S.piece >= CAP()) return '基礎力が足りず、曲はこれ以上仕上がらない。基礎に戻ろう。';
+  if (S.lazy >= 4) return '基礎から離れすぎて、音が荒れてきた。';
+  if (S.tired >= 50) return '疲れがたまり、失敗しやすい。休みも練習のうち。';
+  return S.piece < S.base ? '基礎は曲より先に進んでいる。そろそろ合奏で曲を進めよう。' : '曲は進んでいる。黒い印が、今の基礎力で仕上げられる限界。';
+}
+const join = () => { // 新入部員:年に1回だけ
+  const rep = Math.min(100, S.rep + Math.round(S.piece / 2)), rows = [['もともとの希望者', 3], [`演奏の評判 ${rep}`, rep * .08], [`部のイメージ ${S.image}`, S.image * .1], ['勧誘のがんばり', S.invite]];
+  const n = Math.floor(rows.reduce((a, x) => a + x[1], 0) + 1e-9);
+  $('joinNum').textContent = `${n}人`; $('joinWhy').replaceChildren(...rows.map(([t, v]) => { const l = document.createElement('li'); for (const x of [t, '+' + (+v.toFixed(1))]) { const e = document.createElement('span'); e.textContent = x; l.append(e); } return l; }));
+  S.rep = rep; S.members += n; S.joined = true;
+  return new Promise(r => { $('join').showModal(); $('joinGo').onclick = () => $('join').close(); $('join').onclose = () => { rebuild(); place(); r(n); }; });
+};
 const risk = c => c.tired < 0 ? 0 : S.tired >= 70 ? 30 : S.tired >= 50 ? 10 : 0;
 function status() {
-  $('week').textContent = WEEKS[S.week]; $('left').textContent = `あと${6 - S.week}週`;
-  for (const k of ['mood', 'tired']) { $(k + 'Bar').style.width = S[k] + '%'; $(k + 'Num').textContent = S[k]; }
+  $('week').textContent = WEEKS[S.week]; $('left').textContent = `あと${15 - S.week}週`;
+  for (const k of ['base', 'piece', 'mood', 'tired']) { $(k + 'Bar').style.width = S[k] + '%'; $(k + 'Num').textContent = S[k]; }
+  $('cap').style.left = `calc(${CAP()}% - 1px)`; $('issueText').textContent = issue();
+  document.querySelectorAll('#cmds button').forEach(b => b.hidden = b.dataset.c === (S.joined ? 'invite' : 'part'));
   $('marks').hidden = talkOpen || busy || S.solved;
 }
 $('cmds').innerHTML = CMDS.map(c => `<button type="button" data-c="${c.id}" aria-pressed="false">${c.name}<small>${c.sub}</small></button>`).join('');
+const gain = (c, k) => k === 'piece' ? Math.max(0, Math.min(CAP() - S.piece, c.piece || 0)) : c[k] || 0; // 完成度は基礎力で頭打ち
 function pick(c) {
   picked = c; $('plan').hidden = !c; $('issue').hidden = !!c; document.querySelectorAll('#cmds button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === c?.id));
-  if (c) { const s = n => (n > 0 ? '+' : '') + n; $('planName').textContent = c.title; $('planText').textContent = c.text; $('risk').textContent = `やる気 ${s(c.mood)} 疲れ ${s(c.tired)} 失敗の確率 ${risk(c)}%`; }
+  if (c) { const s = n => (n > 0 ? '+' : '') + n; $('planName').textContent = c.title; $('planText').textContent = c.text; $('risk').textContent = Object.keys(NAMES).filter(k => gain(c, k)).map(k => `${NAMES[k]} ${s(gain(c, k))}`).join(' ') + ` 失敗の確率 ${risk(c)}%`; }
 }
 $('cmds').onclick = e => { const b = e.target.closest('button'); if (b && !busy) pick(CMDS.find(c => c.id === b.dataset.c)); };
 $('planNo').onclick = () => pick(null);
@@ -151,16 +177,21 @@ function toast(t, ms = 2400) { $('toast').textContent = t; $('toast').className 
 $('planGo').onclick = async () => {
   const c = picked; if (!c || busy) return; busy = true; document.body.classList.add('busy'); const bad = Math.random() * 100 < risk(c);
   pick(null); mode = c.id; status(); toast(`${WEEKS[S.week]} ${c.title}`, 1800); await wait(4200);
-  S.mood = Math.max(0, Math.min(100, S.mood + (bad ? -6 : c.mood))); S.tired = Math.max(0, Math.min(100, S.tired + c.tired));
-  toast(bad ? '疲れで集中が切れてしまった\n効果は半分、やる気が下がった' : c.done, 2600); S.week++;
-  if (S.week >= WEEKS.length) { status(); await wait(2600); toast('地区大会の週になりました\n見本はここまでです。6月2週へ戻ります', 4200); S = { ...S, week: 0, mood: 68, tired: 46, solved: false }; }
+  const add = (k, v) => S[k] = Math.max(0, Math.min(100, S[k] + v));
+  const g = Object.fromEntries(Object.keys(NAMES).map(k => [k, gain(c, k)]));
+  for (const k of ['base', 'piece', 'image']) add(k, bad ? Math.floor(g[k] / 2) : g[k]);
+  add('mood', bad ? -6 : g.mood); add('tired', g.tired); if (c.id === 'invite') S.invite += bad ? 1 : 2;
+  S.lazy = c.base ? 0 : S.lazy + 1; if (S.lazy > 4) add('base', -1);
+  toast(bad ? '疲れで集中が切れてしまった\n効果は半分、やる気が下がった' : c.piece > 4 && g.piece < c.piece ? '曲が頭打ちになった\n基礎力を上げると、まだ伸びる' : c.done, 2600); S.week++;
+  if (S.week === 2) { status(); await wait(1800); const n = await join(); status(); toast(`${n}人の新しい仲間が加わり、${S.members}人になった`, 3000); }
+  if (S.week >= WEEKS.length) { S.week = WEEKS.length - 1; status(); await wait(2600); toast(`見本はここまでです\n基礎力 ${S.base} 完成度 ${S.piece} 部員 ${S.members}人\n4月1週へ戻ります`, 5200); await wait(5200); S = { ...S, ...INIT }; rebuild(); place(); }
   mode = 'idle'; busy = false; document.body.classList.remove('busy'); status(); marks();
 };
 
 // ---- 見本の設定 ----
 $('menuBtn').onclick = () => { marks(); $('menu').showModal(); };
 const seg = (id, list, get, set) => { const el = $(id), show = () => { el.innerHTML = list.map(([v, t], i) => `<button type="button" data-i="${i}" aria-pressed="${v === get()}">${t}</button>`).join(''); }; el.onclick = e => { const b = e.target.closest('button'); if (b) { set(list[b.dataset.i][0]); show(); } }; el.show = show; };
-seg('segN', [[24, '24人'], [40, '40人'], [55, '55人']], () => S.count, v => { S.count = v; rebuild(); place(); slow = 0; });
+seg('segN', [[0, '弱小'], [24, '24人'], [40, '40人'], [55, '55人']], () => S.preset, v => { S.preset = v; status(); rebuild(); place(); slow = 0; });
 seg('segT', [['day', '昼'], ['evening', '夕方']], () => S.time, v => { S.time = v; sky(); place(); });
 seg('segF', [[20, '元気'], [46, 'ふつう'], [78, 'へとへと']], () => S.tired < 35 ? 20 : S.tired > 60 ? 78 : 46, v => { S.tired = v; status(); });
 function marks() { ['segN', 'segT', 'segF'].forEach(k => $(k).show()); }
@@ -186,10 +217,10 @@ function frame(ms) {
 const mark = document.createElement('button'); mark.type = 'button'; mark.setAttribute('aria-label', '悩みのある部員と話す'); mark.innerHTML = '<span>!</span>'; mark.onclick = () => talk(STORY); $('marks').append(mark);
 
 async function start(saved) {
-  if (saved?.S) S = { ...S, ...saved.S };
-  try { await Promise.race([Promise.all(['700', '900'].map(w => document.fonts.load(`${w} 40px "Zen Maru Gothic"`, '今週の目標音程をそろえる吹奏楽部全国へ一音に心'))), wait(2500)]); } catch {}
-  room = buildRoom(); scene.add(room.group); makeNotes(); rebuild(); sky(); place(); status(); marks(); addEventListener('resize', place); requestAnimationFrame(t => { last = t; frame(t); $('load').remove(); });
+  if (saved?.v4) S = { ...S, ...saved.v4 };
+  try { await Promise.race([Promise.all(['700', '900'].map(w => document.fonts.load(`${w} 40px "Zen Maru Gothic"`, '今週の目標音程をそろえる吹奏楽部全国へ一音に心まずは仲間!部員募集中'))), wait(2500)]); } catch {}
+  makeNotes(); rebuild(); place(); status(); marks(); addEventListener('resize', place); requestAnimationFrame(t => { last = t; frame(t); $('load').remove(); });
 }
-const hot = self.claude?.hot; hot?.snapshot?.(() => ({ S }));
+const hot = self.claude?.hot; hot?.snapshot?.(() => ({ v4: S }));
 const fail = e => { console.error(e); const l = $('load'); if (l) l.textContent = 'この端末では3Dを表示できませんでした'; };
 if (hot?.ready) hot.ready(d => start(d).catch(fail)); else start().catch(fail);
