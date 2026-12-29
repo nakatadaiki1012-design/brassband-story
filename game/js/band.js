@@ -5,12 +5,12 @@ import { merge, box, cyl, ball, toon, INSTRUMENTS, drum } from './parts.js';
 import { CENTER, RISER } from './room.js';
 
 const Q = Math.PI / 2, V = (x, y, z) => new T.Vector3(x, y, z);
-const CODE = { f: 'flute', c: 'clarinet', s: 'sax', h: 'horn', t: 'trumpet', b: 'trombone', u: 'tuba' };
-export const PART = { flute: 'フルート', clarinet: 'クラリネット', sax: 'サックス', horn: 'ホルン', trumpet: 'トランペット', trombone: 'トロンボーン', tuba: 'チューバ', sticks: '打楽器' };
-const SEATS = { 24: ['ffccc', 'cssshhh', 'ttttbbuu', '', '', 4], 40: ['ffffc', 'cccccss', 'sshhhhttuu', 'tttttbbbbuuu', '', 6], 55: ['fffff', 'ccccccc', 'ccsssshhhh', 'hhttttttuuuu', 'ttttbbbbbbuuu', 8] };
+const CODE = { f: 'flute', c: 'clarinet', s: 'sax', h: 'horn', t: 'trumpet', b: 'trombone', u: 'tuba', o: 'oboe', g: 'bassoon', e: 'euph', k: 'cbass' };
+export const PART = { flute: 'フルート', clarinet: 'クラリネット', sax: 'サックス', horn: 'ホルン', trumpet: 'トランペット', trombone: 'トロンボーン', tuba: 'チューバ', oboe: 'オーボエ', bassoon: 'ファゴット', euph: 'ユーフォニアム', cbass: 'コントラバス', sticks: '打楽器' };
+const SEATS = { 24: ['ffocc', 'cssshhh', 'ttttbbeu', '', '', 4], 40: ['ffffo', 'ccccgss', 'sshhhhttte', 'tttbbbbeuuuk', '', 6], 55: ['ffffo', 'ccccccc', 'cogsssshhh', 'hhtttttteeuu', 'ttbbbbbbeuukk', 8] };
 // 部員の一覧から席を決める
 function seats(list) {
-  const pick = q => [...q].flatMap(k => list.filter(m => m.inst === k).map(m => [k, m])), wood = pick('fc'), mid = pick('hs'), low = pick('tbu'), rows = [];
+  const pick = q => [...q].flatMap(k => list.filter(m => m.inst === k).map(m => [k, m])), wood = pick('foc'), mid = pick('hsg'), low = pick('tbeuk'), rows = [];
   if (wood.length + mid.length + low.length <= 14) rows.push(wood, [...mid, ...low]); else rows.push(wood.slice(0, 6), [...wood.slice(6), ...mid], low);
   const out = [], cap = [5, 8, 10, 12, 13]; for (const r of rows) { let q = r; while (q.length) { const c = cap[Math.min(4, out.length)]; out.push(q.slice(0, c)); q = q.slice(c); } }
   while (out.length < 5) out.push([]); return [...out.slice(0, 5), pick('p')];
@@ -120,7 +120,7 @@ export function buildBand(count, roster, { park = false, winter = false, aide = 
     const n = row.length, rad = RADIUS[r], sp = Math.min(SPAN, (n - 1) * 1.32 / rad / 2), th = Math.PI * 1.25 - sp + (n > 1 ? k * 2 * sp / (n - 1) : 0); // 客席から見て左(下手)から右(上手)へ並ぶ。チューバは右の端
     const x = CENTER[0] + Math.cos(th) * rad, z = CENTER[1] + Math.sin(th) * rad, inst = CODE[ch]; let look = who ? lookFor(who) : lookOf(id);
     const isHero = who ? who.hero : !hero && inst === 'trumpet'; if (isHero) look = { ...look, hair: '#b5623a', style: 'pony', skirt: true, tie: '#e8503a', ribbon: '#ffd34d', name: '水野 ひなた', id: 'hinata', eyes: 2, wear: null };
-    const m = person({ x, z, y: RISER(rad), face: toC(x, z), inst, i: i++, look }); m.data = who; if (isHero) hero = m;
+    const m = person({ x, z, y: RISER(rad), face: toC(x, z), inst, i: i++, look, standing: inst === 'cbass' }); m.data = who; if (isHero) hero = m;
     const s = node(world, [x + Math.sin(m.face) * .82, RISER(rad - .82), z + Math.cos(m.face) * .82]); s.rotation.y = m.face; if (!park) use('music', s);
   }));
   const pr = few ? RADIUS[Math.max(1, spec.slice(0, 5).filter(r => r.length).length - 1)] + 1.4 : count === 24 ? 6.7 : count === 40 ? 8 : 9.1, pn = few ? spec[5].length : spec[5], kit = few ? ['snare', 'bass', 'timpani', 'marimba', 'snare', 'timpani', 'marimba', 'bass'] : ['timpani', 'timpani', 'snare', 'bass', 'marimba', 'timpani', 'snare', 'bass'];

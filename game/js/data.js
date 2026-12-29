@@ -1,6 +1,7 @@
 // ゲームの中身のデータ。数字を変えると難しさが変わる
 export const SKILLS = ['音色', 'リズム感', '音程', '技術', '表現力'];
-export const PARTS = { f: 'フルート', c: 'クラリネット', s: 'サックス', h: 'ホルン', t: 'トランペット', b: 'トロンボーン', u: '低音', p: '打楽器' };
+export const PARTS = { f: 'フルート', o: 'オーボエ', c: 'クラリネット', g: 'ファゴット', s: 'サックス', h: 'ホルン', t: 'トランペット', b: 'トロンボーン', e: 'ユーフォニアム', u: 'チューバ', k: 'コントラバス', p: '打楽器' };
+export const ORDER = Object.keys(PARTS).join('');
 export const TRAITS = {
   hard: ['努力家', 'よく伸びるが、疲れをためやすい'], stage: ['本番に強い', '大会や演奏会で力を出す'], shy: ['あがり症', '本番で崩れやすい。出番を重ねると克服する'],
   mood: ['盛り上げ役', 'まわりのやる気を上げる'], rival: ['負けず嫌い', '同じ楽器に仲間がいるとよく伸びる'], calm: ['マイペース', 'やる気が上がりにくく、下がりにくい'],
@@ -35,7 +36,7 @@ export const YEARS = 10;
 export const EXAMS = [at(5, 4), at(12, 1), at(2, 4)]; // 定期テストの週。部活は短くなる
 export const CONTESTS = [
   { w: at(7, 4), name: '地区大会', mean: 41, sd: 6, pass: 4, cost: 20000, ride: 1000 }, { w: at(8, 2), name: '県大会', mean: 55, sd: 6, pass: 3, cost: 30000, ride: 2000 },
-  { w: at(8, 4), name: '支部大会', mean: 68, sd: 6, pass: 2, cost: 40000, ride: 5000 }, { w: at(10, 4), name: '全国大会', mean: 81, sd: 5, pass: 0, cost: 60000, ride: 20000 },
+  { w: at(8, 4), name: '支部大会', mean: 65, sd: 6, pass: 2, cost: 40000, ride: 5000 }, { w: at(10, 4), name: '全国大会', mean: 79, sd: 5, pass: 0, cost: 60000, ride: 20000 },
 ];
 // like:喜ばれる曲の種類 pay:謝礼 car:運搬費 得られるもの:rep評判 image印象 trust信頼 mood tired
 export const EVENTS = [
@@ -53,17 +54,26 @@ export const EVENTS = [
   { id: 'gradu', best: 'hotaru', w: at(3, 1), name: '卒業式の演奏', must: true, like: ['式典'], trust: 5, mood: 2, place: 'gym', text: '3年生を送り出す大切な演奏です。' },
 ];
 // 部門:小編成は代表になりやすいが、支部大会が最後。easy=各大会でどれだけ点の目安が下がるか
+// 小編成の部の、いちばん上の大会
+export const EAST = { w: at(10, 3), name: '東日本大会', mean: 74, sd: 5, pass: 0, cost: 50000, ride: 12000 };
+// 課題曲:大編成の部は、4曲から1つ選んで、自由曲と一緒に演奏する
+export const KADAI = [
+  { id: 'k1', name: '課題曲I 行進曲「春風の通り道」', lv: 2, need: [34, 44, 34, 34, 28], w: [1, 4, 2, 2, 1], power: 500, size: [20, 55], key: 't', text: '明るいマーチ。リズム感とそろった出だしが決め手。' },
+  { id: 'k2', name: '課題曲II 「朝の祈り」', lv: 2, need: [44, 26, 46, 24, 36], w: [3, 1, 4, 0, 2], power: 500, size: [20, 55], key: 'h', text: 'ゆったりした和音の曲。音色と音程がそのまま出る。' },
+  { id: 'k3', name: '課題曲III 「風の紋様」', lv: 3, need: [44, 52, 46, 54, 42], w: [1, 3, 2, 4, 1], power: 800, size: [25, 55], key: 'c', text: '細かい音が多い。技術のある部向き。' },
+  { id: 'k4', name: '課題曲IV 「遠い日の歌」', lv: 3, need: [52, 36, 48, 38, 54], w: [3, 1, 2, 1, 4], power: 800, size: [25, 55], key: 's', text: '大きく歌う曲。表現力で差がつく。' },
+];
 export const DIVS = {
-  small: { name: '小編成の部', max: 30, last: 2, easy: [3, 5, 8], pts: [4, 9, 15], text: '30人まで。代表に届きやすく、支部大会が最後の舞台。' },
-  open: { name: '大編成の部', max: 55, last: 3, easy: [0, 0, 0, 0], pts: [5, 10, 20, 28], text: '55人まで。強豪がそろうが、全国大会につながる。' },
+  small: { name: '小編成の部', max: 30, last: 3, easy: [3, 5, 8, 0], pts: [4, 9, 15, 22], text: '30人まで。課題曲はなく、自由曲だけ。代表に届きやすく、支部の先に東日本大会がある。' },
+  open: { name: '大編成の部', max: 55, last: 3, easy: [0, 0, 0, 0], pts: [5, 10, 20, 28], text: '55人まで。課題曲と自由曲の2曲を演奏する。強豪がそろうが、全国大会につながる。' },
 };
 // アンサンブルコンテスト:少人数のチーム
 export const TEAMS = [
   { id: 'mix3', name: '管楽三重奏', need: { f: 1, c: 1, s: 1 } }, { id: 'cl3', name: 'クラリネット三重奏', need: { c: 3 } }, { id: 'fl3', name: 'フルート三重奏', need: { f: 3 } }, { id: 'sax4', name: 'サックス四重奏', need: { s: 4 } },
-  { id: 'wood5', name: '木管五重奏', need: { f: 1, c: 2, s: 1, h: 1 } }, { id: 'brass5', name: '金管五重奏', need: { t: 2, h: 1, b: 1, u: 1 } }, { id: 'perc4', name: '打楽器四重奏', need: { p: 4 } }, { id: 'brass8', name: '金管八重奏', need: { t: 3, h: 1, b: 3, u: 1 } },
+  { id: 'wood5', name: '木管五重奏', need: { f: 1, c: 2, s: 1, h: 1 } }, { id: 'brass5', name: '金管五重奏', need: { t: 2, h: 1, b: 1, u: 1 } }, { id: 'low4', name: 'ユーフォニアム・チューバ四重奏', need: { e: 2, u: 2 } }, { id: 'perc4', name: '打楽器四重奏', need: { p: 4 } }, { id: 'brass8', name: '金管八重奏', need: { t: 3, h: 1, b: 3, u: 1 } },
 ];
 export const ENS = [{ w: at(1, 2), name: 'アンサンブル県大会', mean: 48, sd: 7, pass: 3 }, { w: at(2, 3), name: 'アンサンブル支部大会', mean: 72, sd: 6, pass: 2 }, { w: at(3, 2), name: 'アンサンブル全国大会', mean: 81, sd: 4, pass: 0 }];
-export const GEAR = { f: 80000, c: 80000, s: 120000, h: 160000, t: 100000, b: 100000, u: 220000, p: 250000 };
+export const GEAR = { f: 150000, o: 300000, c: 150000, g: 450000, s: 250000, h: 350000, t: 200000, b: 250000, e: 400000, u: 600000, k: 400000, p: 500000 };
 export const GEARS = ['古い楽器', '整備した中古', '新しい楽器', '最高級の楽器'], GEARX = [0, .5, 1, 1.8];
 export const CAMPS = [null, { name: '学校に泊まる合宿', yen: 2000, k: .6, text: '体育館で寝泊まりする手作りの合宿。' }, { name: '高原の合宿所', yen: 6000, k: 1, text: '涼しい高原で、朝から晩まで音楽づけ。' }];
 // 1年の予算の使い道。4月に1つ選ぶ
@@ -74,6 +84,6 @@ export const BUDGETS = {
   care: { name: '部員を支える', yen: 0, per: 3000, text: '軽食や補助。疲れが毎週少し取れ、やる気も下がりにくい' },
 };
 export const truck = n => n > 36 ? 80000 : n > 20 ? 50000 : 40000; // 楽器を運ぶトラック代
-export const LIFE = 5; // 楽器は5年で古くなり、1段階下がる
+export const LIFE = 8; // 楽器は5年で古くなり、1段階下がる
 export const HALLS = [[300, 80000, 'comm'], [600, 150000, 'civic'], [1000, 300000, 'art'], [250, 0, 'gym']]; // 席数、料金、会場(hall.js)
 export const STAGES = ['civic', 'art', 'harbor', 'grand'], ENSTAGES = ['civic', 'art', 'grand']; // 大会ごとの会場

@@ -18,7 +18,8 @@ function room(c, place, out) { // 場所の響き:ホールは長く、屋外は
 // 各パートから3人まで(上手な人、真ん中、苦手な人)を代表にする
 export function pickPlayers(list) {
   const out = [], sum = m => m.sk.reduce((a, b) => a + b, 0);
-  for (const k of 'fcshtbup') { const l = list.filter(m => m.inst === k).sort((a, b) => sum(b) - sum(a)); if (!l.length) continue; const n = Math.min(3, l.length), use = n < 3 ? l : [l[0], l[l.length >> 1], l.at(-1)]; use.forEach(m => out.push({ k, sk: m.sk.map(up), many: Math.sqrt(l.length / n) })); }
+  const AS = { o: 'c', g: 'b', e: 'b', k: 'u' }; /* 新しい楽器は、近い音色の仲間として鳴らす */
+  for (const k of 'fcshtbup') { const l = list.filter(m => (AS[m.inst] || m.inst) === k).sort((a, b) => sum(b) - sum(a)); if (!l.length) continue; const n = Math.min(3, l.length), use = n < 3 ? l : [l[0], l[l.length >> 1], l.at(-1)]; use.forEach(m => out.push({ k, sk: m.sk.map(up), many: Math.sqrt(l.length / n) })); }
   return out;
 }
 // 部の力を、ずれ・にごり・雑音・表情に変えて、鳴らす音の一覧にする
