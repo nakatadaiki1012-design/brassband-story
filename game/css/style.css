@@ -49,7 +49,7 @@ footer{position:absolute;inset:auto 0 0;padding:0 16px calc(14px + env(safe-area
 #cmds button[aria-pressed=true]{background:var(--gold);transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
 .busy #cmds,.busy #issue{opacity:.45;pointer-events:none}
 #talk{position:absolute;inset:0;background:linear-gradient(#2f274055,#2f2740b0)}
-.cast{position:absolute;inset:0 0 calc(160px + env(safe-area-inset-bottom,0px));max-width:900px;margin:auto;-webkit-mask:linear-gradient(#000 calc(100% - 60px),#0000);mask:linear-gradient(#000 calc(100% - 60px),#0000)}
+.cast{position:absolute;inset:0 0 calc(84px + env(safe-area-inset-bottom,0px));max-width:900px;margin:auto;-webkit-mask:linear-gradient(#000 calc(100% - 60px),#0000);mask:linear-gradient(#000 calc(100% - 60px),#0000)}
 .cast .flip{transform:scaleX(-1)}
 .cast>div{position:absolute;bottom:0;width:min(63%,46vh,400px);aspect-ratio:3/4;transition:filter .2s,transform .2s;transform-origin:50% 100%}
 #castL{left:-7%;-webkit-mask:linear-gradient(90deg,#0000,#000 9%);mask:linear-gradient(90deg,#0000,#000 9%)}#castR{right:-7%}
