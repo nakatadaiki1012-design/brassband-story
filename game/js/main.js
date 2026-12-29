@@ -56,7 +56,7 @@ function issue() {
 }
 // ---- 副顧問の助言。上にあるものほど急ぎ。[合言葉, 当てはまる条件, せりふ] ----
 const TIPS = [
-  ['first', () => S.y === 1 && S.w === 0, () => ['副顧問の宇佐美だよ。\n下の「個人」「パート」\n「合奏」が今週の重点。', '1つ選ぶと、1週間が進むよ。\n最初は「個人」がおすすめ。\n音をのばす練習が土台なんだ。', '迷ったら、いつでも\n「副顧問に相談」を\n押してね。']],
+  ['first', () => S.y === 1 && S.w === 0, () => ['副顧問の桐島だよ。\n下の「個人」「パート」\n「合奏」が今週の重点。', '1つ選ぶと、1週間が進むよ。\n最初は「個人」がおすすめ。\n音をのばす練習が土台なんだ。', '迷ったら、いつでも\n「副顧問に相談」を\n押してね。']],
   ['invite', () => S.w < WHEN.join && S.w > 0, () => ['今週末は歓迎演奏だよ。\n出来がよいほど、\n新入部員が増えるんだ。', '「合奏」で曲を仕上げるか、\n「その他」の勧誘が効くよ。\n入部は年に一度きりだからね。']],
   ['low', () => S.members.some(m => m.mood < 28), () => ['元気のない部員がいるね。\n頭の上の「!」を押して、\n声をかけてあげて。', '元気のない週が3週続くと、\n退部の相談に\n来てしまうんだ。']],
   ['tired', () => X.avgOf(S, 'tired') >= 50, () => ['みんな、疲れているね。\n疲れたままだと、\n練習の失敗が増えるんだ。', '今週は「休み」にしよう。\n休むのも練習のうちだよ。']],
@@ -344,8 +344,8 @@ const RANDOM = [
   async () => { // 卒業生が教えに来る
     const a = S.alumni.filter(a => a[3] && S.members.some(m => m.inst === a[1])), g = a[X.roll(S, 'r5') * a.length | 0]; if (!g) return; const l = S.members.filter(m => m.inst === g[1]); l.forEach(m => { m.sk = m.sk.map(v => Math.min(100, v + 1.6)); m.mood = Math.min(100, m.mood + 7); }); S.culture = Math.min(100, S.culture + 1.5);
     await talk([[person(l[0]), 'surprise', `先生、${g[2]}年目に卒業した${g[0]}先輩が\n教えに来てくれました!`], [SENSEI, 'smile', '立派になりましたね。\nさあ、しっかり教わっていらっしゃい。'], [person(l[0]), 'smile', `${PARTS[g[1]]}みんなで、コツを教わりました。\nわたしも、あんな先輩になりたいです。`]]); },
-  async () => { await talk([[CAST.principal, 'normal', '桐島先生。近所の方から、\n「夕方の音が大きい」と電話があってね。'], [SENSEI, 'normal', '', [{ t: 'あいさつに回り、練習時間を伝える', do: () => { S.trust = Math.min(100, S.trust + 4); S.members.forEach(m => m.tired = Math.min(100, m.tired + 5)); return [[CAST.principal, 'smile', '「がんばってね」と\n言ってくれたそうだよ。\n先生、ありがとう。']]; } }, { t: 'しばらく、窓を閉めて練習する', do: () => { S.members.forEach(m => m.mood = Math.max(5, m.mood - 2)); S.trust = Math.min(100, S.trust + 1); return [[CAST.principal, 'normal', 'うむ。暑い時期は、\n体調にも気をつけてあげなさい。']]; } }]]]); },
-  async () => { await talk([[CAST.usami, 'normal', X.avgOf(S, 'tired') > 35 ? '桐島先生、部員のみんなが、\n授業中に眠そうだったよ。' : '桐島先生、もうすぐテストだね。\n部員たち、勉強は大丈夫だろうか。'], [SENSEI, 'normal', '', [{ t: '勉強会を開いてもらう', do: () => { S.members.forEach(m => { m.tired = Math.max(0, m.tired - 9); m.mood = Math.min(100, m.mood + 3); }); S.unity = Math.max(0, S.unity - 1); return [[CAST.usami, 'smile', 'まかせてくれ。\n教え合う姿が、とてもよかったよ。']]; } }, { t: '練習も勉強も、両方がんばらせる', do: () => { S.members.forEach(m => { m.sk = m.sk.map(v => Math.min(100, v + .5)); m.tired = Math.min(100, m.tired + 6); }); return [[CAST.usami, 'sad', 'わかった……。\n無理をしている子がいないか、\nぼくも見ておくよ。']]; } }]]]); },
+  async () => { await talk([[CAST.principal, 'normal', '宇佐美先生。近所の方から、\n「夕方の音が大きい」と電話があってね。'], [SENSEI, 'normal', '', [{ t: 'あいさつに回り、練習時間を伝える', do: () => { S.trust = Math.min(100, S.trust + 4); S.members.forEach(m => m.tired = Math.min(100, m.tired + 5)); return [[CAST.principal, 'smile', '「がんばってね」と\n言ってくれたそうだよ。\n先生、ありがとう。']]; } }, { t: 'しばらく、窓を閉めて練習する', do: () => { S.members.forEach(m => m.mood = Math.max(5, m.mood - 2)); S.trust = Math.min(100, S.trust + 1); return [[CAST.principal, 'normal', 'うむ。暑い時期は、\n体調にも気をつけてあげなさい。']]; } }]]]); },
+  async () => { await talk([[CAST.usami, 'normal', X.avgOf(S, 'tired') > 35 ? '宇佐美先生、部員のみんなが、\n授業中に眠そうだったよ。' : '宇佐美先生、もうすぐテストだね。\n部員たち、勉強は大丈夫だろうか。'], [SENSEI, 'normal', '', [{ t: '勉強会を開いてもらう', do: () => { S.members.forEach(m => { m.tired = Math.max(0, m.tired - 9); m.mood = Math.min(100, m.mood + 3); }); S.unity = Math.max(0, S.unity - 1); return [[CAST.usami, 'smile', 'まかせてくれ。\n教え合う姿が、とてもよかったよ。']]; } }, { t: '練習も勉強も、両方がんばらせる', do: () => { S.members.forEach(m => { m.sk = m.sk.map(v => Math.min(100, v + .5)); m.tired = Math.min(100, m.tired + 6); }); return [[CAST.usami, 'sad', 'わかった……。\n無理をしている子がいないか、\nぼくも見ておくよ。']]; } }]]]); },
   async () => { await talk([[CAST.parent, 'normal', '先生、このごろ帰りが遅くて、\n心配している家もあるんです。'], [SENSEI, 'normal', '', [{ t: '練習の様子を見に来てもらう', do: () => { const ok = X.avgOf(S, 'mood') > 55; S.trust = Math.min(100, S.trust + (ok ? 5 : 1)); return [[CAST.parent, ok ? 'smile' : 'normal', ok ? 'あの子の、あんな真剣な顔……\n初めて見ました。\nこれからも、応援します!' : '少し、元気がないように見えました。\nどうか、よく見てあげてくださいね。']]; } }, { t: '帰る時間を早める', do: () => { S.members.forEach(m => { m.tired = Math.max(0, m.tired - 8); m.mood = Math.min(100, m.mood + 2); }); S.piece = Math.max(0, S.piece - 2); return [[CAST.parent, 'smile', 'ありがとうございます。\n家でも、よく練習の話をしてくれるんですよ。']]; } }]]]); },
 ];
 const once = async (k, f) => { if (S.done[k]) return; await f(); S.done[k] = 1; status(); };
@@ -355,7 +355,7 @@ async function budget() {
 }
 async function newYear() {
   const l = X.lead(S), n = S.members.length; await talk([[person(l), 'normal', `先生、${S.y}年目の春ですね。\n先輩たちがいなくなって、\n今は${n}人です。`], [SENSEI, 'normal', '静かになりましたね。\nでも、残してくれたものがあります。'], [person(l), 'smile', '新入生、たくさん来てくれるといいな。\n今年は、去年より上へ行きましょう!']]);
-  await talk([[CAST.principal, 'normal', S.history.at(-1)?.total >= 60 ? '桐島先生、去年は見事だった。\n街でも、よく声をかけられるよ。\n今年の予算だ。大切に使ってほしい。' : '桐島先生、今年の予算が決まったよ。\n多くはないが、期待しているからね。']]);
+  await talk([[CAST.principal, 'normal', S.history.at(-1)?.total >= 60 ? '宇佐美先生、去年は見事だった。\n街でも、よく声をかけられるよ。\n今年の予算だ。大切に使ってほしい。' : '宇佐美先生、今年の予算が決まったよ。\n多くはないが、期待しているからね。']]);
   await chooseFee(); await budget(); toast(`${S.y}年目が始まった`);
 }
 async function offer(e) { const c = CLIENTS[e.id], who = CAST[c[0]]; await talk([[who, 'normal', c[1]]]); S.accept[e.id] = await sheet(`<h2>演奏の依頼が来ました</h2><p><b>${X.weekName(e.w)}(来週末) ${e.name}</b><br>${e.text}</p>${list([['喜ばれる曲', e.like.join('、')], ['謝礼', e.pay ? yen(e.pay) : 'なし'], ['運搬費', yen(-e.car)], ['得られるもの', [e.trust && '地域の信頼', e.image && '部のイメージ', e.rep && '評判', e.skill && '表現力'].filter(Boolean).join('、')]])}`, [{ t: '引き受ける', v: true, go: 1 }, { t: '今回は断る', sub: '地域の信頼が少し下がる。行事の週は、準備で練習の効き目が2割下がる', v: false }]) || (X.decline(S), false); await talk([S.accept[e.id] ? [who, 'smile', c[2]] : [who, 'sad', c[3]]]); }
@@ -364,7 +364,7 @@ async function begin() {
   if (w >= 48) return finale();
   if (w === 0 && S.y > 1) await once('story', newYear);
   if (w === 0 && S.y === 1) await once('story', async () => {
-    await talk([[HINATA, 'sad', 'あの……新しい顧問の先生ですか?'], [SENSEI, 'normal', '桐島です。今日からよろしくね。\n部員は、これで全員かしら?'], [HINATA, 'sad', 'はい、6人です。\n去年は、大会にも出られませんでした。'], [HINATA, 'serious', 'それでも、わたし……\n全国大会に行ってみたいんです。\nおかしいですか?'],
+    await talk([[HINATA, 'sad', 'あの……新しい顧問の先生ですか?'], [SENSEI, 'normal', '宇佐美です。今日からよろしくね。\n部員は、これで全員かしら?'], [HINATA, 'sad', 'はい、6人です。\n去年は、大会にも出られませんでした。'], [HINATA, 'serious', 'それでも、わたし……\n全国大会に行ってみたいんです。\nおかしいですか?'],
       [SENSEI, 'serious', '', [{ t: 'おかしくない。まず一音から育てよう', do: () => { S.members.forEach(m => { m.sk[0] += 2; m.mood += 3; }); return [[SENSEI, 'smile', 'おかしくないですよ。\n大きな夢ほど、\n最初の一音が大切なの。'], [HINATA, 'smile', 'はい! 基礎練習、\nわたしが声をかけてみます!']]; } }, { t: 'まず1曲、楽しく吹こう', do: () => { S.members.forEach(m => m.mood += 8); S.image += 3; return [[SENSEI, 'smile', 'その前に、1曲楽しく吹きましょう。\n楽しそうな部には、人が集まるものよ。'], [HINATA, 'smile', '……久しぶりです、そういうの。\n新入生にも聴いてほしいな。']]; } }]]]);
     await chooseFee();
     await sheet('<h2>1年の進め方</h2><p>1. 個人練習、パート練習、合奏は、毎週すべて行います。先生は、<b>どれに力を入れるか</b>を決めます。<br>2. <b>個人 → パート → 合奏</b>と、週ごとに重点を進めると効果が上がります。同じ重点が続くと、慣れて伸びにくくなります。<br>3. <b>やる気が高いほど練習量が増え</b>、よく身につきます。 元気のない部員には「!」が出ます。押して声をかけてください(週に1人)。<br>4. 新入部員が来るのは4月3週だけ。来週末には歓迎演奏があります。</p>', [{ t: '始める', v: 1, go: 1 }]);

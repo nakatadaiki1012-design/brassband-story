@@ -132,12 +132,12 @@ export function buildBand(count, roster, { park = false, winter = false, aide = 
   // 弱小のうちは、使われていない椅子がならぶ
   if (few && !park && roster.length < 13) for (const a of [.42, .6, .78, .96]) { const th = Math.PI * 1.25 + a, r = pr, x = CENTER[0] + Math.cos(th) * r, z = CENTER[1] + Math.sin(th) * r, n = node(world, [x, 0, z]); n.rotation.y = toC(x, z) + a; use('chair', n); }
   // 顧問
-  const teacher = person({ x: CENTER[0], z: CENTER[1], y: .24, face: -Math.PI * .75, inst: null, i: 99, standing: true, look: { hair: '#a8764f', style: 'bob', top: '#e98585', bottom: '#4a4050', tie: '#fffaf2', scale: 1.2, eyes: 2, name: '桐島先生', id: 'teacher' } });
+  const teacher = person({ x: CENTER[0], z: CENTER[1], y: .24, face: -Math.PI * .75, inst: null, i: 99, standing: true, look: { hair: '#a8764f', style: 'bob', top: '#e98585', bottom: '#4a4050', tie: '#fffaf2', scale: 1.2, eyes: 2, name: '宇佐美先生', id: 'teacher' } });
   teacher.part = '顧問'; teacher.baton = node(teacher.hip); use('baton', teacher.baton);
   { const s = node(world, [CENTER[0] - .62, 0, CENTER[1] - .62]); s.rotation.y = -Math.PI * .75; s.scale.setScalar(1.15); if (!park) use('music', s); }
 
   // 副顧問は、ピアノのそばで見守る
-  if (aide) { const m = person({ x: 2.3, z: -6.2, face: toC(2.3, -6.2), inst: null, i: 98, standing: true, look: { hair: '#2b2a33', style: 'short', top: '#8e9aab', bottom: '#6b7686', tie: '#e0a52e', scale: 1.2, eyes: 1, wear: ['glasses', '#3a3340'], name: '宇佐美先生', id: 'usami' } }); m.aide = true; m.part = '副顧問'; }
+  if (aide) { const m = person({ x: 2.3, z: -6.2, face: toC(2.3, -6.2), inst: null, i: 98, standing: true, look: { hair: '#2b2a33', style: 'short', top: '#8e9aab', bottom: '#6b7686', tie: '#e0a52e', scale: 1.2, eyes: 1, wear: ['glasses', '#3a3340'], name: '桐島先生', id: 'usami' } }); m.aide = true; m.part = '副顧問'; }
 
   for (const [k, p] of Object.entries(pools)) {
     const m = p.mesh = new T.InstancedMesh(geo(p.g), p.mat, p.list.length); m.frustumCulled = false;
