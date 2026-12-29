@@ -1,9 +1,15 @@
 // 会話の人物イラスト。Geminiの絵は art/ にあり、絵のない人物が出たときだけ仮の絵を描く
 export const EXPRESSIONS = { normal: 'ふつう', smile: '笑顔', serious: '真剣', sad: '悲しい', surprise: '驚き' };
-export const ART = Object.fromEntries(['hinata', 'teacher', 'm_bob', 'm_pony', 'm_short', 'm_long', 'm_spiky', 'm_twin'].map(k => [k, Object.fromEntries(Object.keys(EXPRESSIONS).map(e => [e, `art/${k}_${e}.webp`]))]));
+const ALL = Object.keys(EXPRESSIONS), DRAWN = {  // 人物ごとの、できている表情
+  hinata: ALL, teacher: ALL, m_bob: ALL, m_pony: ALL, m_short: ALL, m_long: ALL, m_spiky: ALL, m_twin: ALL, m_short2: ALL, m_long2: ALL, m_spiky2: ALL, m_twin2: ALL,
+  m_bob2: ['normal', 'smile', 'serious', 'sad'], m_pony2: ['normal', 'smile', 'serious', 'sad'], usami: ['smile', 'serious', 'sad', 'surprise'],
+  principal: ['normal'], parent: ['normal'], shop: ['normal'], hall: ['normal'], momoi: ['normal'], rival: ['normal'], captain: ['normal'],
+};
+export const ART = Object.fromEntries(Object.entries(DRAWN).map(([k, l]) => [k, Object.fromEntries(l.map(e => [e, `art/${k}_${e}.webp`]))]));
+export const lacking = k => ALL.filter(e => !ART[k]?.[e]);
 
 // 部員の顔ぶれ。髪型ごとに2人いて、2人目(m_bob2など)は絵が入ると登場する。髪の色は3Dとそろえる
-const STYLES = ['bob', 'pony', 'short', 'long', 'spiky', 'twin'], HAIR = { m_bob: '#4b3d38', m_pony: '#6d4d3f', m_short: '#9c7e5c', m_long: '#2f3140', m_spiky: '#b57c38', m_twin: '#8a5661', m_bob2: '#c08a5a', m_pony2: '#33344a', m_short2: '#2f2b30', m_long2: '#a5674a', m_spiky2: '#5a4038', m_twin2: '#c79a5c' };
+const STYLES = ['bob', 'pony', 'short', 'long', 'spiky', 'twin'], HAIR = { m_bob: '#4b3d38', m_pony: '#6d4d3f', m_short: '#9c7e5c', m_long: '#2f3140', m_spiky: '#b57c38', m_twin: '#8a5661', m_bob2: '#c49a72', m_pony2: '#3d4557', m_short2: '#454449', m_long2: '#c26a50', m_spiky2: '#5c4b45', m_twin2: '#cda06a' };
 export const trial = {};
 export const faceOf = m => { const k = 'm_' + STYLES[m.style]; return m.id % 2 && (ART[k + 2] || trial[k + 2]) ? k + 2 : k; };
 export const hairOf = m => HAIR[faceOf(m)];

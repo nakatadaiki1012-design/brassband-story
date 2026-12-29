@@ -9,7 +9,7 @@ export const person = m => m.hero ? HINATA : { id: 'm' + m.id, art: faceOf(m), n
 let queue = [], typing = null, full = '', log = [], choosing = false, finish = null;
 export const talking = () => !!finish;
 const pics = new Map(), pic = src => { if (!pics.has(src)) { const i = new Image(); i.src = src; pics.set(src, i); } return pics.get(src); };
-const source = (c, ex) => { const k = c.art || c.id; return trial[k]?.[ex] || ART[k]?.[ex] || trial[k]?.normal || ART[k]?.normal; };
+const source = (c, ex) => { const k = c.art || c.id; return trial[k]?.[ex] || ART[k]?.[ex] || trial[k]?.normal || ART[k]?.normal || ART[k]?.smile; };
 // 左の先生は右向き、右の部員は左向きにして、向かい合わせる(もとの絵が逆を向いている人だけ反転)
 const FLIP = ['teacher', 'm_spiky'];
 function draw(c, ex) {
