@@ -1,7 +1,6 @@
-// 会話の人物イラスト(仮の絵)。Geminiの絵が用意できたら、ARTに書くだけで差し替わる
-// 例: export const ART = { hinata: { normal: 'art/hinata_normal.png', smile: 'art/hinata_smile.png' } };
-export const ART = {};
+// 会話の人物イラスト。Geminiの絵は art/ にあり、絵のない人物が出たときだけ仮の絵を描く
 export const EXPRESSIONS = { normal: 'ふつう', smile: '笑顔', serious: '真剣', sad: '悲しい', surprise: '驚き' };
+export const ART = Object.fromEntries(['hinata', 'teacher', 'm_bob', 'm_pony', 'm_short', 'm_long', 'm_spiky', 'm_twin'].map(k => [k, Object.fromEntries(Object.keys(EXPRESSIONS).map(e => [e, `art/${k}_${e}.webp`]))]));
 
 const shade = (hex, k) => '#' + [1, 3, 5].map(i => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * k))).toString(16).padStart(2, '0')).join('');
 const INK = '#4a2f33';
