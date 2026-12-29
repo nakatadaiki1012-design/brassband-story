@@ -2,8 +2,8 @@
 export const EXPRESSIONS = { normal: 'ふつう', smile: '笑顔', serious: '真剣', sad: '悲しい', surprise: '驚き' };
 const ALL = Object.keys(EXPRESSIONS), DRAWN = {  // 人物ごとの、できている表情
   hinata: ALL, teacher: ALL, m_bob: ALL, m_pony: ALL, m_short: ALL, m_long: ALL, m_spiky: ALL, m_twin: ALL, m_short2: ALL, m_long2: ALL, m_spiky2: ALL, m_twin2: ALL,
-  m_bob2: ['normal', 'smile', 'serious', 'sad'], m_pony2: ['normal', 'smile', 'serious', 'sad'], usami: ['smile', 'serious', 'sad', 'surprise'],
-  principal: ['normal'], parent: ['normal'], shop: ['normal'], hall: ['normal'], momoi: ['normal'], rival: ['normal'], captain: ['normal'],
+  m_bob2: ALL, m_pony2: ALL, usami: ['smile', 'serious', 'sad', 'surprise'],
+  principal: ['normal', 'smile'], parent: ['normal', 'smile'], shop: ['normal'], hall: ['normal', 'smile', 'sad'], momoi: ['normal', 'smile', 'sad'], rival: ['normal', 'smile', 'serious', 'sad'], captain: ['normal', 'serious'],
 };
 export const ART = Object.fromEntries(Object.entries(DRAWN).map(([k, l]) => [k, Object.fromEntries(l.map(e => [e, `art/${k}_${e}.webp`]))]));
 export const lacking = k => ALL.filter(e => !ART[k]?.[e]);
