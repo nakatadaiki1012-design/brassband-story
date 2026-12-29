@@ -101,3 +101,9 @@ dialog p{font-size:15px;margin-top:10px}
 dialog form button{flex:none;white-space:nowrap}.row.hear{margin-top:10px}.row.hear button{flex:1 1 30%}
 #tour{position:absolute;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:520px;margin:auto;background:var(--paper,#fffaf0);border:2px solid var(--ink);border-radius:18px;padding:12px 14px;pointer-events:auto;z-index:2}#tour[hidden]{display:none}#tour p{margin:0 0 10px;font-size:14px;line-height:1.6}#tour p b{display:block;font-size:17px}#tour .row{display:flex;gap:8px;margin-bottom:8px}#tour .row button{flex:1;padding:6px 4px;font-size:14px;white-space:nowrap}#tour>button{width:100%}
 .away #marks{visibility:hidden}
+
+#issue{display:flex;align-items:center;gap:8px}#issue b{flex:none;margin-right:2px}#issueText{flex:1}#ask{flex:none;min-height:44px;padding:4px 12px;font-size:14px;border-radius:12px}
+#cue{position:absolute;left:50%;top:22%;transform:translateX(-50%);z-index:30;width:min(340px,calc(100% - 24px));background:var(--paper);border-radius:18px;padding:14px 16px;box-shadow:0 8px 28px rgba(40,20,30,.35);text-align:center}#cue[hidden]{display:none}
+#cueName{font-weight:900;font-size:17px;margin:0 0 10px}#cueTrack{position:relative;height:30px;border-radius:15px;background:#e9dcc6;overflow:hidden}#cueZone{position:absolute;top:0;bottom:0;background:#ffd34d;box-shadow:0 0 0 3px #f0a52e inset}#cueDot{position:absolute;top:3px;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:var(--red);box-shadow:0 0 0 3px #fff}
+#cueSay{min-height:1.5em;margin:8px 0 6px;font-weight:900;color:var(--red)}#cue .row{display:flex;gap:8px}#cue .row button{min-height:48px;flex:1}#cue .row .go{flex:2}#cue small{display:block;margin-top:8px;opacity:.75}
+#ask{width:70px;padding:4px 6px;font-size:13px;line-height:1.25}

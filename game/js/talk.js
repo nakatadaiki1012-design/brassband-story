@@ -29,7 +29,7 @@ function next() {
   draw(c, ex); $('castL').className = t ? 'on' : 'off'; $('castR').className = t ? 'off' : 'on'; $('who').textContent = c.name;
   if (!opts) { say(text); log.push([c.name, text]); return; }
   choosing = true; $('talk').classList.add('choose'); say(text || '(どうしようか)');
-  $('choices').replaceChildren(...opts.map(o => { const b = document.createElement('button'); b.type = 'button'; b.textContent = o.t; b.onclick = () => { choosing = false; $('talk').classList.remove('choose'); stop(); $('choices').replaceChildren(); const more = o.do?.(); queue = [...(more || o.go || []), ...queue]; next(); }; return b; }));
+  $('choices').replaceChildren(...opts.map(o => { const b = document.createElement('button'); b.type = 'button'; b.textContent = o.t; b.onclick = async () => { choosing = false; $('talk').classList.remove('choose'); stop(); $('choices').replaceChildren(); const more = await o.do?.(); queue = [...(more || o.go || []), ...queue]; next(); }; return b; }));
 }
 function end() { stop(); $('talk').hidden = true; $('hud').hidden = false; const f = finish; finish = null; f?.(); }
 $('line').onclick = next;

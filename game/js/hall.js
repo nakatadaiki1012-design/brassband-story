@@ -2,7 +2,8 @@
 // 向き:x=客席から見て右 y=上 z=客席の奥へ。指揮者が原点
 import * as T from '../vendor/three.module.min.js';
 import { merge, box, cyl, ball, toon } from './parts.js';
-import { CENTER, flat, risers } from './room.js';
+import { CENTER, mini, risers } from './room.js';
+import { buildCrowd, guest } from './crowd.js';
 
 const Q = Math.PI / 2, BACK = -12.2, FRONT = 2.5, WING = 10.6;
 const rnd = (a, b = 0) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
@@ -31,7 +32,7 @@ function sign(text, [bg, ink, edge]) {
 // o: n演奏する人数 fill席の埋まり方(0〜1) who客の種類 title看板 deco演出(0〜2) rite卒業式の飾り
 export function buildHall(id, o = {}) {
   const v = VENUES[id], g = new T.Group(), kill = [], big = !!v.rake; g.position.set(CENTER[0], 0, CENTER[1]); g.rotation.y = Math.PI / 4;
-  const steps = big && o.n > 13; steps ? risers() : flat();
+  const steps = big && o.n > 13; steps ? risers() : mini();
   const L = { stage: [], shell: [], house: [], rear: [], lamp: [], shellLamp: [], rearLamp: [], houseLamp: [] }, put = k => (...x) => L[k].push(x);
   const S = put('stage'), B = put('shell'), H = put('house'), R = put('rear'), lamp = put('lamp'), bLamp = put('shellLamp'), rLamp = put('rearLamp'), hLamp = put('houseLamp');
   const F = v.floor, H2 = v.half, END = FRONT + 2.1 + v.rows * v.gap, yAt = z => F + Math.max(0, (z - FRONT - 2.1) / v.gap) * v.rake, TOP = v.high;
@@ -45,7 +46,7 @@ export function buildHall(id, o = {}) {
   for (let i = 0; i < 14; i++) S(box(.07, -F - .2, .06), id === 'art' ? '#d9c8a8' : id === 'harbor' ? '#3c628f' : id === 'grand' ? '#d9a441' : '#7a4a2c', [-WING + .7 + i * 1.48, (F - .1) / 2, FRONT + .16]);
   for (const s of [-1, 1]) for (let i = 0; i < 4; i++) S(box(1.7, (-F) * (4 - i) / 4, .42), wood[1], [s * 9.3, F + (-F) * (4 - i) / 8, FRONT + .35 + i * .42]); // 舞台へ上がる階段
   S(cyl(.72, .78, .24, 28), id === 'grand' ? '#8f2036' : id === 'harbor' ? '#27466b' : id === 'art' ? '#3f8f7c' : '#7d3b3b', [0, .12, 0]); if (big) S(cyl(.8, .8, .05, 28), '#e8b84a', [0, .03, 0]);
-  if (steps) for (const [r, h, c] of [[4.5, .2, 0], [5.8, .4, 1], [7.1, .6, 0]]) { const s = new T.Shape(); s.absarc(0, 0, 9.75, Q - 1.03, Q + 1.03, false); s.absarc(0, 0, r, Q + 1.03, Q - 1.03, true); S(new T.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: 28 }), wood[c], [0, 0, 0], [-Q, 0, 0]); }
+  for (const [r, h, c] of steps ? [[4.5, .2, 0], [5.8, .4, 1], [7.1, .6, 0]] : [[3.2, .2, 0], [4.6, .4, 1]]) { const s = new T.Shape(); s.absarc(0, 0, steps ? 9.75 : 6.7, Q - 1.03, Q + 1.03, false); s.absarc(0, 0, r, Q + 1.03, Q - 1.03, true); S(new T.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: 28 }), wood[c], [0, 0, 0], [-Q, 0, 0]); }
   if (o.deco >= 1 || o.rite) for (const s of [-1, 1]) for (const [dx, k] of [[0, 0], [-1.15, 3]]) { const x = s * (9 + dx * .9), z = 1.1 + (dx ? .5 : 0); S(cyl(.3, .22, .6, 10), '#f4efe4', [x, .3, z]); for (let i = 0; i < 9; i++) S(ball(.19, 7), ['#e8506a', '#ffd34d', '#ffffff', '#f59ab5', '#8ac06a'][(i + k) % 5], [x + Math.cos(i * 2.4) * .3 * (i % 3 ? 1 : .4), .75 + (i % 4) * .16, z + Math.sin(i * 2.4) * .3]); }
   // 舞台の上の照明。奥につるす
   for (const z of big ? [-11, -8.4] : [-11]) { const y = TOP - (big ? 1.6 : .7); B(cyl(.05, .05, 17, 6), '#3a3540', [0, y, z], [0, 0, Q]); for (let i = 0; i < 9; i++) { B(cyl(.2, .27, .42, 10), '#3a3540', [-7.6 + i * 1.9, y - .24, z + .1], [-.35, 0, 0]); bLamp(cyl(.23, .23, .04, 10), o.deco >= 1 ? ['#ffd98a', '#ff9ab0', '#9fd4ff'][i % 3] : '#fff2c4', [-7.6 + i * 1.9, y - .46, z + .18], [-.35, 0, 0]); } }
@@ -53,9 +54,10 @@ export function buildHall(id, o = {}) {
   // ---- 会場ごとの反響板と飾り ----
   const drape = (add, x0, x1, z, y, h, cols, r = .24) => { const n = Math.max(2, Math.round(Math.abs(x1 - x0) / (r * 1.75))); for (let i = 0; i < n; i++) add(cyl(r * .9, r, h, 8), cols[i % cols.length], [x0 + (x1 - x0) * (i + .5) / n, y + h / 2, z]); };
   const slant = (z0, x0, z1, x1, n, f) => { for (const s of [-1, 1]) for (let i = 0; i < n; i++) { const t = (i + .5) / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t; f(s * x, z, -s * Math.atan2(x1 - x0, z1 - z0) * -1, Math.hypot(x1 - x0, z1 - z0) / n, i, s); } };
-  if (id === 'gym') {
-    drape(B, -WING, WING, BACK + .3, 0, 8.6, ['#2f5f58', '#2a5650'], .3); for (const s of [-1, 1]) { drape(B, s * WING, s * (WING - 1.6), BACK + 4, 0, 8.6, ['#93303a', '#a53843'], .27); drape(B, s * WING, s * (WING - 1.3), -.4, 0, 8.6, ['#93303a', '#a53843'], .27); }
-    B(box(WING * 2 + 4, 1.1, .3), '#efe6d2', [0, 9.1, BACK + .3]); drape(B, -WING, WING, BACK + .75, 7.9, .75, ['#93303a', '#a53843'], .3); B(box(WING * 2, .1, .2), '#e8b84a', [0, 7.88, BACK + .95]);
+  if (id === 'gym') { const gc = { jr: [['#34508a', '#2e477c'], ['#c9a04a', '#b8903e']], kids: [['#e9a04a', '#dd9440'], ['#5aa0c8', '#4f93bb']] }[o.tone] || [['#2f5f58', '#2a5650'], ['#93303a', '#a53843']];
+    if (o.tone === 'kids') for (let i = 0; i < 44; i++) B(ball(.2, 7), ['#e8503a', '#ffd34d', '#58a55c', '#3d8fc9', '#f59ab5'][i % 5], [-WING + .3 + i * .48, 7.5 - Math.abs(Math.sin(i * .285)) * .9, BACK + 1.3], [0, 0, 0], [1.2, .8, .6]);
+    drape(B, -WING, WING, BACK + .3, 0, 8.6, gc[0], .3); for (const s of [-1, 1]) { drape(B, s * WING, s * (WING - 1.6), BACK + 4, 0, 8.6, gc[1], .27); drape(B, s * WING, s * (WING - 1.3), -.4, 0, 8.6, gc[1], .27); }
+    B(box(WING * 2 + 4, 1.1, .3), '#efe6d2', [0, 9.1, BACK + .3]); drape(B, -WING, WING, BACK + .75, 7.9, .75, gc[1], .3); B(box(WING * 2, .1, .2), '#e8b84a', [0, 7.88, BACK + .95]);
     B(cyl(.85, .85, .12, 26), '#e8b84a', [0, 10.4, BACK + .5], [Q, 0, 0]); B(cyl(.66, .66, .16, 26), '#fffaf0', [0, 10.4, BACK + .5], [Q, 0, 0]); for (const [x, y, a] of [[-.18, 10.2, 0], [.2, 10.3, 0]]) { B(ball(.14, 8), '#2f5f58', [x, y, BACK + .62]); B(box(.05, .52, .05), '#2f5f58', [x + .12, y + .26, BACK + .62]); } B(box(.42, .08, .05), '#2f5f58', [.13, 10.76, BACK + .62], [0, 0, .24]); // 校章
   } else if (id === 'comm') {
     drape(B, -WING, WING, BACK + .3, 0, 7.4, ['#a84a3c', '#b85545'], .3); drape(B, -WING, WING, BACK + .8, 6.5, .9, ['#8a3530', '#9a3f38'], .3); B(box(WING * 2, .12, .2), '#e8b84a', [0, 6.48, BACK + 1]);
@@ -154,14 +156,9 @@ export function buildHall(id, o = {}) {
   const W = '#ffffff', D = new T.Object3D(), C = new T.Color(), many = (geo, l, col, parent) => { if (!l.length) return geo.dispose(); const m = new T.InstancedMesh(geo, mat, l.length); l.forEach(([x, y, z, r, , i], n) => { D.position.set(x, y, z); D.rotation.y = r; D.updateMatrix(); m.setMatrixAt(n, D.matrix); m.setColorAt(n, C.set(col(i))); }); m.frustumCulled = false; m.receiveShadow = true; kill.push(geo, m); parent.add(m); };
   const chair = () => v.chair === 'hall' ? merge([[box(.84, .22, .7), W, [0, .36, 0]], [box(.84, .95, .16), W, [0, .72, .4], [.12, 0, 0]], [box(.1, .5, .7), '#8a6a58', [-.46, .42, .04]]]) : merge([[box(.6, .07, .55), W, [0, .46, 0]], [box(.6, .4, .06), W, [0, .92, .3]], ...[-.27, .27].flatMap(x => [[box(.04, .95, .04), '#c9ced8', [x, .52, .3]], [box(.04, .46, .04), '#c9ced8', [x, .23, -.24]]])]);
   const hue = new T.Color(v.seat); const lineup = seats.map((s, i) => [...s, i]);
-  for (const b of [0, 1]) many(chair(), lineup.filter(s => s[4] === b), i => '#' + hue.clone().multiplyScalar(.92 + rnd(i, 3) * .12).getHexString(), b ? back : g);
-  const fill = o.fill ?? .7, guests = lineup.filter(s => rnd(s[5], 7) < fill), who = o.who || 'town', old = i => who === 'senior' ? rnd(i, 1) < .85 : who === 'town' ? rnd(i, 1) < .22 : who === 'home' ? rnd(i, 1) < .1 : false;
-  const hair = i => old(i) ? GREY[rnd(i, 2) * 5 | 0] : HAIR[rnd(i, 2) * 6 | 0], top = i => who === 'school' ? (rnd(i, 4) < .06 ? '#5b6470' : rnd(i, 5) < .5 ? '#fffaf2' : '#38436b') : who === 'rival' && rnd(i >> 4, 6) < .55 ? ['#38436b', '#6b3848', '#3f5f50', '#4a4658'][rnd(i >> 4, 8) * 4 | 0] : TOPS[rnd(i, 4) * 8 | 0];
-  const crowd = [0, 1].map(() => [new T.Group(), new T.Group()]); crowd.forEach(([a, b]) => { g.add(a); back.add(b); });
-  for (const p of [0, 1]) for (const b of [0, 1]) { const l = guests.filter(s => s[4] === b && s[5] % 2 === p), t = crowd[p][b];
-    many(merge([[cyl(.19, .3, .62, 7), W, [0, .74, 0]], ...[-1, 1].map(s => [cyl(.07, .08, .5, 4), W, [s * .22, .78, -.2], [-1.05, 0, -s * .45]])]), l, top, t);
-    many(merge([[new T.SphereGeometry(.29, 8, 5), W, [0, 1.3, -.03]], [new T.OctahedronGeometry(.1), W, [.03, .9, -.44]], ...[-1, 1].map(s => [new T.OctahedronGeometry(.055), '#33232b', [s * .11, 1.3, -.3]])]), l, i => SKIN[i % 3], t);
-    many(merge([[new T.SphereGeometry(.33, 9, 6, 0, 7, 0, 1.75), W, [0, 1.34, .03], [.62, 0, 0]]]), l, hair, t); }
+  if (!o.floor) for (const b of [0, 1]) many(chair(), lineup.filter(s => s[4] === b), i => '#' + hue.clone().multiplyScalar(.92 + rnd(i, 3) * .12).getHexString(), b ? back : g);
+  const fill = o.fill ?? .7, who = o.who || 'town', sitters = lineup.filter(s => rnd(s[5], 7) < fill).map(([x, y, z, r, b, i]) => ({ x, y: y + (o.floor ? -.44 : 0), z, r, b, pose: o.floor ? 'floor' : 'sit', ...guest(i, who, { flag: who === 'kids' }) }));
+  const folk = [0, 1].map(b => buildCrowd(sitters.filter(p => p.b === b), mat)), crowd = [0, 1].map(p => [folk[0].groups[p], folk[1].groups[p]]); crowd.forEach(([a, b]) => { g.add(a); back.add(b); }); kill.push(...folk);
 
   // 看板
   if (o.title) { const w = 11.4, t = sign(o.title, id === 'gym' || id === 'comm' ? ['#fffaf0', '#2f2a3d', '#d9362f'] : id === 'grand' ? ['#fff8e4', '#5c1f2b', '#e8b84a'] : id === 'harbor' ? ['#f5fafc', '#17324f', '#c8a064'] : id === 'art' ? ['#ffffff', '#27574b', '#3f8f7c'] : ['#fff8ea', '#33231c', '#a32a2c']), m = new T.MeshBasicMaterial({ map: t }), e = new T.Mesh(new T.PlaneGeometry(w, w * .1214), m); e.position.set(0, { gym: 6.6, comm: 5.3 }[id] || 7.9, BACK + 1.35); shell.add(e); kill.push(t, m, e.geometry); }

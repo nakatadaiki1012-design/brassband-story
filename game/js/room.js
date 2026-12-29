@@ -4,9 +4,9 @@ import { merge, box, cyl, ball, toon } from './parts.js';
 
 export const CENTER = [3.4, 3.4];               // 指揮者の位置
 let level = 2;                                  // 部の段階:0=弱小 1=中堅 2=強豪
-export const flat = () => { level = 0; }, risers = () => { level = 2; };
+export const flat = () => { level = 0; }, risers = () => { level = 2; }, mini = () => { level = 'mini'; }; // mini:少人数のための低いひな壇
 export const STEP_H = .5, stand = () => { level = 'park'; }; // 野球場は1列ごとに段が上がる
-export const RISER = r => level === 'park' ? Math.max(0, Math.floor((r - 1.6) / 1.3)) * STEP_H : !level ? 0 : r > 7.1 ? .6 : r > 5.8 ? .4 : r > 4.5 ? .2 : 0; // ひな壇の高さ
+export const RISER = r => level === 'park' ? Math.max(0, Math.floor((r - 1.6) / 1.3)) * STEP_H : level === 'mini' ? (r > 4.6 ? .4 : r > 3.2 ? .2 : 0) : !level ? 0 : r > 7.1 ? .6 : r > 5.8 ? .4 : r > 4.5 ? .2 : 0; // ひな壇の高さ
 const W = -7.5, E = 5.8, L = E - W, M = (E + W) / 2, H = 3.7, Q = Math.PI / 2;
 
 const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
@@ -18,7 +18,7 @@ function riser(r, h) {
   return new T.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: 28 });
 }
 
-export function buildRoom(lv = 2, trophies = [0, 2, 6][lv]) {
+export function buildRoom(lv = 2, trophies = [0, 2, 6][lv], grow = 0) { // grow:年を重ねるごとに、部屋に物が増える
   level = lv; const poor = lv === 0;
   const g = new T.Group(), a = [];
   const add = (...x) => a.push(x);
@@ -47,6 +47,15 @@ export function buildRoom(lv = 2, trophies = [0, 2, 6][lv]) {
   add(box(.75, 1.7, 2.3), '#b87a48', [W + .45, .85, 4.3]);
   for (const y of [.45, 1.15]) for (let i = 0; i < 3; i++) { add(box(.1, .6, .66), '#6d4529', [W + .8, y, 3.58 + i * .72]); if (!poor || (i === 1) === (y > 1)) add(box(.16, .42, .5), ['#3d3a50', '#7d3b3b', '#3f5a6b'][(i + (y > 1)) % 3], [W + .84, y - .06, 3.58 + i * .72]); }
   for (let i = 0; i < Math.min(6, trophies); i++) { const z = 3.38 + i * .37, s = .8 + (i % 2) * .35; add(box(.2, .1, .2), '#5a3a2a', [W + .45, 1.75, z]); add(cyl(.03, .06, .18 * s, 8), '#f0b429', [W + .45, 1.88, z]); add(cyl(.13 * s, .05, .24 * s, 12), '#f7c744', [W + .45, 1.96 + .1 * s, z]); }
+  // 年とともに増えるもの:写真、鉢植え、賞状、じゅうたん、トロフィーの棚、旗かざり、花だん
+  for (let i = 0; i < Math.min(6, grow); i++) { const x = -6.75 + i * .52, y = 1.5 + (i % 2) * .12; add(box(.44, .36, .04), '#8f6238', [x, y, W + .04]); add(box(.36, .28, .05), ['#cfe6f2', '#f6e3b4', '#e3f0d6'][i % 3], [x, y, W + .05]); add(box(.3, .1, .06), '#5b6480', [x, y - .07, W + .055]); }
+  if (grow >= 1) { add(cyl(.24, .18, .42, 10), '#c96f4a', [W + .55, .21, 2.85]); for (let i = 0; i < 7; i++) add(ball(.26, 8), ['#6fae5e', '#5d9c55', '#7fbd68'][i % 3], [W + .55 + Math.cos(i * 2.2) * .2, .62 + (i % 4) * .2, 2.85 + Math.sin(i * 2.2) * .2], [0, 0, 0], [1, 1.2, 1]); }
+  for (let i = 0; i < Math.min(4, grow >= 2 ? trophies : 0); i++) { add(box(.04, .46, .36), '#e8b84a', [W + .04, 2.55 + (i >> 1) * .56, 3.75 + (i % 2) * .5]); add(box(.05, .36, .27), '#fffaf0', [W + .05, 2.55 + (i >> 1) * .56, 3.75 + (i % 2) * .5]); }
+  if (grow >= 3 && !poor) add(cyl(1.9, 1.9, .03, 36), '#e9b3a4', [CENTER[0], .02, CENTER[1]]);
+  if (grow >= 4 || trophies > 6) { add(box(.7, 2, 1.4), '#a8703f', [W + .42, 1, -6.55]); add(box(.08, 1.7, 1.2), '#dff1f7', [W + .78, 1.05, -6.55]); for (const y of [.75, 1.4]) add(box(.6, .05, 1.3), '#8f6238', [W + .45, y, -6.55]);
+    for (let i = 0; i < Math.min(6, trophies - 6); i++) { const z = -7 + (i % 3) * .45, y = i < 3 ? 1.45 : .8, s = .8 + (i % 2) * .3; add(cyl(.03, .06, .16 * s, 8), '#f0b429', [W + .6, y + .1, z]); add(cyl(.12 * s, .05, .22 * s, 10), '#f7c744', [W + .6, y + .2 + .1 * s, z]); } }
+  if (grow >= 5) for (let i = 0; i < 24; i++) add(new T.ConeGeometry(.15, .32, 3), ['#e8503a', '#f0b429', '#3d8fc9', '#58a55c'][i % 4], [W + .6 + i * .52, 3.5 - Math.abs(Math.sin(i * .52)) * .22, W + .2], [Math.PI, 0, 0]);
+  if (grow >= 2) for (let i = 0; i < Math.min(18, grow * 3); i++) { const s = i % 2, t = W + 1.75 + (i >> 1) * 1.5; add(ball(.16, 6), ['#f59ab5', '#ffd34d', '#ffffff', '#e8503a', '#b48ad8'][i % 5], s ? [t, .02, E + 1.55] : [E + 1.55, .02, t], [0, 0, 0], [1, .7, 1]); }
   // ピアノ(奥の壁)
   add(box(1.9, 1.25, .5), '#33303d', [4.2, .65, W + .4]); add(box(1.8, .12, .42), '#33303d', [4.2, .74, W + .78]); add(box(1.66, .03, .26), '#fffdf6', [4.2, .815, W + .82]);
   for (let i = 0; i < 11; i++) add(box(.05, .04, .15), '#33303d', [3.46 + i * .15, .84, W + .77]);

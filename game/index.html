@@ -28,7 +28,7 @@
   <div id="zoom"><button id="sceneBtn" type="button">場面</button><button id="zin" type="button" aria-label="拡大">+</button><button id="zout" type="button" aria-label="縮小">−</button></div>
   <footer>
     <div id="demo" hidden><span>お試し中 <b id="demoName"></b></span><button id="demoPick" type="button">ほかの場面</button><button id="demoEnd" type="button">終わる</button></div>
-    <p id="issue"><b>今の課題</b><span id="issueText"></span></p>
+    <p id="issue"><b>今の課題</b><span id="issueText"></span><button id="ask" type="button">副顧問に相談</button></p>
     <div id="plan" hidden>
       <h2 id="planHead"></h2><div id="mix"></div>
       <div id="opts"></div>
@@ -39,6 +39,7 @@
   </footer>
   </div>
   <div id="tour" hidden><p><b id="tourName"></b><span id="tourNote"></span></p><div class="row"><button id="tourPrev" type="button">前の会場</button><button id="tourSide" type="button" class="go">客席を見る</button><button id="tourNext" type="button">次の会場</button></div><button id="tourEnd" type="button">音楽室へ戻る</button></div>
+  <div id="cue" hidden><p id="cueName"></p><div id="cueTrack"><i id="cueZone"></i><i id="cueDot"></i></div><p id="cueSay" role="status"></p><div class="row"><button id="cueAuto" type="button">おまかせ</button><button id="cueTap" type="button" class="go">ここで合図!</button></div><small>丸が明るい帯に入ったときに押します</small></div>
   <button id="skipPlay" type="button" hidden>先へ進む</button>
   <p id="toast" role="status"></p>
   <section id="talk" hidden aria-label="会話">

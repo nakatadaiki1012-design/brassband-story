@@ -8,6 +8,7 @@ import { buildBand, depth } from './band.js';
 export const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const V = document.getElementById('view');
 let renderer, scene, cam, hemi, sun, room, band, place = '', size = 6, ratio = 1, evening = false, mode = 'idle', focus = null, shot = 'front', onTap = () => {}, onFrame = () => {}, onFps = () => {};
+const YARDS = ['spring', 'summer', 'xmas'];
 let push = 0; // ホールに入った直後、引いた位置から近づく
 const view = { yaw: 0, zoom: 1 }, notes = [], P = new T.Vector3();
 
@@ -33,10 +34,10 @@ export const getTime = () => evening;
 // where: room(0〜2の段階) hall yard  roster: 部員の一覧、または見え方を試す人数
 export function setScene(where, roster, o = {}) {
   if (Array.isArray(roster)) roster = roster.slice(0, 56); shot = 'front'; room?.shot?.(shot); const far = where === 'park' ? depth(roster) : 0; if (far) stand();
-  const key = where === 'room' ? 'room' + (Array.isArray(roster) ? (roster.length > 34 ? 2 : roster.length > 20 ? 1 : 0) + '-' + Math.min(6, o.trophies || 0) : '2-6') : where + (far || '') + (isHall(where) ? JSON.stringify(o.hall || 0) + (roster.length > 13) : '');
-  if (key !== place) { if (room) { scene.remove(room.group); room.dispose(); } place = key; room = isHall(where) ? buildHall(where, { n: roster.length, ...o.hall }) : where === 'park' ? buildPark(far) : where === 'yard' ? buildYard() : where === 'camp' ? buildCamp() : buildRoom(+key[4], +key.slice(6)); scene.add(room.group); push = room.hall && !still ? 1 : 0; light(); }
+  const key = where === 'room' ? 'room' + (Array.isArray(roster) ? (roster.length > 34 ? 2 : roster.length > 20 ? 1 : 0) + '-' + Math.min(12, o.trophies || 0) + '-' + Math.min(9, o.grow || 0) : '2-6-0') : where + (far || '') + (isHall(where) ? JSON.stringify(o.hall || 0) + (roster.length > 13) : '');
+  if (key !== place) { if (room) { scene.remove(room.group); room.dispose(); } place = key; room = isHall(where) ? buildHall(where, { n: roster.length, ...o.hall }) : where === 'park' ? buildPark(far) : YARDS.includes(where) ? buildYard(where) : where === 'camp' ? buildCamp() : buildRoom(+key[4], +key.split('-')[1], +key.split('-')[2]); scene.add(room.group); push = room.hall && !still ? 1 : 0; light(); }
   if (band) { scene.remove(band.group); band.dispose(); }
-  band = Array.isArray(roster) ? buildBand(roster.length, roster, where === 'park') : buildBand(roster); size = Array.isArray(roster) ? roster.length : roster; scene.add(band.group); if (o.solo) band.teacher.root.scale.setScalar(0); fit();
+  const how = { park: where === 'park', winter: !!o.winter, aide: where === 'room' && !o.solo }; band = Array.isArray(roster) ? buildBand(roster.length, roster, how) : buildBand(roster, null, how); size = Array.isArray(roster) ? roster.length : roster; scene.add(band.group); if (o.solo) band.teacher.root.scale.setScalar(0); fit();
 }
 export const setShot = s => { shot = s; if (room.hall && !still) push = .5; room.shot?.(s); fit(); }; // front:部員を正面から field:部員の後ろからグラウンドを見る
 export const park = () => room.park ? room : null;

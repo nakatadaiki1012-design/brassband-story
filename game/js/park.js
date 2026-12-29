@@ -2,17 +2,17 @@
 import * as T from '../vendor/three.module.min.js';
 import { merge, box, cyl, ball, toon } from './parts.js';
 import { CENTER, STEP_H } from './room.js';
+import { buildCrowd, guest } from './crowd.js';
 const Q = Math.PI / 2, D = Math.SQRT1_2, C = CENTER[0], G = -3.2, HAIRS = ['#3a2a2a', '#5b3a2b', '#2d2b3d', '#7a4a2e'];
 const at = (u, v, y = 0) => [C + (u - v) * D, y, C + (u + v) * D]; // u:グラウンドの奥へ v:右へ
 const mesh = l => { const m = new T.Mesh(merge(l), toon); m.castShadow = m.receiveShadow = true; return m; };
 export function buildPark(outer) { // outer:バンドが使う半径
-  const g = new T.Group(), a = [], add = (...x) => a.push(x), fans = [[], []], tex = []; const turn = Math.PI / 4, R0 = 1.6, W = 1.3, ROWS = 11, SPAN = 1.32;
+  const g = new T.Group(), a = [], add = (...x) => a.push(x), folk = [], tex = []; const turn = Math.PI / 4, R0 = 1.6, W = 1.3, ROWS = 11, SPAN = 1.32;
   // 階段状のスタンド
   add(new T.CylinderGeometry(R0 + .02, R0 + .02, .1, 30), '#c9ccd0', [C, -.05, C]); add(box(17, 3.2, 3.6), '#c9ccd0', at(1.5, 0, -1.65), [0, turn, 0]); add(box(17, .7, .16), '#3b7f63', at(3.3, 0, .3), [0, turn, 0]); add(box(17, .06, .2), '#f4f1e6', at(3.3, 0, .67), [0, turn, 0]);
   for (let n = 0; n < ROWS; n++) { const r = R0 + n * W, y = n * STEP_H, c = n % 2 ? '#d5d7da' : '#c6cace'; add(new T.RingGeometry(r, r + W + .01, 44, 1, Math.PI * 1.25 - SPAN, SPAN * 2), c, [C, y, C], [Q, 0, 0]); if (n) add(new T.CylinderGeometry(r, r, STEP_H, 44, 1, true, Q - Math.PI * 1.25 - SPAN, SPAN * 2), '#a9aeb5', [C, y - STEP_H / 2, C]); add(new T.RingGeometry(r + .72, r + 1.06, 44, 1, Math.PI * 1.25 - SPAN, SPAN * 2), '#5f9ec4', [C, y + .34, C], [Q, 0, 0]); add(new T.CylinderGeometry(r + .72, r + .72, .34, 44, 1, true, Q - Math.PI * 1.25 - SPAN, SPAN * 2), '#4b86ab', [C, y + .17, C]); }
   // 応援の生徒。黄色いメガホンを持つ
-  let k = 0; for (let n = 0; n < ROWS; n++) { const r = R0 + n * W + .9, y = n * STEP_H + .46, inBand = r < outer + .75; for (let s = -SPAN + .06; s < SPAN - .04; s += .78 / r) { k++; if (inBand && Math.abs(s) < 1.1 || k * 7 % 11 === 0) continue; const th = Math.PI * 1.25 + s, x = C + Math.cos(th) * r, z = C + Math.sin(th) * r, f = fans[k % 2], hx = -Math.cos(th), hz = -Math.sin(th);
-    f.push([ball(.27, 9), HAIRS[k * 5 % 4], [x, y + .62, z]], [ball(.245, 9), '#fbdcc4', [x + hx * .06, y + .58, z + hz * .06]], [cyl(.18, .26, .5, 8), '#fffaf2', [x, y + .18, z]]); if (k % 3) { f.push([cyl(.17, .05, .34, 8), '#ffd23f', [x + hx * .36, y + .52, z + hz * .36], [Math.cos(Q - th) * -1.2, 0, Math.sin(Q - th) * 1.2]]); } else f.push([new T.SphereGeometry(.29, 9, 6, 0, 7, 0, 1.5), '#f2f4f7', [x, y + .66, z]]); } }
+  let k = 0; for (let n = 0; n < ROWS; n++) { const r = R0 + n * W + .9, y = n * STEP_H + .46, inBand = r < outer + .75; for (let s = -SPAN + .06; s < SPAN - .04; s += .78 / r) { k++; if (inBand && Math.abs(s) < 1.1 || k * 7 % 11 === 0) continue; const th = Math.PI * 1.25 + s, x = C + Math.cos(th) * r, z = C + Math.sin(th) * r; folk.push({ x, y: n * STEP_H - .1, z, r: Math.atan2(x - C, z - C), ...guest(k, 'cheer'), g: k % 2 }); } }
   // グラウンド
   add(box(90, .1, 74), '#7cba5b', at(38, 6, G - .06), [0, turn, 0]); for (let i = 0; i < 7; i++) add(box(90, .02, 2.6), '#88c566', at(9 + i * 5.6, 6, G), [0, turn, 0]);
   const HOME = [14, -5.6], N = 9.2; add(box(N + 6.4, .03, N + 6.4), '#d9a873', at(HOME[0] + N / 2, HOME[1] + N / 2, G + .02), [0, turn, 0]); add(box(N - 2.4, .03, N - 2.4), '#7cba5b', at(HOME[0] + N / 2, HOME[1] + N / 2, G + .04), [0, turn, 0]); add(cyl(1.3, 1.5, .2, 20), '#d9a873', at(HOME[0] + N / 2, HOME[1] + N / 2, G + .1));
@@ -23,7 +23,7 @@ export function buildPark(outer) { // outer:バンドが使う半径
   add(box(16.4, 8.4, .8), '#24483c', at(53, 0, 6.4), [0, turn, 0]); for (const v of [-6, 6]) add(box(.6, 8, .6), '#5b6470', at(53.4, v, -1), [0, turn, 0]);
   for (const v of [-19, 24]) { add(cyl(.3, .4, 17, 8), '#8b939e', at(54, v, 5)); add(box(5, 2.8, .4), '#f7f7ef', at(54, v, 14), [0, turn, 0]); }
   for (const [u, v, s] of [[62, -28, 5], [64, -12, 6], [63, 14, 5.4], [61, 32, 6]]) add(ball(s, 9), '#6fae5e', at(u, v, 1));
-  g.add(mesh(a)); const crowd = fans.map(f => { const m = mesh(f); g.add(m); return m; });
+  g.add(mesh(a)); const fans = buildCrowd(folk, toon), crowd = fans.groups; crowd.forEach(e => g.add(e));
   const cv = document.createElement('canvas'); cv.width = 768; cv.height = 364; const x = cv.getContext('2d'), tx = new T.CanvasTexture(cv); tx.colorSpace = T.SRGBColorSpace; tex.push(tx);
   const score = (them, us) => { x.fillStyle = '#17352c'; x.fillRect(0, 0, 768, 364); x.fillStyle = '#fff8e6'; x.font = '900 46px "Zen Maru Gothic",sans-serif'; x.textAlign = 'center'; x.fillText('ひだまり市民球場', 384, 62); x.font = '900 60px "Zen Maru Gothic",sans-serif'; [['相手校', them], ['わが校', us]].forEach(([n, l], r) => { const y = 180 + r * 112; x.textAlign = 'left'; x.fillStyle = '#fff8e6'; x.fillText(n, 34, y); x.textAlign = 'center'; l.forEach((v, i) => { x.fillStyle = i === l.length - 1 ? '#ffd84a' : '#fff8e6'; x.fillText(v, 300 + i * 82, y); }); }); tx.needsUpdate = true; }; score([0, 1, 0, 1, 0, 2], [0, 0, 1, 0, '', 1]);
   const sg = new T.PlaneGeometry(15.6, 7.6), sm = new T.MeshBasicMaterial({ map: tx, fog: false }), board = new T.Mesh(sg, sm); board.position.set(...at(52.4, 0, 6.4)); board.rotation.y = Math.PI * 1.25; g.add(board);
@@ -45,5 +45,5 @@ export function buildPark(outer) { // outer:バンドが使う半径
       stick.visible = !run; pos.set(...at(H[0] + .5, H[1] + .15, G + 1.2)); stick.position.copy(pos); stick.rotation.set(.5 + w * 1.1, -.9 + w * 3.4, 0, 'YXZ');
       bl.visible = e > th; if (e > ar && hit === 1) { const q = Math.min(1, (e - ar) / 2.6); bl.position.set(...at(H[0] + q * 27, H[1] + q * 21, G + 1.2 + Math.sin(q * Math.PI) * 9 + q * -1)); } else { const q = Math.min(1, (e - th) / (ar - th)); bl.position.set(...at(M[0] + (H[0] - M[0]) * q, M[1] + (H[1] - M[1]) * q, G + 1.7 - q * .5)); if (e > ar + .1) bl.visible = false; }
     },
-    dispose() { g.traverse(o => o.geometry?.dispose()); tex.forEach(o => o.dispose()); sm.dispose(); fm.dispose(); } };
+    dispose() { fans.dispose(); g.traverse(o => o.geometry?.dispose()); tex.forEach(o => o.dispose()); sm.dispose(); fm.dispose(); } };
 }
