@@ -23,7 +23,8 @@ export const TUNES = {
   rocket: { name: 'ロケット・サマー', kind: 'ポップ' }, forest: { name: '森の音楽隊', kind: '子ども向け' }, star: { name: '星降る夜に', kind: 'ポップ' },
 };
 const at = (m, w) => ((m + 8) % 12) * 4 + w - 1;
-export const WHEN = { join: at(4, 3), song: at(5, 1), plan: at(11, 1), concert: at(3, 3) };
+export const WHEN = { join: at(4, 3), song: at(5, 1), team: at(6, 4), camp: at(7, 3), leader: at(11, 1), plan: at(11, 1), ens: at(11, 3), concert: at(3, 3) };
+export const YEARS = 10;
 export const CONTESTS = [
   { w: at(7, 4), name: '地区大会', mean: 41, sd: 6, pass: 4, cost: 20000, ride: 1000 }, { w: at(8, 2), name: '県大会', mean: 55, sd: 6, pass: 3, cost: 20000, ride: 2000 },
   { w: at(8, 4), name: '支部大会', mean: 70, sd: 6, pass: 2, cost: 25000, ride: 6000 }, { w: at(10, 4), name: '全国大会', mean: 83, sd: 5, pass: 0, cost: 30000, ride: 22000 },
@@ -43,4 +44,18 @@ export const EVENTS = [
   { id: 'joint', w: at(2, 2), name: '合同演奏会', like: ['本格', 'ポップ'], pay: 0, car: 15000, rep: 6, skill: 3, mood: 3, place: 'hall', text: 'ほかの学校と一緒に、互いの音から学びます。' },
   { id: 'gradu', w: at(3, 1), name: '卒業式の演奏', must: true, like: ['式典'], trust: 5, mood: 2, place: 'hall', text: '3年生を送り出す大切な演奏です。' },
 ];
+// 部門:小編成は代表になりやすいが、支部大会が最後。easy=各大会でどれだけ点の目安が下がるか
+export const DIVS = {
+  small: { name: '小編成の部', max: 30, last: 2, easy: [7, 9, 11], pts: [4, 9, 15], text: '30人まで。代表に届きやすく、支部大会が最後の舞台。' },
+  open: { name: '大編成の部', max: 55, last: 3, easy: [0, 0, 0, 0], pts: [5, 10, 20, 28], text: '55人まで。強豪がそろうが、全国大会につながる。' },
+};
+// アンサンブルコンテスト:少人数のチーム
+export const TEAMS = [
+  { id: 'mix3', name: '管楽三重奏', need: { f: 1, c: 1, s: 1 } }, { id: 'cl3', name: 'クラリネット三重奏', need: { c: 3 } }, { id: 'fl3', name: 'フルート三重奏', need: { f: 3 } }, { id: 'sax4', name: 'サックス四重奏', need: { s: 4 } },
+  { id: 'wood5', name: '木管五重奏', need: { f: 1, c: 2, s: 1, h: 1 } }, { id: 'brass5', name: '金管五重奏', need: { t: 2, h: 1, b: 1, u: 1 } }, { id: 'perc4', name: '打楽器四重奏', need: { p: 4 } }, { id: 'brass8', name: '金管八重奏', need: { t: 3, h: 1, b: 3, u: 1 } },
+];
+export const ENS = [{ w: at(1, 2), name: 'アンサンブル県大会', mean: 48, sd: 7, pass: 3 }, { w: at(2, 3), name: 'アンサンブル支部大会', mean: 72, sd: 6, pass: 2 }, { w: at(3, 2), name: 'アンサンブル全国大会', mean: 81, sd: 4, pass: 0 }];
+export const GEAR = { f: 120000, c: 120000, s: 180000, h: 250000, t: 150000, b: 150000, u: 350000, p: 400000 };
+export const GEARS = ['古い楽器', '整備した中古', '新しい楽器', '最高級の楽器'], GEARX = [0, .5, 1, 1.8];
+export const CAMPS = [null, { name: '学校に泊まる合宿', yen: 2000, k: .6, text: '体育館で寝泊まりする手作りの合宿。' }, { name: '高原の合宿所', yen: 6000, k: 1, text: '涼しい高原で、朝から晩まで音楽づけ。' }];
 export const HALLS = [[300, 80000], [600, 150000], [1000, 300000]];

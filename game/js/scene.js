@@ -1,7 +1,7 @@
 // 3Dの表示:場所の切り替え、カメラ、音符、部員を押したときの判定
 import * as T from '../vendor/three.module.min.js';
 import { buildRoom } from './room.js';
-import { buildHall, buildYard } from './stage.js';
+import { buildHall, buildYard, buildCamp } from './stage.js';
 import { buildBand } from './band.js';
 export const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const V = document.getElementById('view');
@@ -27,11 +27,12 @@ function light() {
 export function setTime(e) { evening = e; light(); fit(); }
 export const getTime = () => evening;
 // where: room(0〜2の段階) hall yard  roster: 部員の一覧、または見え方を試す人数
-export function setScene(where, roster) {
-  const key = where === 'room' ? 'room' + (Array.isArray(roster) ? (roster.length > 34 ? 2 : roster.length > 20 ? 1 : 0) : 2) : where;
-  if (key !== place) { if (room) { scene.remove(room.group); room.dispose(); } place = key; room = where === 'hall' ? buildHall() : where === 'yard' ? buildYard() : buildRoom(+key.slice(4)); scene.add(room.group); light(); }
+export function setScene(where, roster, o = {}) {
+  if (Array.isArray(roster)) roster = roster.slice(0, 56);
+  const key = where === 'room' ? 'room' + (Array.isArray(roster) ? (roster.length > 34 ? 2 : roster.length > 20 ? 1 : 0) + '-' + Math.min(6, o.trophies || 0) : '2-6') : where;
+  if (key !== place) { if (room) { scene.remove(room.group); room.dispose(); } place = key; room = where === 'hall' ? buildHall() : where === 'yard' ? buildYard() : where === 'camp' ? buildCamp() : buildRoom(+key[4], +key.slice(6)); scene.add(room.group); light(); }
   if (band) { scene.remove(band.group); band.dispose(); }
-  band = Array.isArray(roster) ? buildBand(roster.length, roster) : buildBand(roster); size = Array.isArray(roster) ? roster.length : roster; scene.add(band.group); fit();
+  band = Array.isArray(roster) ? buildBand(roster.length, roster) : buildBand(roster); size = Array.isArray(roster) ? roster.length : roster; scene.add(band.group); if (o.solo) band.teacher.root.scale.setScalar(0); fit();
 }
 export function setMode(m, f = null) { mode = m; focus = f; }
 export function fit() {

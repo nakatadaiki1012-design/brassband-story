@@ -20,6 +20,18 @@ export function buildHall() {
   for (let r = 0; r < 5; r++) for (let i = 0; i < 12 + r; i++) for (const s of [0, 1]) { const u = E + 2 + r * 1.35, v = W + 1.2 + i * 1.12; if (s && v > E + 1) continue; const [x, z] = s ? [v, u] : [u, v], y = -1.35 + r * .04; add(box(.8, .7, .8), '#8e2f3c', [x, y + .2, z]); if ((i * 7 + r * 3 + s * 5) % 6) guest(add, x, y + .45, z, k++); }
   return done(a);
 }
+export function buildCamp() {
+  flat(); const a = [], add = (...x) => a.push(x);
+  add(cyl(60, 60, .1, 40), '#9cc97a', [0, -.16, 0]); add(box(L - .5, .16, L - .5), '#c99a66', [M, -.07, M]); for (let i = 0; i < 12; i++) add(box(L - .5, .01, .04), '#a87848', [M, .02, W + .5 + i * 1.08]);
+  // 湖と山
+  add(cyl(9, 9, .06, 40), '#6fb6d8', [-17, -.08, 1], [0, 0, 0], [1, 1, 1.5]); add(cyl(9.6, 9.6, .04, 40), '#e6d8a8', [-17, -.1, 1], [0, 0, 0], [1, 1, 1.5]);
+  for (const [x, z, h, c] of [[-30, -16, 15, '#7ea6a0'], [-22, -26, 18, '#6f9a98'], [-10, -30, 14, '#88aea2'], [-34, 0, 12, '#8fb5ac']]) { add(new T.ConeGeometry(h * .75, h, 7), c, [x, h / 2 - 1, z]); add(new T.ConeGeometry(h * .23, h * .3, 7), '#f6f8f4', [x, h * .86 - 1, z]); }
+  // 丸太の宿舎
+  for (const [x, z, r] of [[-1, -12, 0], [6, -12.5, 0], [-12, -9, .5]]) { for (let i = 0; i < 6; i++) add(cyl(.22, .22, 4.6, 8), i % 2 ? '#a8703f' : '#b87e4a', [x, .2 + i * .42, z + 1.6], [0, r, Q]); add(box(4.6, 2.6, 3), '#9a6538', [x, 1.2, z], [0, r, 0]); for (const s of [-1, 1]) add(box(5.4, .16, 2.4), '#b8432f', [x, 3.1, z + s * .95], [s * .62, r, 0]); add(box(.9, 1.6, .1), '#5a3a2a', [x, .75, z + 1.86], [0, r, 0]); add(box(.8, .8, .1), '#ffe9a8', [x + 1.4, 1.5, z + 1.86], [0, r, 0]); }
+  for (const [x, z, s] of [[-9.5, -4, 1.3], [-9.3, 6, 1.6], [-5, -10, 1.5], [9.5, -8, 1.4], [10, 4, 1.7], [4, 10.5, 1.5], [-6, 10, 1.6], [11, 9, 1.4]]) { add(cyl(.16, .22, 1.2, 7), '#7d5236', [x, .4, z]); for (let i = 0; i < 3; i++) add(new T.ConeGeometry((1.15 - i * .28) * s * .8, 1.2 * s * .8, 9), ['#3f7d58', '#4b8c62', '#5a9c6c'][i], [x, 1.2 + i * .75 * s * .8, z]); }
+  add(cyl(.72, .78, .24, 28), '#a8703f', [CENTER[0], .12, CENTER[1]]);
+  return done(a);
+}
 export function buildYard() {
   flat(); const a = [], add = (...x) => a.push(x); let k = 0;
   add(cyl(60, 60, .1, 40), '#a9cf83', [0, -.16, 0]); add(cyl(10.5, 10.5, .06, 44), '#ecd9b0', [M, -.1, M]); add(box(L - 1.5, .12, L - 1.5), '#d9b98a', [M, -.05, M]);

@@ -17,7 +17,7 @@ function riser(r, h) {
   return new T.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: 28 });
 }
 
-export function buildRoom(lv = 2) {
+export function buildRoom(lv = 2, trophies = [0, 2, 6][lv]) {
   level = lv; const poor = lv === 0;
   const g = new T.Group(), a = [];
   const add = (...x) => a.push(x);
@@ -45,7 +45,7 @@ export function buildRoom(lv = 2) {
   // 楽器棚とトロフィー
   add(box(.75, 1.7, 2.3), '#b87a48', [W + .45, .85, 4.3]);
   for (const y of [.45, 1.15]) for (let i = 0; i < 3; i++) { add(box(.1, .6, .66), '#6d4529', [W + .8, y, 3.58 + i * .72]); if (!poor || (i === 1) === (y > 1)) add(box(.16, .42, .5), ['#3d3a50', '#7d3b3b', '#3f5a6b'][(i + (y > 1)) % 3], [W + .84, y - .06, 3.58 + i * .72]); }
-  for (let i = 0; i < [0, 2, 4][lv]; i++) { const z = 3.5 + i * .52, s = .8 + (i % 2) * .35; add(box(.2, .1, .2), '#5a3a2a', [W + .45, 1.75, z]); add(cyl(.03, .06, .18 * s, 8), '#f0b429', [W + .45, 1.88, z]); add(cyl(.13 * s, .05, .24 * s, 12), '#f7c744', [W + .45, 1.96 + .1 * s, z]); }
+  for (let i = 0; i < Math.min(6, trophies); i++) { const z = 3.38 + i * .37, s = .8 + (i % 2) * .35; add(box(.2, .1, .2), '#5a3a2a', [W + .45, 1.75, z]); add(cyl(.03, .06, .18 * s, 8), '#f0b429', [W + .45, 1.88, z]); add(cyl(.13 * s, .05, .24 * s, 12), '#f7c744', [W + .45, 1.96 + .1 * s, z]); }
   // ピアノ(奥の壁)
   add(box(1.9, 1.25, .5), '#33303d', [4.2, .65, W + .4]); add(box(1.8, .12, .42), '#33303d', [4.2, .74, W + .78]); add(box(1.66, .03, .26), '#fffdf6', [4.2, .815, W + .82]);
   for (let i = 0; i < 11; i++) add(box(.05, .04, .15), '#33303d', [3.46 + i * .15, .84, W + .77]);

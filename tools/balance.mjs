@@ -1,21 +1,37 @@
-import * as X from '../game/js/sim.js'; import {SONGS,EVENTS,CONTESTS,WHEN,PARTS} from '../game/js/data.js';
-const base=['tone','rhythm','pitch','scale','listen'];
-function play(style,songPick){const S=X.newGame();const out={};let bi=0;
- while(S.w<48){const w=S.w;if(w===WHEN.join)out.n=X.join(S).n; if(w===WHEN.song){let g=songPick==='best'?[...SONGS].sort((a,b)=>{const v=g=>{const f=X.fit(S,g);return f.match+f.bonus+f.thin+f.mud-f.short*.5};return v(b)-v(a)})[0]:SONGS.find(s=>s.id===songPick);S.song=g.id;out.song=g.id;X.pay(S,'x',-g.cost)}
- if(w===WHEN.plan){S.concert={hall:0,price:0,deco:1,ad:50};X.pay(S,'hall',-80000-40000-20000-10000)}
- const T=X.avgOf(S,'tired');let c,o='song';const parts=Object.keys(PARTS).filter(p=>S.members.some(m=>m.inst===p));
- const b=X.band(S),weak=()=>{const g=S.song&&X.fit(S,X.song(S)).gaps;const a=g||b;return base[a.indexOf(Math.min(...a))]};
- if(style==='random'){c=[...base,'part','section','ensemble','rest'][Math.random()*9|0];if(c==='part')o=parts[0]}
- else if(style!=='harsh'&&T>48)c='rest';
- else if(w<2)c=style==='good'?'invite':'tone';
- else if(style==='good'){if(w<9)c=w===5?(o='shop','ensemble'):w%3?weak():(o=S.hot,'part');else if(w<20&&S.contests.every(x=>x.go)){const f=X.fit(S,X.song(S));c=S.piece>=f.cap-3?weak():['section','ensemble',weak()][w%3]}else if(w>38)c=w%3?(o=['rocket','shop','forest','sail'][w%4],'ensemble'):'part',o=c==='part'?S.hot:o;else c=w%4?weak():(o=['rocket','shop','forest','sail'][(w/4|0)%4],'ensemble')}
- else if(style==='piece'||style==='harsh')c='ensemble',o=w<4?'sail':'song'; else if(style==='base')c=base[bi++%5];
- X.practice(S,c,o);
- if(style==='good'){const m=[...S.members].sort((a,b)=>a.mood-b.mood)[0];X.talkTo(S,m,'praise')}
- for(const e of EVENTS)if(e.w===w&&(e.must||style==='good'&&w%2)){const t=Object.keys(S.tunes);X.show(S,e,t.sort((a,b)=>S.tunes[b]-S.tunes[a])[0])}
- CONTESTS.forEach((c,i)=>{if(c.w===w&&(i===0||S.contests[i-1]?.go)){X.pay(S,'c',-c.cost-40000-c.ride*S.members.length);const s=X.contestScore(S,style==='good'?1.5:0);if(!i){out.s=s.score;out.ab=s.fit.ability;out.pc=S.piece;out.u=S.unity}X.judge(S,i,s.score)}});
- if(w===WHEN.concert){const l=Object.keys(S.tunes).slice(-3).concat('song');X.concert(S,l)}
- for(const m of X.endWeek(S).leave)if(!X.persuade(m))X.quit(S,m)}
- const r=X.report(S);return{...out,reach:S.contests.length,quit:S.quits.length,money:S.money,total:r.total,come:S.concert.come,sat:S.concert.sat,trust:S.trust,mood:X.avgOf(S,'mood'),endab:X.band(S).reduce((a,b)=>a+b)/5}}
-for(const [st,sg] of [['good','best'],['good','path'],['good','clock'],['good','eight'],['good','castle'],['piece','best'],['base','best'],['harsh','best'],['random','best']]){const N=300,a=Array.from({length:N},()=>play(st,sg));const m=k=>(a.reduce((x,y)=>x+y[k],0)/N).toFixed(0);const h={};a.forEach(x=>h[x.reach]=(h[x.reach]||0)+1);const sc={};a.forEach(x=>sc[x.song]=(sc[x.song]||0)+1);
-console.log(st,sg,'| 人',m('n'),'地区点',m('s'),'力',m('ab'),'完',m('pc'),'まとまり',m('u'),'| 到達',JSON.stringify(h),'退部',m('quit'),'金',m('money'),'総合',m('total'),'客',m('come'),'満足',m('sat'),'気',m('mood'),'年末力',m('endab'),JSON.stringify(sc))}
+// 自動で10年遊ばせて、難しさを確かめる道具
+import * as X from '../game/js/sim.js'; import { SONGS, EVENTS, WHEN, PARTS, GEAR, CAMPS } from '../game/js/data.js';
+const base = ['tone', 'rhythm', 'pitch', 'scale', 'listen'], tunes = ['rocket', 'shop', 'forest', 'sail'];
+export function game(style, years = 10) {
+  const S = X.newGame(), good = style !== 'casual';
+  for (;;) {
+    while (S.w < 48) {
+      const w = S.w; if (w === WHEN.join) X.join(S);
+      if (w === WHEN.song) { const n = S.members.length, b = X.band(S).reduce((a, c) => a + c) / 5; S.div = style === 'open' || n > 30 || b > 44 ? 'open' : 'small'; const v = g => { const f = X.fit(S, g), ff = f.gaps.map(d => d + 9), sh = g.w.reduce((a, q, i) => a + Math.max(0, -ff[i]) * q, 0) / g.w.reduce((a, c) => a + c); return f.bonus + f.thin + f.mud + f.dull + f.key - sh * 1.5; }; S.song = [...SONGS].sort((a, b) => v(b) - v(a))[0].id; }
+      if (w === WHEN.team && S.members.length > (S.div === 'small' ? 30 : 55)) X.setTeam(S, 'skill');
+      if (w === WHEN.team) S.camp = S.money > 150000 + S.members.length * 6000 ? 2 : S.money > 120000 ? 1 : 0;
+      if (w === WHEN.leader) X.setLeader(S, X.leaders(S)[0] || S.members[0]);
+      if (w === WHEN.plan) { const h = S.members.length > 35 && S.money > 500000 ? 1 : 0; S.concert = { hall: h, price: 0, deco: 1, ad: 50 }; X.pay(S, 'hall', -(h ? 150000 : 80000) - 80000); }
+      if (w === WHEN.ens) { const t = X.ensTeams(S).at(-1); if (t) X.ensEnter(S, t.id, 'skill'); }
+      if (w === 0 && S.y > 1) for (const p of Object.keys(PARTS)) if (S.members.some(m => m.inst === p) && X.gearCost(S, p) < S.money - 300000) X.buy(S, p);
+      const T = X.avgOf(S, 'tired'), L = X.contests(S), i = S.contests.length, on = i < L.length && (!i || S.contests[i - 1].go), b = X.band(S), g = S.song && X.fit(S, X.song(S)).gaps, weak = () => { const a = g || b; return base[a.indexOf(Math.min(...a))]; };
+      if (w === WHEN.camp && S.camp) X.camp(S, 'song'); else {
+        let c, o = 'song'; const sloppy = !good && Math.random() < .45;
+        if (T > 48) c = 'rest'; else if (sloppy) c = [...base, 'section', 'ensemble', 'ensemble'][Math.random() * 8 | 0]; else if (w < 2) c = 'invite'; else if (on && w > 7) { const f = X.fit(S, X.song(S)); c = S.piece >= f.cap - 3 ? weak() : ['section', 'ensemble', weak()][w % 3]; } else if (w > 38) { c = w % 3 ? 'ensemble' : 'part'; o = c === 'part' ? S.hot : tunes[w % 4]; } else if (X.ensNext(S) && w % 2) c = 'ens'; else if (w % 5 === 0) { c = 'ensemble'; o = tunes[(w / 5 | 0) % 4]; } else if (w % 4 === 1) { c = 'part'; o = S.hot; } else c = weak();
+        X.practice(S, c, o);
+      }
+      if (good || w % 2) X.talkTo(S, [...S.members].sort((a, b) => a.mood - b.mood)[0], good ? 'listen' : 'praise');
+      for (const e of EVENTS) if (e.w === w && (e.must || w % 2)) X.show(S, e, Object.keys(S.tunes).sort((a, b) => S.tunes[b] - S.tunes[a])[0]);
+      if (on && L[i].w === w) { const c = L[i]; X.pay(S, 'c', -c.cost - 40000 - c.ride * X.team(S).length); if (i === 3) X.pay(S, 's', S.trust * 12000); const s = X.contestScore(S, good ? 1.5 : 0); S.sc = s; X.judge(S, i, s.score); }
+      if (X.ensNext(S)?.w === w) X.ensPlay(S, 1);
+      if (w === WHEN.concert) X.concert(S, Object.keys(S.tunes).slice(-3).concat('song'));
+      for (const m of X.endWeek(S).leave) if (!X.persuade(m)) X.quit(S, m);
+    }
+    X.closeYear(S); const h = S.history.at(-1); Object.assign(h, { ab: X.band(S).reduce((a, b) => a + b) / 5, u: S.sc.parts[1][1] * 5, pc: S.sc.parts[2][1] / .35, sc: S.sc.score, lv: X.song(S).lv, money: S.money, cul: S.culture, rep: S.rep, img: S.image, tr: S.trust, mood: X.avgOf(S, 'mood'), lowm: S.members.filter(m => m.mood < 30).length }); if (S.y >= years) return S; X.nextYear(S);
+  }
+}
+const N = +process.argv[2] || 60;
+if (process.argv[1].endsWith('balance.mjs')) for (const st of ['good', 'casual', 'open']) {
+  const a = Array.from({ length: N }, () => game(st)); console.log('==', st);
+  for (let y = 0; y < 10; y++) { const h = a.map(s => s.history[y]), m = k => (h.reduce((x, r) => x + (+r[k] || 0), 0) / N).toFixed(0), c = {}; h.forEach(r => { const k = r.div[0] + r.i + (r.medal === '金賞' ? '金' : ''); c[k] = (c[k] || 0) + 1; }); const en = {}; h.forEach(r => { const k = r.ens ? '県支全'[r.ens.i] + r.ens.medal[0] : '-'; en[k] = (en[k] || 0) + 1; }); console.log(`${y + 1}年 人${m('n')} 力${m('ab')} まとまり${m('u')} 完${m('pc')} 点${m('sc')} ★${m('lv')} 総合${m('total')} 客${m('come')} 満${m('sat')} 退${m('quit')} 気${m('mood')}低${m('lowm')} 金${m('money')} 文${m('cul')} 評${m('rep')} 印${m('img')} 信${m('tr')}`, JSON.stringify(c), JSON.stringify(en)); }
+  const e = {}; a.forEach(s => { const k = X.ending(s)[0]; e[k] = (e[k] || 0) + 1; }); console.log(JSON.stringify(e));
+}
