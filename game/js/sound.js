@@ -11,7 +11,7 @@ function kit(c) { // 使い回す材料
   return { noise: n, wave };
 }
 function room(c, place, out) { // 場所の響き:ホールは長く、屋外はほとんど響かない
-  const inp = c.createGain(), dry = c.createGain(); inp.connect(dry).connect(out); const [len, wet] = { hall: [2.1, .34], room: [.55, .16], camp: [.5, .07], yard: [.3, .05], park: [.7, .08] }[place] || [.5, .12];
+  const inp = c.createGain(), dry = c.createGain(); inp.connect(dry).connect(out); const [len, wet] = { gym: [1.7, .3], comm: [.75, .15], civic: [1.5, .26], art: [2, .31], harbor: [2.3, .33], grand: [2.8, .38], room: [.55, .16], camp: [.5, .07], yard: [.3, .05], park: [.7, .08] }[place] || [.5, .12];
   const b = c.createBuffer(2, c.sampleRate * len, c.sampleRate); for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 2.6; }
   const v = c.createConvolver(), w = c.createGain(); v.buffer = b; w.gain.value = wet; inp.connect(v).connect(w).connect(out); return inp;
 }

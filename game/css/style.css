@@ -90,3 +90,5 @@ dialog p{font-size:15px;margin-top:10px}
 #skipPlay{position:absolute;right:16px;bottom:calc(24px + env(safe-area-inset-bottom,0px));padding:8px 20px;z-index:2}#skipPlay[hidden]{display:none}.hear{flex-wrap:wrap}.hear button{flex:1 1 30%;padding:6px 4px;font-size:14px}
 .atPark header dl{display:none}
 dialog form button{flex:none;white-space:nowrap}.row.hear{margin-top:10px}.row.hear button{flex:1 1 30%}
+#tour{position:absolute;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:520px;margin:auto;background:var(--paper,#fffaf0);border:2px solid var(--ink);border-radius:18px;padding:12px 14px;pointer-events:auto;z-index:2}#tour[hidden]{display:none}#tour p{margin:0 0 10px;font-size:14px;line-height:1.6}#tour p b{display:block;font-size:17px}#tour .row{display:flex;gap:8px;margin-bottom:8px}#tour .row button{flex:1;padding:6px 4px;font-size:14px;white-space:nowrap}#tour>button{width:100%}
+.away #marks{visibility:hidden}

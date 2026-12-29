@@ -1,4 +1,4 @@
-// 教室の外の場所:演奏会のホールと、お祭りなどの屋外
+// 教室の外の場所:合宿所と、お祭りなどの屋外。ホールは hall.js
 import * as T from '../vendor/three.module.min.js';
 import { merge, box, cyl, ball, toon } from './parts.js';
 import { CENTER, flat } from './room.js';
@@ -6,20 +6,6 @@ const Q = Math.PI / 2, W = -7.5, E = 5.8, M = (W + E) / 2, L = E - W, HAIRS = ['
 const guest = (add, x, y, z, i) => { add(ball(.3, 10), HAIRS[i * 5 % 7], [x, y + .62, z]); add(cyl(.2, .3, .5, 10), TOPS[i * 7 % 6], [x, y + .2, z]); };
 const done = (a, g = new T.Group()) => { const m = new T.Mesh(merge(a), toon); m.castShadow = m.receiveShadow = true; g.add(m); return { group: g, dispose() { m.geometry.dispose(); } }; };
 
-export function buildHall() {
-  flat(); const a = [], add = (...x) => a.push(x); let k = 0;
-  add(box(70, .1, 70), '#4a2c3a', [0, -1.5, 0]); add(box(L, 1.3, L), '#8f5a34', [M, -.68, M]); add(box(L, .06, L), '#e0ab70', [M, 0, M]);
-  for (let i = 0; i < 9; i++) add(box(L, .01, .03), '#c8915a', [M, .035, W + (i + .5) * L / 9]);
-  // 反響板
-  for (let i = 0; i < 5; i++) { const p = W + (i + .5) * L / 5, c = i % 2 ? '#f0d3a4' : '#e6c491'; add(box(.3, 6, L / 5 - .08), c, [W - .2, 3, p], [0, i % 2 ? .06 : -.06, 0]); add(box(L / 5 - .08, 6, .3), c, [p, 3, W - .2], [0, i % 2 ? .06 : -.06, 0]); }
-  // 緞帳
-  for (let i = 0; i < 7; i++) { add(cyl(.26, .3, 6.4, 9), i % 2 ? '#b8322f' : '#a32a2c', [W - .2, 3.1, E + .3 + i * .42]); add(cyl(.26, .3, 6.4, 9), i % 2 ? '#b8322f' : '#a32a2c', [E + .3 + i * .42, 3.1, W - .2]); }
-  for (let i = 0; i < 9; i++) { add(cyl(.06, .1, .12, 8), '#ffe9a8', [E - .15, .08, W + 1 + i * 1.45]); add(cyl(.06, .1, .12, 8), '#ffe9a8', [W + 1 + i * 1.45, .08, E - .15]); }
-  add(cyl(.72, .78, .24, 28), '#7d3b3b', [CENTER[0], .12, CENTER[1]]);
-  // 客席
-  for (let r = 0; r < 5; r++) for (let i = 0; i < 12 + r; i++) for (const s of [0, 1]) { const u = E + 2 + r * 1.35, v = W + 1.2 + i * 1.12; if (s && v > E + 1) continue; const [x, z] = s ? [v, u] : [u, v], y = -1.35 + r * .04; add(box(.8, .7, .8), '#8e2f3c', [x, y + .2, z]); if ((i * 7 + r * 3 + s * 5) % 6) guest(add, x, y + .45, z, k++); }
-  return done(a);
-}
 export function buildCamp() {
   flat(); const a = [], add = (...x) => a.push(x);
   add(cyl(60, 60, .1, 40), '#9cc97a', [0, -.16, 0]); add(box(L - .5, .16, L - .5), '#c99a66', [M, -.07, M]); for (let i = 0; i < 12; i++) add(box(L - .5, .01, .04), '#a87848', [M, .02, W + .5 + i * 1.08]);

@@ -43,13 +43,13 @@ export const EVENTS = [
   { id: 'junior', w: at(6, 2), name: '中学校での演奏', like: ['ポップ', '本格'], pay: 0, car: 15000, image: 9, trust: 3, place: 'yard', text: '来年の新入部員につながるかもしれません。' },
   { id: 'baseball', best: 'saints', w: at(7, 2), name: '野球応援', must: true, like: ['ポップ', '本格', '式典'], image: 5, mood: 5, tired: 12, place: 'park', text: 'アルプススタンドから、選手に音を届けます。暑い日なので、疲れがたまります。' },
   { id: 'summer', w: at(8, 1), name: '夏まつり', like: ['懐かしい', 'ポップ'], pay: 30000, car: 15000, trust: 8, tired: 5, place: 'yard', text: '大会の時期と重なります。無理は禁物です。' },
-  { id: 'culture', w: at(9, 2), name: '文化祭', must: true, like: ['ポップ', '子ども向け'], image: 8, mood: 7, place: 'hall', text: '全校生徒の前で演奏します。' },
-  { id: 'senior', best: 'furusato', w: at(9, 3), name: '敬老会での演奏', like: ['懐かしい', '式典'], pay: 20000, car: 15000, trust: 9, skill: 4, place: 'hall', text: '懐かしい曲が喜ばれます。' },
-  { id: 'city', w: at(10, 2), name: '市の音楽祭', like: ['本格'], pay: 0, car: 15000, rep: 9, trust: 3, place: 'hall', text: '耳の肥えたお客さんが集まります。' },
+  { id: 'culture', w: at(9, 2), name: '文化祭', must: true, like: ['ポップ', '子ども向け'], image: 8, mood: 7, place: 'gym', text: '全校生徒の前で演奏します。' },
+  { id: 'senior', best: 'furusato', w: at(9, 3), name: '敬老会での演奏', like: ['懐かしい', '式典'], pay: 20000, car: 15000, trust: 9, skill: 4, place: 'comm', text: '懐かしい曲が喜ばれます。' },
+  { id: 'city', w: at(10, 2), name: '市の音楽祭', like: ['本格'], pay: 0, car: 15000, rep: 9, trust: 3, place: 'civic', text: '耳の肥えたお客さんが集まります。' },
   { id: 'element', best: 'kirakira', w: at(11, 2), name: '小学校の音楽教室', like: ['子ども向け', 'ポップ'], pay: 20000, car: 15000, trust: 9, image: 3, place: 'yard', text: '子どもたちが楽しみに待っています。' },
   { id: 'xmas', best: 'jingle', w: at(12, 3), name: 'クリスマス演奏', like: ['ポップ', '懐かしい'], pay: 30000, car: 15000, trust: 6, image: 4, place: 'yard', text: '商店街の冬の恒例行事です。' },
-  { id: 'joint', w: at(2, 2), name: '合同演奏会', like: ['本格', 'ポップ'], pay: 0, car: 15000, rep: 6, skill: 3, mood: 3, place: 'hall', text: 'ほかの学校と一緒に、互いの音から学びます。' },
-  { id: 'gradu', best: 'hotaru', w: at(3, 1), name: '卒業式の演奏', must: true, like: ['式典'], trust: 5, mood: 2, place: 'hall', text: '3年生を送り出す大切な演奏です。' },
+  { id: 'joint', w: at(2, 2), name: '合同演奏会', like: ['本格', 'ポップ'], pay: 0, car: 15000, rep: 6, skill: 3, mood: 3, place: 'art', text: 'ほかの学校と一緒に、互いの音から学びます。' },
+  { id: 'gradu', best: 'hotaru', w: at(3, 1), name: '卒業式の演奏', must: true, like: ['式典'], trust: 5, mood: 2, place: 'gym', text: '3年生を送り出す大切な演奏です。' },
 ];
 // 部門:小編成は代表になりやすいが、支部大会が最後。easy=各大会でどれだけ点の目安が下がるか
 export const DIVS = {
@@ -74,4 +74,5 @@ export const BUDGETS = {
 };
 export const truck = n => n > 36 ? 80000 : n > 20 ? 50000 : 40000; // 楽器を運ぶトラック代
 export const LIFE = 5; // 楽器は5年で古くなり、1段階下がる
-export const HALLS = [[300, 80000], [600, 150000], [1000, 300000]];
+export const HALLS = [[300, 80000, 'comm'], [600, 150000, 'civic'], [1000, 300000, 'art']]; // 席数、料金、会場(hall.js)
+export const STAGES = ['civic', 'art', 'harbor', 'grand'], ENSTAGES = ['civic', 'art', 'grand']; // 大会ごとの会場

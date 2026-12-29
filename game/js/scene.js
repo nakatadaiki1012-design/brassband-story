@@ -2,11 +2,13 @@
 import * as T from '../vendor/three.module.min.js';
 import { buildRoom, stand } from './room.js';
 import { buildPark } from './park.js';
-import { buildHall, buildYard, buildCamp } from './stage.js';
+import { buildYard, buildCamp } from './stage.js';
+import { buildHall, isHall } from './hall.js';
 import { buildBand, depth } from './band.js';
 export const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const V = document.getElementById('view');
 let renderer, scene, cam, hemi, sun, room, band, place = '', size = 6, ratio = 1, evening = false, mode = 'idle', focus = null, shot = 'front', onTap = () => {}, onFrame = () => {}, onFps = () => {};
+let push = 0; // ホールに入った直後、引いた位置から近づく
 const view = { yaw: 0, zoom: 1 }, notes = [], P = new T.Vector3();
 
 export function init(o) {
@@ -20,9 +22,10 @@ export function init(o) {
   addEventListener('resize', fit);
 }
 function light() {
-  const e = evening && place !== 'hall', h = place === 'hall';
-  scene.background = new T.Color(h ? '#2c1c2a' : e ? '#f8b98c' : '#cdebf7'); scene.fog = new T.Fog(scene.background, 62, 120);
-  sun.color.set(h ? '#ffe2b0' : e ? '#ffb888' : '#fff3d8'); sun.intensity = h ? 2.4 : e ? 1.9 : 2.1; hemi.color.set(h ? '#ffe9d8' : e ? '#ffe2dc' : '#ffffff'); hemi.groundColor.set(h ? '#7a4a5a' : e ? '#c0a0b8' : '#e9c9a4'); hemi.intensity = h ? 1 : e ? 1.35 : 1.5;
+  const k = room.air; if (k) { scene.background = new T.Color(k.bg); scene.fog = new T.Fog(k.fog, 62, 120); sun.color.set(k.sun); sun.intensity = k.s; hemi.color.set(k.sky); hemi.groundColor.set(k.land); hemi.intensity = k.h; return; }
+  const e = evening;
+  scene.background = new T.Color(e ? '#f8b98c' : '#cdebf7'); scene.fog = new T.Fog(scene.background, 62, 120);
+  sun.color.set(e ? '#ffb888' : '#fff3d8'); sun.intensity = e ? 1.9 : 2.1; hemi.color.set(e ? '#ffe2dc' : '#ffffff'); hemi.groundColor.set(e ? '#c0a0b8' : '#e9c9a4'); hemi.intensity = e ? 1.35 : 1.5;
   if (room.glass) { room.glass.color.set(e ? '#ffc27a' : '#bfe6fa'); room.beam.color.set(e ? '#ffab4d' : '#fff1b8'); room.beam.opacity = e ? .5 : .3; }
 }
 export function setTime(e) { evening = e; light(); fit(); }
@@ -30,21 +33,33 @@ export const getTime = () => evening;
 // where: room(0〜2の段階) hall yard  roster: 部員の一覧、または見え方を試す人数
 export function setScene(where, roster, o = {}) {
   if (Array.isArray(roster)) roster = roster.slice(0, 56); shot = 'front'; room?.shot?.(shot); const far = where === 'park' ? depth(roster) : 0; if (far) stand();
-  const key = where === 'room' ? 'room' + (Array.isArray(roster) ? (roster.length > 34 ? 2 : roster.length > 20 ? 1 : 0) + '-' + Math.min(6, o.trophies || 0) : '2-6') : where + (far || '');
-  if (key !== place) { if (room) { scene.remove(room.group); room.dispose(); } place = key; room = where === 'hall' ? buildHall() : where === 'park' ? buildPark(far) : where === 'yard' ? buildYard() : where === 'camp' ? buildCamp() : buildRoom(+key[4], +key.slice(6)); scene.add(room.group); light(); }
+  const key = where === 'room' ? 'room' + (Array.isArray(roster) ? (roster.length > 34 ? 2 : roster.length > 20 ? 1 : 0) + '-' + Math.min(6, o.trophies || 0) : '2-6') : where + (far || '') + (isHall(where) ? JSON.stringify(o.hall || 0) + (roster.length > 13) : '');
+  if (key !== place) { if (room) { scene.remove(room.group); room.dispose(); } place = key; room = isHall(where) ? buildHall(where, { n: roster.length, ...o.hall }) : where === 'park' ? buildPark(far) : where === 'yard' ? buildYard() : where === 'camp' ? buildCamp() : buildRoom(+key[4], +key.slice(6)); scene.add(room.group); push = room.hall && !still ? 1 : 0; light(); }
   if (band) { scene.remove(band.group); band.dispose(); }
   band = Array.isArray(roster) ? buildBand(roster.length, roster, where === 'park') : buildBand(roster); size = Array.isArray(roster) ? roster.length : roster; scene.add(band.group); if (o.solo) band.teacher.root.scale.setScalar(0); fit();
 }
-export const setShot = s => { shot = s; room.shot?.(s); fit(); }; // front:部員を正面から field:部員の後ろからグラウンドを見る
+export const setShot = s => { shot = s; if (room.hall && !still) push = .5; room.shot?.(s); fit(); }; // front:部員を正面から field:部員の後ろからグラウンドを見る
 export const park = () => room.park ? room : null;
 export function setMode(m, f = null) { mode = m; focus = f; }
-export function fit() {
-  const w = innerWidth, h = innerHeight; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); cam.aspect = w / h; const tall = h > w * 1.2, field = room?.park && shot === 'field'; cam.fov = field ? (tall ? 42 : 36) : 26; const t = Math.tan(cam.fov * Math.PI / 360);
+export const load = () => ({ ...renderer.info.render, ...renderer.info.memory });
+export const hall = () => room.hall ? room : null;
+export function fit() { renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight, false); aim(); }
+function aim() {
+  const w = innerWidth, h = innerHeight; cam.aspect = w / h; const tall = h > w * 1.2, field = room?.park && shot === 'field'; cam.fov = field ? (tall ? 42 : 36) : 26; const t = Math.tan(cam.fov * Math.PI / 360);
+  if (room?.hall) return hallView(w, h, tall);
   const wide = size < 12 ? 9.6 : size < 22 ? 11 : size < 41 ? 12.6 : 14.5, c = size < 12 ? .9 : size < 22 ? .4 : size < 41 ? -.6 : -1.4, d = Math.max(14 / (2 * t), wide / (2 * t * cam.aspect)) / view.zoom, yaw = Math.PI / 4 + view.yaw, pitch = room?.park ? (tall ? .5 : .44) : tall ? .76 : .68;
   if (field) { const back = tall ? 25 : 19, q = back / Math.SQRT2; cam.position.set(c - q + view.yaw * 14, tall ? 20 : 15.5, c - q - view.yaw * 14); cam.lookAt(c + 15, tall ? 0 : -1, c + 15); scene.fog.near = 90; scene.fog.far = 190; cam.setViewOffset(w, h, 0, 0, w, h); return cam.updateProjectionMatrix(); }
   cam.position.set(c + Math.sin(yaw) * Math.cos(pitch) * d, .4 + Math.sin(pitch) * d, c + Math.cos(yaw) * Math.cos(pitch) * d); scene.fog.near = d + 18; scene.fog.far = d + 70;
   cam.lookAt(c, room?.park ? 2.4 : .4, c); cam.setViewOffset(w, h, 0, tall ? -h * .03 : Math.min(30, h * .03), w, h); cam.updateProjectionMatrix();
 }
+// ホールの見方。front:客席から舞台へ house:舞台の奥から客席へ
+function hallView(w, h, tall) {
+  const e = push * push * (3 - 2 * push), at = (x, y, z) => [3.4 + (x + z) * Math.SQRT1_2, y, 3.4 + (z - x) * Math.SQRT1_2];
+  if (shot === 'house') { cam.fov = tall ? 50 : 38; const n = size < 12 ? -12 : size < 22 ? -14 : -17.5; cam.position.set(...at(view.yaw * 16, (tall ? 11.5 : 9) - e * 1.5, (tall ? n - 2 : n) - e * 1.5)); cam.lookAt(...at(-view.yaw * 6, tall ? 1.6 : 2, 15)); scene.fog.near = 90; scene.fog.far = 190; cam.setViewOffset(w, h, 0, 0, w, h); return cam.updateProjectionMatrix(); }
+  cam.fov = 26; const t = Math.tan(13 * Math.PI / 180), wide = (size < 12 ? 11.5 : size < 22 ? 13 : size < 41 ? 14.2 : 16) * (1 + e * .4), z = size < 12 ? -3 : size < 22 ? -3.6 : size < 41 ? -4.6 : -5.6, d = Math.max((size < 22 ? 17 : 20) * (1 + e * .35) / (2 * t), wide / (2 * t * cam.aspect)) / view.zoom, yaw = view.yaw * .62, p = tall ? .5 : .42;
+  cam.position.set(...at(Math.sin(yaw) * Math.cos(p) * d, 2 + Math.sin(p) * d, z + Math.cos(yaw) * Math.cos(p) * d)); scene.fog.near = d + 40; scene.fog.far = d + 120; cam.far = 320; cam.lookAt(...at(0, 2, z)); cam.setViewOffset(w, h, 0, tall ? h * .06 : -h * .02, w, h); cam.updateProjectionMatrix();
+}
+export const clap = q => room.clap?.(q);
 export const zoomBy = k => { view.zoom = Math.max(.7, Math.min(2.6, view.zoom * k)); fit(); };
 export function screen(m, y) { m.head.getWorldPosition(P); P.y += y; P.project(cam); return [(P.x + 1) / 2 * innerWidth, (1 - P.y) / 2 * innerHeight]; }
 export const find = id => band.members.find(m => m.data && m.data.id === id);
@@ -68,6 +83,7 @@ export function run(getMood) {
     requestAnimationFrame(loop); const raw = (ms - last) / 1000, dt = Math.max(0, Math.min(.05, raw)), playing = ['ensemble', 'tone', 'sing', 'part'].includes(mode) && !still; last = ms;
     band.update(ms / 1000, dt, { mode, focus, ...getMood(), still });
     for (const n of notes) { const u = n.userData; u.p += dt * .42; if (u.p > 1) { u.p -= 1; const l = band.members.filter(m => m.inst && m.play > .5); u.m = l[Math.random() * l.length | 0]; } n.visible = !!(playing && u.m && band.members.includes(u.m)); if (n.visible) { const r = u.m.root.position; n.position.set(r.x + Math.sin(u.p * 6 + u.m.seed * 9) * .22, r.y + 1.7 + u.p * 1.5, r.z); n.material.opacity = Math.min(1, u.p * 6) * (1 - u.p); } }
+    if (push > 0 && room.hall) { push = Math.max(0, push - dt / 4.5); aim(); }
     room.update?.(ms / 1000, playing, still); renderer.render(scene, cam); onFrame();
     if (raw > 0 && raw < 1) { acc += raw; frames++; }
     if (acc > 1.5) { const f = frames / acc; onFps(f); acc = frames = 0; slow = f < 28 ? slow + 1 : 0; if (slow > 1) { slow = 0; if (ratio > 1) { ratio = 1; fit(); } else sun.castShadow = false; } }
