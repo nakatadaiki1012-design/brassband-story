@@ -1,35 +1,39 @@
 // 自動で部を育てる。場面のお試しと、難しさの確認(tools/balance.mjs)で使う
 import * as X from './sim.js'; import { SONGS, EVENTS, WHEN, PARTS, truck } from './data.js';
 const base = ['tone', 'rhythm', 'pitch', 'scale', 'listen'], tunes = ['rocket', 'shop', 'forest', 'sail'];
+const off = k => typeof process !== 'undefined' && (process.env.OFF || '').split(',').includes(k); /* 測定用:OFF=talk,buy のように、上手な進め方から要素を外す */
 export function week(S, style = 'good') {
   const aide = style === 'aide', good = !['casual', 'spam', 'even', 'aide'].includes(style); /* aide:副顧問の助言のとおりにだけ進める人 */
-  const w = S.w; if (w === 0 && S.y > 1) X.setBudget(S, !good ? 'save' : S.money > 500000 ? 'teach' : 'save'); if (w === WHEN.join) X.join(S);
-  if (w === WHEN.song) { const n = S.members.length, b = X.band(S).reduce((a, c) => a + c) / 5; S.div = style === 'open' || n > 30 || b > 44 ? 'open' : 'small'; const v = g => { const f = X.fit(S, g), ff = f.gaps.map(d => d + 9), sh = g.w.reduce((a, q, i) => a + Math.max(0, -ff[i]) * q, 0) / g.w.reduce((a, c) => a + c); return f.bonus + f.thin + f.mud + f.dull + f.key - sh * 1.5; }; S.song = [...SONGS].sort((a, b) => v(b) - v(a))[0].id; X.plan(S).ens = 'song'; }
+  /* 上手な人は、この先の大会の遠征費を取っておく(去年進んだ大会の1つ先まで) */
+  const keep = () => { if (!good || off('save')) return 0; const L = X.contests(S), top = Math.min(L.length - 1, (S.history.at(-1)?.i ?? 0) + 1); let v = 0; for (let j = S.contests.length; j <= top; j++) { if (j && S.contests[j - 1] && !S.contests[j - 1].go) break; const t = X.tripCost(S, L[j]); v += j === 3 ? t - Math.min(Math.round(S.trust) * 12000, Math.round(t * .8 / 1000) * 1000) : t; } return v + (S.concert ? 0 : 130000); };
+  const w = S.w; if (w === 0 && S.y > 1) X.setBudget(S, !good || off('budget') ? 'save' : S.money > 500000 ? 'teach' : 'save'); if (w === WHEN.join) X.join(S);
+  if (w === WHEN.song) { const n = S.members.length, b = X.band(S).reduce((a, c) => a + c) / 5; S.div = style === 'open' || n > 30 || b > 44 ? 'open' : 'small'; const v = g => { const f = X.fit(S, g), ff = f.gaps.map(d => d + 9), sh = g.w.reduce((a, q, i) => a + Math.max(0, -ff[i]) * q, 0) / g.w.reduce((a, c) => a + c); return f.bonus + f.thin + f.mud + f.dull + f.key - sh * 1.5; }; S.song = [...SONGS].sort((a, b) => v(b) - v(a))[0].id; if (off('song')) S.song = [...SONGS].filter(g => g.lv === Math.min(5, S.y < 3 ? 3 : S.y < 6 ? 4 : 5)).sort((a, b) => v(b) - v(a))[0].id; /* 背伸びした曲を選ぶ人 */ X.plan(S).ens = 'song'; }
   if (w === WHEN.team && S.members.length > (S.div === 'small' ? 30 : 55)) X.setTeam(S, 'skill');
-  if (w === WHEN.team) S.camp = S.money > 150000 + S.members.length * 6000 ? 2 : S.money > 120000 ? 1 : 0;
+  if (w === WHEN.team) S.camp = off('camp') ? 0 : S.money - keep() > 150000 + S.members.length * 6000 ? 2 : S.money - keep() > 120000 ? 1 : 0;
   if (w === WHEN.leader) X.setLeader(S, X.leaders(S)[0] || S.members[0]);
-  if (w === WHEN.plan) { const h = S.members.length > 35 && S.money > 500000 ? 1 : 0; S.concert = { hall: h, price: 0, deco: 1, ad: 50 }; X.pay(S, '定期演奏会の費用', -(h ? 150000 : 80000) - 40000 - truck(S.members.length)); }
+  if (w === WHEN.plan) { const h = S.members.length > 35 && S.money > 500000 ? 1 : 0; S.concert = { hall: h, price: 0, deco: 1, ad: 50 }; const cost = (h ? 150000 : 80000) + 40000 + truck(S.members.length); if (cost > S.money) { X.pay(S, '保護者会からの援助', cost - S.money); S.trust = Math.max(0, S.trust - 5); } /* 足りない分は保護者会が出すが、信頼が下がる(main.js と同じ) */ X.pay(S, '定期演奏会の費用', -cost); }
   if (w === WHEN.ens) { const t = X.ensTeams(S).at(-1); if (t) X.ensEnter(S, t.id, 'skill'); }
-  if (w === 0 && S.y > 1) for (const p of Object.keys(PARTS)) if (S.members.some(m => m.inst === p) && X.gearCost(S, p) < S.money - 300000) X.buy(S, p);
+  if (w === 0 && S.y > 1) for (const p of Object.keys(PARTS)) if (!off('buy') && S.members.some(m => m.inst === p) && X.gearCost(S, p) < S.money - (good ? Math.max(100000, keep()) : 300000)) X.buy(S, p);
   const T = X.avgOf(S, 'tired'), L = X.contests(S), i = S.contests.length, on = i < L.length && (!i || S.contests[i - 1].go), b = X.band(S), g = S.song && X.fit(S, X.song(S)).gaps, weak = () => { const a = g || b; return base[a.indexOf(Math.min(...a))]; };
   if (w === WHEN.camp && S.camp) X.camp(S, 'song'); else {
     const P = X.plan(S), sloppy = !good && !aide && Math.random() < .45, own = Object.keys(PARTS).filter(p => S.members.some(m => m.inst === p)); let c, o;
-    if (on && S.song) P.ens = 'song'; else if (w % 3 === 0) P.ens = tunes[(w / 3 | 0) % 4]; if (good) P.ind = weak();
-    const f = S.song && X.fit(S, X.song(S)); if (good && P.part !== 'ens') P.part = on && S.song && S.piece < f.cap - 5 ? 'section' : 'hot';
-    if (T > 48) c = 'rest'; else if (sloppy) c = ['ind', 'part', 'ens', 'even'][Math.random() * 4 | 0]; else if (w < 2) c = 'invite'; else if (on && w > 7 && S.piece < f.cap - 3) c = ['part', 'ens', 'ind'][w % 3]; else if (w > 38) c = ['ens', 'part', 'ens', 'ind'][w % 4]; else c = ['ind', 'part', 'ind', 'part', 'ens'][w % 5];
+    if (on && S.song) P.ens = 'song'; else if (w % 3 === 0) P.ens = tunes[(w / 3 | 0) % 4]; if (good && !off('weak')) P.ind = weak();
+    const f = S.song && X.fit(S, X.song(S)); if (good && !off('section') && P.part !== 'ens') P.part = on && S.song && S.piece < f.cap - 5 ? 'section' : 'hot';
+    if (T > (off('rest') ? 75 : 48)) c = 'rest'; else if (sloppy) c = ['ind', 'part', 'ens', 'even'][Math.random() * 4 | 0]; else if (w < 2 && !off('invite')) c = 'invite'; else if (on && w > 7 && S.piece < f.cap - 3) c = ['part', 'ens', 'ind'][w % 3]; else if (w > 38) c = ['ens', 'part', 'ens', 'ind'][w % 4]; else c = ['ind', 'part', 'ind', 'part', 'ens'][w % 5];
     if (aide) { const nx = on && L[i], gp = b.indexOf(Math.min(...b)); c = ['ind', 'part', 'ens'][w % 3]; P.ind = base[gp]; P.part = 'hot'; /* 上にある助言ほど急ぎ(main.js の TIPS と同じ順) */
       if (w === 0 && S.y === 1) c = 'ind'; else if (w < WHEN.join) c = w % 2 ? 'invite' : 'ens'; else if (T >= 50 || nx && nx.w - w <= 1 && T > 38) c = 'rest'; else if (nx && S.song && nx.w - w <= 3 && S.piece < f.cap - 3) { c = 'ens'; P.ens = 'song'; }
       else if (nx && S.song && S.piece >= f.cap - 1) { c = 'ind'; P.ind = base[f.gaps.indexOf(Math.min(...f.gaps))]; } else if (w <= WHEN.join + 3) { c = 'ind'; P.ind = 'tone'; } else if (S.money < 60000 && !S.slack) c = 'bazaar';
       else if (S.unity < 35) { c = 'part'; P.part = 'section'; } else if (X.ensNext(S) && S.ens.prep < 60) { c = 'part'; P.part = 'ens'; } else if (c === 'part' && S.money > 150000 && w % 2) { c = 'proPart'; o = own.sort((a, b) => (S.lesson[a] || 0) - (S.lesson[b] || 0))[0]; } }
+    if (off('rotate') && ['ind', 'part', 'ens'].includes(c)) c = 'even';
     if (style === 'spam') c = T > 48 ? 'rest' : 'ens'; if (style === 'even') c = T > 48 ? 'rest' : 'even';
-    if (good && S.money > (S.y < 3 ? 200000 : 450000) && w > 3 && c === 'part' && w % 2) { c = 'proPart'; o = own.sort((a, b) => (S.lesson[a] || 0) - (S.lesson[b] || 0))[0]; }
+    if (good && !off('pro') && S.money - keep() > 60000 && w > 3 && c === 'part' && w % 2) { c = 'proPart'; o = own.sort((a, b) => (S.lesson[a] || 0) - (S.lesson[b] || 0))[0]; }
     if (!aide && S.money < 60000 && (c === 'ind' || w > 38 && w % 3 === 1)) c = 'bazaar';
     X.practice(S, c, o);
     { const now = S.y * 48 + w; if (good && S.seeAt !== Infinity && ['ind', 'part', 'ens', 'even'].includes(c) && now - (S.seeAt ?? -9) >= 5 && Math.random() < .3) { S.seeAt = now; const M = X.active(S), m = M[Math.random() * M.length | 0]; if (m) X.watch(S, m.id, [0, 1, 2, 3, 4].sort((a, b) => m.sk[a] - m.sk[b])[Math.random() * 2 | 0], 1.2); } } /* 練習を見てください */
   }
-  if (aide && !process.env.TALK ? S.members.some(m => m.mood < 28) : good || aide || w % 2) X.talkTo(S, [...S.members].sort((a, b) => a.mood - b.mood)[0], good || aide ? 'listen' : 'praise');
-  for (const e of EVENTS) if (e.w === w && (e.must || w % 2)) X.show(S, e, Object.keys(S.tunes).sort((a, b) => S.tunes[b] - S.tunes[a])[0]);
-  if (on && L[i].w === w) { const c = L[i]; X.pay(S, `${c.name}の参加費と移動`, -X.tripCost(S, c)); if (i === 3) X.pay(S, '全国大会の遠征支援', S.trust * 12000); const s = X.contestScore(S, good ? 1.5 : aide ? .8 : 0); S.sc = s; X.judge(S, i, s.score); }
+  if (aide ? S.members.some(m => m.mood < 28) : good || w % 2) if (!off('talk')) X.talkTo(S, [...S.members].sort((a, b) => a.mood - b.mood)[0], good || aide ? 'listen' : 'praise');
+  for (const e of EVENTS) if (e.w === w && (e.must || w % 2 && !off('events'))) X.show(S, e, Object.keys(S.tunes).sort((a, b) => S.tunes[b] - S.tunes[a])[0]);
+  if (on && L[i].w === w) { const c = L[i], trip = X.tripCost(S, c); if (i === 3) X.pay(S, '全国大会の遠征支援', Math.min(Math.round(S.trust) * 12000, Math.round(trip * .8 / 1000) * 1000)); if (S.money < trip + 15000) { S.debt = (S.debt || 0) + trip + 15000 - S.money; S.trust = Math.max(0, S.trust - 8); X.pay(S, '緊急の募金', trip + 15000 - S.money); S.image = Math.max(0, S.image - 6); S.members.forEach(m => m.mood = Math.max(5, m.mood - 6)); } /* お金が足りないときは緊急の募金(main.js と同じ) */ X.pay(S, `${c.name}の参加費と移動`, -trip); const s = X.contestScore(S, good ? (off('cue') ? 0 : 1.5) : aide ? .8 : 0); S.sc = s; X.judge(S, i, s.score); }
   if (X.ensNext(S)?.w === w) X.ensPlay(S, 1);
   if (w === WHEN.concert) X.concert(S, Object.keys(S.tunes).slice(-3).concat('song'));
   for (const m of X.endWeek(S).leave) if (!X.persuade(m)) X.quit(S, m);
