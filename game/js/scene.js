@@ -46,11 +46,17 @@ export function setMode(m, f = null) { mode = m; focus = f; }
 export const load = () => ({ ...renderer.info.render, ...renderer.info.memory });
 export const hall = () => room.hall ? room : null;
 export function fit() { renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight, false); aim(); }
+const LT = new T.Vector3(), OFF = new T.Vector3(), look = (x, y, z) => { LT.set(x, y, z); cam.lookAt(x, y, z); };
+/* ホールと野球場でも、話している人に寄る:見る先をその人へ移し、カメラを近づける */
 function aim() {
+  aim0(); const far = room?.hall || room?.park && shot === 'field'; if (!far || sp <= 0) return;
+  const z = sp * sp * (3 - 2 * sp); OFF.copy(cam.position).sub(LT); const d = OFF.length(), near = Math.min(d, room.hall ? 14 : 13), tall = innerHeight > innerWidth * 1.2; LT.lerp(SQ.copy(SP).setY(SP.y - (room.hall ? (tall ? .5 : 0) : tall ? 1.6 : .4)), z); cam.position.copy(LT).addScaledVector(OFF, (d + (near - d) * z) / d); if (room.hall && shot !== 'house') cam.position.y += 4.5 * z; cam.lookAt(LT);
+}
+function aim0() {
   const w = innerWidth, h = innerHeight; cam.aspect = w / h; const tall = h > w * 1.2, field = room?.park && shot === 'field'; cam.fov = field ? (tall ? 42 : 36) : 26; const t = Math.tan(cam.fov * Math.PI / 360);
   if (room?.hall) return hallView(w, h, tall);
   const wide = size < 12 ? 9.6 : size < 22 ? 11 : size < 41 ? 12.6 : 14.5, c = size < 12 ? .9 : size < 22 ? .4 : size < 41 ? -.6 : -1.4, d = Math.max(14 / (2 * t), wide / (2 * t * cam.aspect)) / view.zoom, yaw = Math.PI / 4 + view.yaw, pitch = room?.park ? (tall ? .5 : .44) : tall ? .76 : .68;
-  if (field) { const back = tall ? 25 : 19, q = back / Math.SQRT2; cam.position.set(c - q + view.yaw * 14, tall ? 20 : 15.5, c - q - view.yaw * 14); cam.lookAt(c + 15, tall ? 0 : -1, c + 15); scene.fog.near = 90; scene.fog.far = 190; cam.setViewOffset(w, h, 0, 0, w, h); return cam.updateProjectionMatrix(); }
+  if (field) { const back = tall ? 25 : 19, q = back / Math.SQRT2; cam.position.set(c - q + view.yaw * 14, tall ? 20 : 15.5, c - q - view.yaw * 14); look(c + 15, tall ? 0 : -1, c + 15); scene.fog.near = 90; scene.fog.far = 190; cam.setViewOffset(w, h, 0, 0, w, h); return cam.updateProjectionMatrix(); }
   const z = sp * sp * (3 - 2 * sp), cx = c + (SP.x - c) * z, cz = c + (SP.z - c) * z, D = d / (1 + 1.7 * z);
   cam.position.set(cx + Math.sin(yaw) * Math.cos(pitch) * D, .4 + Math.sin(pitch) * D, cz + Math.cos(yaw) * Math.cos(pitch) * D); scene.fog.near = D + 18; scene.fog.far = D + 70;
   cam.lookAt(cx, (room?.park ? 2.4 : .4) + z * .6, cz); cam.setViewOffset(w, h, 0, (tall ? -h * .03 : Math.min(30, h * .03)) + z * h * (tall ? .2 : .14), w, h); cam.updateProjectionMatrix();
@@ -58,14 +64,14 @@ function aim() {
 // ホールの見方。front:客席から舞台へ house:舞台の奥から客席へ
 function hallView(w, h, tall) {
   const e = push * push * (3 - 2 * push), at = (x, y, z) => [3.4 + (x + z) * Math.SQRT1_2, y, 3.4 + (z - x) * Math.SQRT1_2];
-  if (shot === 'house') { cam.fov = tall ? 50 : 38; const n = size < 12 ? -12 : size < 22 ? -14 : -17.5; cam.position.set(...at(view.yaw * 16, (tall ? 11.5 : 9) - e * 1.5, (tall ? n - 2 : n) - e * 1.5)); cam.lookAt(...at(-view.yaw * 6, tall ? 1.6 : 2, 15)); scene.fog.near = 90; scene.fog.far = 190; cam.setViewOffset(w, h, 0, 0, w, h); return cam.updateProjectionMatrix(); }
+  if (shot === 'house') { cam.fov = tall ? 50 : 38; const n = size < 12 ? -12 : size < 22 ? -14 : -17.5; cam.position.set(...at(view.yaw * 16, (tall ? 11.5 : 9) - e * 1.5, (tall ? n - 2 : n) - e * 1.5)); look(...at(-view.yaw * 6, tall ? 1.6 : 2, 15)); scene.fog.near = 90; scene.fog.far = 190; cam.setViewOffset(w, h, 0, 0, w, h); return cam.updateProjectionMatrix(); }
   cam.fov = 26; const t = Math.tan(13 * Math.PI / 180), wide = (size < 12 ? 11.5 : size < 22 ? 13 : size < 41 ? 14.2 : 16) * (1 + e * .4), z = size < 12 ? -3 : size < 22 ? -3.6 : size < 41 ? -4.6 : -5.6, d = Math.max((size < 22 ? 17 : 20) * (1 + e * .35) / (2 * t), wide / (2 * t * cam.aspect)) / view.zoom, yaw = view.yaw * .62, p = tall ? .5 : .42;
-  cam.position.set(...at(Math.sin(yaw) * Math.cos(p) * d, 2 + Math.sin(p) * d, z + Math.cos(yaw) * Math.cos(p) * d)); scene.fog.near = d + 40; scene.fog.far = d + 120; cam.far = 320; cam.lookAt(...at(0, 2, z)); cam.setViewOffset(w, h, 0, tall ? h * .06 : -h * .02, w, h); cam.updateProjectionMatrix();
+  cam.position.set(...at(Math.sin(yaw) * Math.cos(p) * d, 2 + Math.sin(p) * d, z + Math.cos(yaw) * Math.cos(p) * d)); scene.fog.near = d + 40; scene.fog.far = d + 120; cam.far = 320; look(...at(0, 2, z)); cam.setViewOffset(w, h, 0, tall ? h * .06 : -h * .02, w, h); cam.updateProjectionMatrix();
 }
 export const clap = q => room.clap?.(q);
 export const zoomBy = k => { view.zoom = Math.max(.7, Math.min(2.6, view.zoom * k)); fit(); };
 export function screen(m, y) { m.head.getWorldPosition(P); P.y += y; P.project(cam); return [(P.x + 1) / 2 * innerWidth, (1 - P.y) / 2 * innerHeight]; }
-export function spot(c) { const id = c?.id, old = spotM; spotM = !c || !band || room?.hall || room?.park ? null : id === 'teacher' ? (band.teacher.root.scale.x ? band.teacher : null) : id === 'hinata' ? band.hero : id === 'usami' ? band.members.find(m => m.aide) : /^m\d/.test(id) ? find(+id.slice(1)) : null; spotM ||= null; if (spotM && (!old || still)) spotM.root.getWorldPosition(SP); if (still) { sp = spotM ? 1 : 0; aim(); } }
+export function spot(c) { const id = c?.id, old = spotM; spotM = !c || !band ? null : id === 'teacher' ? (band.teacher.root.scale.x ? band.teacher : null) : id === 'hinata' ? band.hero : id === 'usami' ? band.members.find(m => m.aide) : /^m\d/.test(id) ? find(+id.slice(1)) : null; spotM ||= null; if (spotM && (!old || still)) spotM.root.getWorldPosition(SP); if (still) { sp = spotM ? 1 : 0; aim(); } }
 export const find = id => band.members.find(m => m.data && m.data.id === id);
 
 const ptr = new Map(); let moved = 0, pinch = 0;
