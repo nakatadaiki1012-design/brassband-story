@@ -102,7 +102,7 @@ const fitSec = (sec, max) => Math.min(sec, max);
 function practiceSound(k, o) { // k:個人、パート、合奏 o:中身
   const id = S.song || 'school', fin = S.piece || S.tunes.school;
   if (k === 'ind') A.practice(o === 'own' ? 'scale' : o, S.members, { place: 'room', unity: S.unity, finish: 60 });
-  else if (k === 'ens' && (o === 'basic' || o === 'kadai')) A.practice('tone', S.members, { place: 'room', unity: S.unity, finish: 60 }); else if (k === 'ens') sound(o === 'song' ? S.song : o, 'room', o === 'song' ? S.piece : S.tunes[o] || 0);
+  else if (k === 'ens' && o === 'kadai') sound(X.kadai(S).id, 'room', S.set || 0); else if (k === 'ens' && o === 'basic') A.practice('tone', S.members, { place: 'room', unity: S.unity, finish: 60 }); else if (k === 'ens') sound(o === 'song' ? S.song : o, 'room', o === 'song' ? S.piece : S.tunes[o] || 0);
   else if (o === 'section') sound(id, 'room', fin); else if (o === 'ens') sound('eight', 'room', S.ens.prep, X.ensMembers(S)); else sound(id, 'room', fin, S.members.filter(m => m.inst === (o === 'hot' ? S.hot : o)));
 }
 
@@ -357,7 +357,7 @@ async function endOfWeek() {
 
 // ---- 週のはじめ ----
 async function chooseKadai() {
-  const id = await sheet(`<h2>課題曲を選ぶ</h2><p>本当の大会の課題曲は、毎年新しく作られる曲です。このゲームでは、昔からの名曲を課題曲に見立てています。<br>大編成の部は、その年の課題曲4曲から1つを選び、自由曲と一緒に演奏します。<b>大会の点の4割は課題曲</b>です。「合奏」の中身で、課題曲と自由曲を分けて練習します。</p><div class="pick">${KADAI.map(g => { const f = X.fit(S, g); return `<button type="button" data-s="${g.id}"><em class="r${f.reach}">${f.label}</em><b>${'★'.repeat(g.lv)} ${g.name}</b><br>${g.text}</button>`; }).join('')}</div>`, [], close => { $('sheetBody').querySelectorAll('[data-s]').forEach(b => b.onclick = () => close(b.dataset.s)); });
+  const id = await sheet(`<h2>課題曲を選ぶ</h2><p>本当の課題曲は使えないので、昔の名課題曲をもじった曲名にしています。メロディはこのゲームのオリジナルです。<br>大編成の部は、その年の課題曲4曲から1つを選び、自由曲と一緒に演奏します。<b>大会の点の4割は課題曲</b>です。「合奏」の中身で、課題曲と自由曲を分けて練習します。</p><div class="pick">${KADAI.map(g => { const f = X.fit(S, g); return `<button type="button" data-s="${g.id}"><em class="r${f.reach}">${f.label}</em><b>${'★'.repeat(g.lv)} ${g.name}</b><br>${g.text}</button>`; }).join('')}</div>`, [], close => { $('sheetBody').querySelectorAll('[data-s]').forEach(b => b.onclick = () => close(b.dataset.s)); });
   S.kadai = id; S.set = 0; status(); toast(`${X.kadai(S).name}\nに決まった`);
 }
 async function askRetire() {
