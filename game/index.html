@@ -18,17 +18,18 @@
     <div id="goal"><span id="goalName"></span><b id="left"></b></div>
     <button id="menuBtn" type="button">設定</button>
     <dl>
-      <div><dt>総合力</dt><dd><i id="powerBar"></i><u id="need"></u></dd><dd id="powerNum"></dd></div>
+      <div id="powerCell" role="button" tabindex="0" aria-expanded="false" aria-controls="skills"><dt>総合力<span aria-hidden="true">▾</span></dt><dd><i id="powerBar"></i><u id="need"></u></dd><dd id="powerNum"></dd></div>
       <div><dt>曲の完成度</dt><dd><i id="pieceBar"></i><u id="cap"></u></dd><dd id="pieceNum"></dd></div>
       <div><dt>やる気</dt><dd><i id="moodBar"></i></dd><dd id="moodNum"></dd></div>
       <div><dt>疲れ</dt><dd><i id="tiredBar"></i></dd><dd id="tiredNum"></dd></div>
     </dl>
-    <button id="skills" type="button" aria-label="部全体の腕前。押すとくわしく見る"></button>
+    <button id="skills" type="button" aria-label="部全体の腕前。押すとくわしく見る" hidden></button>
     <nav id="tabs" aria-label="部のようす"><button type="button" data-t="people">部員<b id="tPeople"></b></button><button type="button" data-t="song">曲</button><button type="button" data-t="plan">予定</button><button type="button" data-t="money">お金<b id="tMoney"></b></button><button type="button" data-t="past">歩み</button><button type="button" data-t="memo">ノート</button></nav>
   </header>
   <div id="zoom"><button id="sceneBtn" type="button">場面</button><button id="zin" type="button" aria-label="拡大">+</button><button id="zout" type="button" aria-label="縮小">−</button></div>
   <footer>
     <div id="demo" hidden><span>お試し中 <b id="demoName"></b></span><button id="demoPick" type="button">ほかの場面</button><button id="demoEnd" type="button">終わる</button></div>
+    <div id="peek" hidden><button id="peekPrev" type="button" aria-label="前の人">◀</button><div id="peekBody"></div><button id="peekNext" type="button" aria-label="次の人">▶</button><button id="peekMore" type="button">くわしく</button><button id="peekX" type="button" aria-label="もどる">×</button></div>
     <p id="issue"><b>今の課題</b><span id="issueText"></span><button id="ask" type="button">副顧問に相談</button></p>
     <div id="plan" hidden>
       <h2 id="planHead"></h2><div id="mix"></div><div id="split" hidden></div>

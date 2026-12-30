@@ -7,13 +7,13 @@ import { buildHall, isHall } from './hall.js';
 import { buildBand, depth } from './band.js';
 export const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const V = document.getElementById('view');
-let renderer, scene, cam, hemi, sun, room, band, place = '', size = 6, ratio = 1, evening = false, mode = 'idle', focus = null, shot = 'front', onTap = () => {}, onFrame = () => {}, onFps = () => {};
+let renderer, scene, cam, hemi, sun, room, band, place = '', size = 6, ratio = 1, evening = false, mode = 'idle', focus = null, shot = 'front', onTap = () => {}, onFrame = () => {}, onFps = () => {}, onSwipe = () => {};
 const YARDS = ['spring', 'summer', 'xmas'];
 let push = 0; // ホールに入った直後、引いた位置から近づく
 const view = { yaw: 0, zoom: 1 }, notes = [], P = new T.Vector3(), SP = new T.Vector3(), SQ = new T.Vector3(); const mark = new T.Mesh(new T.ConeGeometry(.17, .34, 4), new T.MeshBasicMaterial({ color: 0xffc83d, fog: false })); mark.rotation.x = Math.PI; mark.visible = false; const glow = new T.PointLight(0xfff0b8, 0, 3.4, 1.2), ring = new T.Mesh(new T.RingGeometry(.42, .62, 40), new T.MeshBasicMaterial({ color: 0xffd34d, transparent: true, opacity: .85, blending: T.AdditiveBlending, depthWrite: false, fog: false, side: T.DoubleSide })), halo = new T.Mesh(new T.CircleGeometry(.42, 40), new T.MeshBasicMaterial({ color: 0xfff3c4, transparent: true, opacity: .35, blending: T.AdditiveBlending, depthWrite: false, fog: false })); ring.rotation.x = halo.rotation.x = -Math.PI / 2; ring.visible = halo.visible = false; /* 話している人を光らせる */ let spotM = null, sp = 0; /* 会話で話している人に寄る */
 
 export function init(o) {
-  onTap = o.tap; onFrame = o.frame; onFps = o.fps;
+  onTap = o.tap; onFrame = o.frame; onFps = o.fps; onSwipe = o.swipe || onSwipe;
   renderer = new T.WebGLRenderer({ canvas: V, antialias: true, powerPreference: 'high-performance' }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
   ratio = Math.min(devicePixelRatio || 1, 2); scene = new T.Scene(); cam = new T.PerspectiveCamera(26, 1, 1, 200); hemi = new T.HemisphereLight(); sun = new T.DirectionalLight();
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 50 }); Object.assign(sun.shadow, { normalBias: .06, bias: -.0005, radius: 3 });
@@ -74,14 +74,16 @@ export function screen(m, y) { m.head.getWorldPosition(P); P.y += y; P.project(c
 export function spot(c) { const id = c?.id, old = spotM; spotM = !c || !band ? null : id === 'teacher' ? (band.teacher.root.scale.x ? band.teacher : null) : id === 'hinata' ? band.hero : id === 'usami' ? band.members.find(m => m.aide) : /^m\d/.test(id) ? find(+id.slice(1)) : null; spotM ||= null; if (spotM && (!old || still)) spotM.root.getWorldPosition(SP); if (still) { sp = spotM ? 1 : 0; aim(); } }
 export const find = id => band.members.find(m => m.data && m.data.id === id);
 
-const ptr = new Map(); let moved = 0, pinch = 0;
-V.addEventListener('pointerdown', e => { ptr.set(e.pointerId, [e.clientX, e.clientY]); V.setPointerCapture(e.pointerId); if (ptr.size === 1) moved = 0; pinch = 0; });
+const ptr = new Map(); let moved = 0, pinch = 0, swipe = 0;
+export const spotting = () => !!spotM, order = () => band.members.filter(m => m.data && m.root.scale.x).map(m => m.data.id); /* order:席のならび順(となりの人へ移るため) */
+V.addEventListener('pointerdown', e => { ptr.set(e.pointerId, [e.clientX, e.clientY]); V.setPointerCapture(e.pointerId); if (ptr.size === 1) moved = swipe = 0; pinch = 0; });
 V.addEventListener('pointermove', e => {
-  const o = ptr.get(e.pointerId); if (!o) return; const dx = e.clientX - o[0]; moved += Math.abs(dx) + Math.abs(e.clientY - o[1]); ptr.set(e.pointerId, [e.clientX, e.clientY]);
-  if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoomBy(d / pinch); pinch = d; moved = 99; } else if (moved > 6) { view.yaw = Math.max(-.55, Math.min(.55, view.yaw - dx * .005)); fit(); }
+  const o = ptr.get(e.pointerId); if (!o) return; const dx = e.clientX - o[0]; swipe += dx; moved += Math.abs(dx) + Math.abs(e.clientY - o[1]); ptr.set(e.pointerId, [e.clientX, e.clientY]);
+  if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoomBy(d / pinch); pinch = d; moved = 99; } else if (moved > 6 && !spotM) { view.yaw = Math.max(-.55, Math.min(.55, view.yaw - dx * .005)); fit(); }
 });
 const up = e => {
-  if (ptr.delete(e.pointerId) && e.type === 'pointerup' && moved < 8 && !ptr.size) { let best = null, bd = 34; for (const m of band.members) { const [u, v] = screen(m, -.25), d = Math.hypot(u - e.clientX, v - e.clientY); if (d < bd) { bd = d; best = m; } } if (best) onTap(best === band.teacher ? 'teacher' : best.data); }
+  if (ptr.delete(e.pointerId) && e.type === 'pointerup' && moved < 8 && !ptr.size) { let best = null, bd = 34; for (const m of band.members) { const [u, v] = screen(m, -.25), d = Math.hypot(u - e.clientX, v - e.clientY); if (d < bd) { bd = d; best = m; } } onTap(!best ? null : best === band.teacher ? 'teacher' : best.data); }
+  else if (e.type === 'pointerup' && !ptr.size && spotM && Math.abs(swipe) > 40) onSwipe(swipe < 0 ? 1 : -1); /* 人に寄っているときの横スワイプは、となりの人へ */
   pinch = 0;
 };
 V.addEventListener('pointerup', up); V.addEventListener('pointercancel', up);

@@ -94,6 +94,14 @@ function marks() {
   const l = busy || preview ? [] : S.members.filter(m => m.mood < 28).sort((a, b) => a.mood - b.mood).slice(0, 3);
   $('marks').replaceChildren(...l.map(m => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<span>!</span>'; b.setAttribute('aria-label', `元気のない${mention(m)}を見る`); b.dataset.id = m.id; b.onclick = () => member(m); return b; }));
 }
+/* 3Dの部員をタップすると、その人に寄って、名前と調子を出す。横スワイプか◀▶で、となりの人へ */
+let zoomId = null;
+function peek(id, keep) {
+  const m = id == null ? null : S.members.find(x => x.id === id); zoomId = m ? m.id : null; $('peek').hidden = !m; document.body.classList.toggle('peeking', !!m); if (!m) { if (!keep) V.spot(null); return; }
+  V.spot({ id: 'm' + m.id }); $('peekBody').innerHTML = `<b>${m.name}</b><small>${m.grade}年 ${PARTS[m.inst]} 腕前${Math.round(X.skill(m))} ${cond(m.mood)}${face(m.mood)}${m.tired > 60 ? ' 疲れている' : ''}</small>`;
+}
+$('peekPrev').onclick = () => { const l = V.order(), i = l.indexOf(zoomId); peek(l[(i - 1 + l.length) % l.length]); }; $('peekNext').onclick = () => { const l = V.order(), i = l.indexOf(zoomId); peek(l[(i + 1) % l.length]); };
+$('peekX').onclick = () => peek(null); $('peekMore').onclick = () => { const m = S.members.find(x => x.id === zoomId); peek(null); if (m) member(m); };
 const setBusy = b => { busy = b; document.body.classList.toggle('busy', b); marks(); };
 const stage = (where = 'room', roster = X.active(S), solo = false, hall) => { preview = 0; $('tour').hidden = true; V.setScene(where, roster, { trophies: S.trophies, grow: S.y - 1 + (S.culture > 40 ? 1 : 0), solo, hall, winter: Math.floor(S.w / 4) < 2 || Math.floor(S.w / 4) > 5 }); document.body.classList.toggle('away', where !== 'room'); document.body.classList.toggle('atPark', where === 'park' || isHall(where)); };
 
@@ -157,6 +165,7 @@ function past() {
   info('部の歩み', `${S.history.length ? list(S.history.map(h => [`${h.y}年目 ${outcome(h)}<br><small>部員${h.n}人 演奏会${h.come}人 満足度${h.sat}${h.ens ? ` アンサンブル${ENS[h.ens.i].name.slice(6)}${h.ens.medal}` : ''}</small>`, `${h.total}点`])) : '<p>まだ1年目です。1年を終えるごとに、ここに記録が残ります。</p>'}<h3>積み上げてきたもの</h3>${list([['部の文化(新入生の力と、伸びの限界が上がる)', Math.round(S.culture)], ['演奏の評判', Math.round(S.rep)], ['部のイメージ', Math.round(S.image)], ['地域の信頼', Math.round(S.trust)], ['金賞の数', S.trophies], ['卒業生', `${S.alumni.length}人`]])}`);
 }
 $('skills').onclick = () => { if (!busy) songTab(); };
+{ const c = $('powerCell'), flip = () => { const on = $('skills').hidden; $('skills').hidden = !on; c.setAttribute('aria-expanded', on); document.body.classList.toggle('skillsOpen', on); }; c.onclick = flip; c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } }; } /* 総合力を押すと、音色などの内わけが開く */
 $('tabs').onclick = e => { const t = e.target.closest('button')?.dataset.t; ({ people, song: songTab, plan: planTab, money: moneyTab, past, memo: memoBook })[t]?.(); };
 $('infoBody').onclick = async e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset, m = S.members.find(x => x.id === +(d.m ?? d.id));
@@ -589,7 +598,7 @@ async function start(hot) {
   let old = hot?.v5; try { old ||= JSON.parse(localStorage.getItem(KEY)); speed = +localStorage.getItem(KEY + '-speed') || 1; const v = localStorage.getItem(KEY + '-volume'); if (v != null) A.setVolume(+v); } catch {}
   S = X.migrate(old) || S;
   try { await Promise.race([Promise.all(['700', '900'].map(w => document.fonts.load(`${w} 40px "Zen Maru Gothic"`, '今週の目標音程をそろえる吹奏楽部全国へ一音に心まずは仲間!部員募集中'))), new Promise(r => setTimeout(r, 2500))]); } catch {}
-  V.init({ tap: m => { if (busy || talking()) return; if (m === 'teacher') return void talk([[SENSEI, 'normal', issue()]]).then(status); if (m) member(m); }, frame: () => { for (const b of $('marks').children) { const m = V.find(+b.dataset.id); if (m) { const [x, y] = V.screen(m, .55); b.style.transform = `translate(${x - 24}px,${y - 52}px)`; } else b.style.display = 'none'; } }, fps: f => $('fps').textContent = `1秒に約${Math.round(f)}コマ` });
+  V.init({ tap: m => { if (busy || talking()) return; if (m === 'teacher') { peek(null); return void talk([[SENSEI, 'normal', issue()]]).then(status); } peek(m ? m.id : null); }, swipe: d => { if (zoomId == null || busy || talking()) return; const l = V.order(), i = l.indexOf(zoomId); if (l.length) peek(l[(i + d + l.length) % l.length]); }, frame: () => { if (zoomId != null && (busy || talking() || !V.spotting())) peek(null, true); for (const b of $('marks').children) { const m = V.find(+b.dataset.id); if (m) { const [x, y] = V.screen(m, .55); b.style.transform = `translate(${x - 24}px,${y - 52}px)`; } else b.style.display = 'none'; } }, fps: f => $('fps').textContent = `1秒に約${Math.round(f)}コマ` });
   stage(); V.run(() => ({ mood: 55, tired: 20 })); $('load').remove(); if (S.w || S.y > 1) toast(`${S.y}年目 ${X.weekName(Math.min(47, S.w))}の続きから`);
   if (!S.w && S.y === 1 && !S.done.story && await sheet('<h2>弱小吹奏楽部の10年</h2><p>あなたは新しい顧問です。10年かけて、6人の吹奏楽部を、街に愛され、全国に届く部へ育てます。</p>', [{ t: '1年目の4月から始める', v: 1, go: 1 }, { t: '場面を選んで試す', sub: '大会や演奏会、10年後の結末も、すぐに見られる', v: 2 }]) === 2) return void pickScene(true).catch(fail);
   begin().catch(fail);

@@ -151,9 +151,10 @@ export function buildBand(count, roster, { park = false, winter = false, aide = 
   if (rooms) { // 教室ごとに輪になる(home)。個人練習では、その教室の壁に向かう(solo)
     const movers = members.filter(m => m.inst && m.inst !== 'sticks'), drums = members.some(m => m.inst === 'sticks');
     for (const [key, kinds] of [['wood', ['flute', 'oboe', 'clarinet']], ['mid', ['sax', 'bassoon', 'horn']], ['brass', ['trumpet', 'trombone']], ['low', ['euph', 'tuba', 'cbass']]]) {
-      const [cx, cz0] = ROOMS[key], cz = key === 'low' && drums ? cz0 + .7 : cz0, l = movers.filter(m => kinds.includes(m.inst)), inner = l.length > 9 ? Math.min(6, Math.ceil(l.length * .36)) : 0, slots = [];
+      const [cx, cz0] = ROOMS[key], cz = key === 'low' && drums ? cz0 + .7 : cz0, all = movers.filter(m => kinds.includes(m.inst)), l = all.slice(0, 8), slots = []; /* 輪は一重で8人まで。入りきらない人は、この場面には出さない */
       for (const v of [-1.8, -.6, .6, 1.8]) { slots.push([cx - 2.55, cz0 + v, -Q], [cx + 2.55, cz0 + v, Q], [cx + v, cz0 + 2.55, 0]); if (key !== 'low' || !drums) slots.push([cx + v, cz0 - 2.55, Math.PI]); }
-      l.forEach((m, n) => { const out = n >= inner, cnt = out ? l.length - inner : inner, k = out ? n - inner : n, r = out ? (inner ? 2 : Math.max(1, Math.min(1.9, cnt * 1.02 / (2 * Math.PI)))) : .95, th = k / cnt * Math.PI * 2 + (out ? .3 : 0);
+      all.slice(8).forEach(m => { m.root.scale.setScalar(0); m.root.position.set(cx, 0, cz); m.home = { x: cx, y: 0, z: cz, f: 0 }; m.zone = [cx, cz]; });
+      l.forEach((m, n) => { const r = Math.max(1, Math.min(1.75, l.length * 1.05 / (2 * Math.PI))), th = n / l.length * Math.PI * 2;
         m.home = { x: cx + Math.cos(th) * r, y: 0, z: cz + Math.sin(th) * r, f: Math.atan2(-Math.cos(th), -Math.sin(th)) }; m.zone = [cx, cz]; if (slots[n]) m.solo = { x: slots[n][0], y: 0, z: slots[n][1], f: slots[n][2] }; m.root.position.set(m.home.x, 0, m.home.z); m.root.rotation.y = m.home.f; });
     }
     members.filter(m => m.inst === 'sticks').forEach(m => { m.zone = [ROOMS.low[0], ROOMS.low[1] - .9]; });
@@ -163,8 +164,8 @@ export function buildBand(count, roster, { park = false, winter = false, aide = 
     const movers = members.filter(m => m.inst && m.inst !== 'sticks'), slots = [];
     for (let v = -4.3; v <= 4.7; v += 1.2) slots.push([-5.5, v, -Q], [v, -5.5, Math.PI]); for (let v = -3.4; v <= 4.9; v += 1.2) slots.push([5.05, v, Q], [v, 5.05, 0]);
     movers.forEach((m, n) => { if (slots[n]) m.solo = spot(...slots[n]); });
-    for (const [kinds, cx, cz] of ZONES) { const l = movers.filter(m => kinds.includes(m.inst)), wide = cx === CENTER[0], inner = l.length > 9 ? Math.min(7, Math.ceil(l.length * .36)) : 0;
-      l.forEach((m, n) => { const out = n >= inner, cnt = out ? l.length - inner : inner, k = out ? n - inner : n, r = out ? Math.max(wide ? 1.7 : 1, Math.min(wide ? 2.6 : 1.75, cnt * 1.02 / (2 * Math.PI))) : (wide ? 1.5 : .8), th = k / cnt * Math.PI * 2 + (out ? .3 : 0), R2 = inner && out ? Math.max(r, wide ? 2.5 : 1.75) : r; m.split = spot(cx + Math.cos(th) * R2, cz + Math.sin(th) * R2, Math.atan2(-Math.cos(th), -Math.sin(th))); m.zone = [cx, cz]; }); }
+    for (const [kinds, cx, cz] of ZONES) { const wide = cx === CENTER[0], l = movers.filter(m => kinds.includes(m.inst)).slice(0, 8); /* 輪は一重で8人まで。ほかの人は席に残る */
+      l.forEach((m, n) => { const r = Math.max(wide ? 1.7 : 1, Math.min(wide ? 2.2 : 1.75, l.length * 1.05 / (2 * Math.PI))), th = n / l.length * Math.PI * 2; m.split = spot(cx + Math.cos(th) * r, cz + Math.sin(th) * r, Math.atan2(-Math.cos(th), -Math.sin(th))); m.zone = [cx, cz]; }); }
   }
   for (const [k, p] of Object.entries(pools)) {
     const m = p.mesh = new T.InstancedMesh(geo(p.g), p.mat, p.list.length); m.frustumCulled = false;
