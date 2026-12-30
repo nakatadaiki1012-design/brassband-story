@@ -26,7 +26,7 @@ Object.assign(SCORES, { // 著作権の切れた名曲。よく知られた部�
   king: P(62, 138, 'march', '6 6o 6 1 3M 3M 6 6', '6,_ 7,_ 1_ 2_ 3_ 1_ 3', '2#_ 7,_ 2# 2_ 6#,_ 2', '6,_ 7,_ 1_ 2_ 3_ 1_ 3_ 6_', '5_ 3_ 1_ 3_ 5-', '3_ 4#_ 5#_ 6_ 7_ 5#_ 7', "1'_ 5#_ 1' 7_ 5#_ 7", '6,_ 7,_ 1_ 2_ 3_ 1_ 3', '6 3 6,-'),
   jupiter: P(63, 88, 'hymn', '1 4 1 4 1 4 1 5 1', '0- 3_ 5_', "6. 1'_ 7_. 5=", "1'_ 2'_ 1' 7", '6_ 7_ 6 5', '3- 3_ 5_', "6. 1'_ 7_. 5=", "1'_ 2'_ 3' 3'", "3'_ 2'_ 1' 2'", "1'--"),
   picture: P(58, 104, 'hymn', '1 5 1 5 1', "6 5 1' 2'_ 5'_ 3'", "2'_ 5'_ 3' 1' 2' 6 5", "6 5 1' 2'_ 5'_ 3'", "2'_ 5'_ 3' 1' 2' 6 5", "1'---"),
-  saints: P(65, 116, 'pop', '1 1 1 1/5 1 1/4 1 5/1', '0_ 1_ 3_ 4_ 5-', '0_ 1_ 3_ 4_ 5-', '0_ 1_ 3_ 4_ 5 3', '1 3 2-', '0_ 3_ 3_ 2_ 1. 1_', '3 5_ 5_ 4-', '0 3_ 4_ 5 3', '1 2 1-'),
+  saints: P(65, 116, 'swing', '1 1 1 1/5 1 1/4 1 5/1', '0_ 1_ 3_ 4_ 5-', '0_ 1_ 3_ 4_ 5-', '0_ 1_ 3_ 4_ 5 3', '1 3 2-', '0_ 3_ 3_ 2_ 1. 1_', '3 5_ 5_ 4-', '0 3_ 4_ 5 3', '1 2 1-'),
   jingle: P(65, 176, 'pop', '1 1 1 1 4 1 5 1', '3 3 3-', '3 3 3-', '3 5 1. 2_', '3---', '4 4 4. 4_', '4 3 3 3_ 3_', '5 5 4 2', '1---'),
   hotaru: P(65, 92, 'hymn', '1 5 1 4 1 5 4 1', '1. 1_ 1 3', '2. 1_ 2 3', '1. 1_ 3 5', '6-- 6', '5. 3_ 3 1', '2. 1_ 2 3', '1. 6,_ 6, 5,', '1---'),
   furusato: P(65, 88, 'hymn', '1 5 1 1 4 1 5 1', '1 1 1', '2. 3_ 2', '3 3 4', '5--', '4 5 6', '3. 4_ 3', '2 2 7,', '1--'),
@@ -35,13 +35,13 @@ Object.assign(SCORES, { // 著作権の切れた名曲。よく知られた部�
 Object.assign(SCORES, { // もじった曲名の曲。メロディはこのゲームのオリジナルで、元の曲の速さ、拍子、明るさだけを寄せてある
   k1: P(63, 126, 'march', '1 5 2 1 4 1 5 1', "5_ 5_ 1' 1'_ 2'_ 3'", "2'_ 1'_ 7 5-", "6_ 6_ 2' 2'_ 3'_ 4'", "3'_ 2'_ 1' 5-", "6. 7_ 1' 6", '5. 6_ 5 3', '4_ 6_ 5_ 4_ 3 2', '1 5_ 5_ 1-'),
   k2: P(60, 66, 'hymn', '6 3 4 6 6 2 3M 6', "6. 7_ 1' 3'", "2'- 7-", "1'. 7_ 6 5", '6---', "3'. 2'_ 1' 6", "4'- 3'-", "2'. 1'_ 7 5#", '6---'),
-  k3: P(60, 152, 'pop', '1 1 4 5 1 4/5 1/5 1', '1_ 2_ 3_ 5_ 6_ 5_ 3_ 1_', '2_ 2#_ 3_ 5_ 3-', "4_ 5_ 6_ 1'_ 2'_ 1'_ 6_ 4_", '5_ 4#_ 5_ 7_ 5-', "1'_ 7_ 6_ 5_ 6_ 5_ 3_ 1_", '2_ 3_ 4_ 6_ 5_ 3_ 2', "3_ 5_ 1'_ 6_ 5_ 3_ 2_ 7,_", '1 0 1-'),
+  k3: P(60, 152, 'swing', '1 1 4 5 1 4/5 1/5 1', '1_ 2_ 3_ 5_ 6_ 5_ 3_ 1_', '2_ 2#_ 3_ 5_ 3-', "4_ 5_ 6_ 1'_ 2'_ 1'_ 6_ 4_", '5_ 4#_ 5_ 7_ 5-', "1'_ 7_ 6_ 5_ 6_ 5_ 3_ 1_", '2_ 3_ 4_ 6_ 5_ 3_ 2', "3_ 5_ 1'_ 6_ 5_ 3_ 2_ 7,_", '1 0 1-'),
   k4: P(60, 84, 'hymn', '6 6 2 3M 6 4 3M 6', "6. 7_ 1' 7", '6- 3-', "4. 5_ 6 1'", '7---', "1'. 2'_ 3' 2'", "1'- 6-", '7. 6_ 5# 7', '6---'),
   alva: P(58, 132, 'fanfare', '1 1 4 5 1 4 5 1', '1= 1= 1_ 5- 5', "1'= 1'= 1'_ 3'- 2'", "1'. 6_ 4-", '5---', "3'= 3'= 3'_ 5'- 3'", "4'. 3'_ 1'-", "2' 2'_ 3'_ 2' 5", "1'---"),
   arde: P(60, 138, 'march', '6 5 1 3M 6 1 3M 6', "6_ 1'_ 7_ 6", '5_ 6_ 7_ 6', "1'_ 2'_ 1'_ 7", '6_ 5_ 6_ 3', "6_ 1'_ 7_ 6", "1'_ 2'_ 3'_ 2'", "1'_ 7_ 5#_ 7", '6- 0_'),
   tana: P(58, 144, 'pop', '1 6 4 5 1 4 5 1', "5_ 1'_ 2'_ 3' 2'_ 1'", "6_ 1'_ 2'_ 1' 6_ 5", "4_ 6_ 1'_ 2' 1'_ 6", '5---', "5_ 1'_ 2'_ 3' 5'_ 3'", "4'_ 3'_ 2'_ 1' 6_ 1'", "2'. 1'_ 7 2'", "1'---"),
   mage: P(58, 120, 'fanfare', '1 5 4 1/5 1 4 5 1', "1. 5_ 1'-", "2'. 1'_ 5-", "6. 1'_ 4'-", "3'- 2'-", "3'. 5'_ 3' 1'", "4'. 3'_ 2' 6", "7 1'_ 2'_ 3' 2'", "1'---"),
-  takara: P(60, 144, 'pop', '4 5 3 6 4 5 1 1', "0_ 6_ 1'_ 6_ 1' 2'", "2'_ 1'_ 7_ 5_ 5-", "0_ 5_ 7_ 5_ 7 1'", "1'_ 7_ 6_ 3_ 6-", "0_ 6_ 1'_ 6_ 2' 1'", "7_ 1'_ 2'_ 3'_ 2'-", "3'. 2'_ 1' 5", "1'---"),
+  takara: P(60, 144, 'samba', '4 5 3 6 4 5 1 1', "0_ 6_ 1'_ 6_ 1' 2'", "2'_ 1'_ 7_ 5_ 5-", "0_ 5_ 7_ 5_ 7 1'", "1'_ 7_ 6_ 3_ 6-", "0_ 6_ 1'_ 6_ 2' 1'", "7_ 1'_ 2'_ 3'_ 2'-", "3'. 2'_ 1' 5", "1'---"),
   ramen: P(62, 150, 'pop', '1 6 4 5 1 4 2/5 1', "0_ 5_ 1'_ 2'_ 3' 2'_ 1'_", "2'. 1'_ 6-", "0_ 4_ 6_ 1'_ 2' 1'_ 6_", '5---', "0_ 5_ 1'_ 2'_ 3' 5'_ 3'_", "4'. 3'_ 1'-", "0_ 6_ 1'_ 2'_ 3' 2'", "1'---"),
   sanpo: P(65, 124, 'march', '1 4 5 1 1 4 5 1', "1_ 3_ 5 3_ 5_ 1'", '6_ 4_ 6 5-', '4_ 4_ 2 5_ 5_ 7', "1' 5 3-", "1_ 3_ 5 3_ 5_ 1'", "6_ 6_ 1' 4-", '5_ 4_ 3_ 2_ 5 7,', "1 1' 1-"),
 });
@@ -61,20 +61,32 @@ export function arrange(id, players) {
   if (!lead.size) lead.add(['t', 's', 'h', 'b', 'u'].find(has)); const low = ['u', 'b', 's'].find(k => has(k) && !lead.has(k)), nth = {};
   players.forEach((p, i) => {
     const n = nth[p.k] = (nth[p.k] ?? -1) + 1, add = (t, d, m, v, role) => ev.push({ i, t, d, m, v, role });
-    if (p.k === 'p') { drums(s, n, (t, x, v) => ev.push({ i, t, d: .2, drum: x, v, role: 'p' })); return; }
+    if (p.k === 'p') { drums(s, n, (t, x, v) => ev.push({ i, t, d: .2, drum: x, v, role: 'p' }), players.filter(q => q.k === 'p').length > 1); return; }
     const chord = t => s.chords.findLast(c => c.t <= t + .001);
     if (lead.has(p.k) && n % 3 < 2) { const up = p.k === 'f' ? 12 : p.k === 'b' ? -12 : p.k === 'u' ? -24 : 0; s.notes.forEach(x => add(x.t, x.d, x.m + up, 1, 'melody')); return; }
-    if (p.k === low) { const o = p.k === 'u' ? 41 : p.k === 'b' ? 46 : 50; s.chords.forEach(c => { const r = near(c.pcs[0], o), f = near(c.pcs[2], o - 3); if (s.style === 'hymn') add(c.t, c.d, r, .9, 'bass'); else for (let b = 0; b < c.d; b++) if (b % 2 === 0 || s.style === 'pop') add(c.t + b, .8, b % 4 === 2 ? f : r, .95, 'bass'); }); return; }
+    if (p.k === low) { const o = p.k === 'u' ? 41 : p.k === 'b' ? 46 : 50; s.chords.forEach(c => { const r = near(c.pcs[0], o), f = near(c.pcs[2], o - 3); if (s.style === 'hymn') add(c.t, c.d, r, .9, 'bass');
+      else if (s.style === 'swing') for (let b = 0; b < c.d; b++) add(c.t + b, .9, near(c.pcs[[0, 1, 2, 1][b % 4]], o), .9, 'bass'); /* 4ビート:1拍ずつ歩くベース */
+      else if (s.style === 'samba') for (let b = 0; b < c.d; b += 2) { add(c.t + b, .6, r, .95, 'bass'); add(c.t + b + .75, .25, r, .7, 'bass'); add(c.t + b + 1, .6, f, .95, 'bass'); add(c.t + b + 1.75, .25, f, .7, 'bass'); } /* サンバ:付点ではずむベース */
+      else for (let b = 0; b < c.d; b++) if (b % 2 === 0 || s.style === 'pop') add(c.t + b, .8, b % 4 === 2 ? f : r, .95, 'bass'); }); return; }
     if (p.k === 'c' || p.k === 's' || p.k === 'f' || p.k === 't') { // 旋律の下で支える
       s.notes.forEach(x => { const c = chord(x.t); let m = x.m - 3; while (!c.pcs.includes(((m % 12) + 12) % 12)) m--; if (n % 2) { m--; while (!c.pcs.includes(((m % 12) + 12) % 12)) m--; } add(x.t, x.d, m, .62, 'harmony'); }); return;
     }
-    const o = p.k === 'h' ? 60 : 53; s.chords.forEach(c => { const m = near(c.pcs[(n + 1) % 3], o); if (s.style === 'hymn' || p.k === 'b' && s.style !== 'march') add(c.t, c.d, m, .5, 'pad'); else for (let b = 0; b < c.d; b++) add(c.t + b + .5, .4, m, .5, 'pad'); });
+    const o = p.k === 'h' ? 60 : 53; s.chords.forEach(c => { const m = near(c.pcs[(n + 1) % 3], o); if (s.style === 'swing') { for (let b = 1; b < c.d; b += 2) add(c.t + b + 2 / 3, .3, m, .5, 'pad'); } else if (s.style === 'samba') { for (let b = 0; b < c.d; b += 2) for (const x of [.5, 1.25, 1.75]) add(c.t + b + x, .22, m, .5, 'pad'); }
+      else if (s.style === 'hymn' || p.k === 'b' && s.style !== 'march') add(c.t, c.d, m, .5, 'pad'); else for (let b = 0; b < c.d; b++) add(c.t + b + .5, .4, m, .5, 'pad'); });
   });
+  if (s.style === 'swing') for (const e of ev) if (!e.drum) { const f = e.t % 1; if (Math.abs(f - .5) < .01) { e.t += 1 / 6; e.d = Math.max(.2, e.d - 1 / 6); } else if (f < .01 && Math.abs(e.d - .5) < .01) e.d = 2 / 3; } /* 裏拍を後ろへずらして、はねさせる */
   return { ...s, ev };
 }
-function drums(s, n, add) {
+function drums(s, n, add, many) {
+  s = { ...s, many };
   for (const c of s.chords) for (let b = 0; b < c.d; b++) {
     const t = c.t + b, last = c === s.chords.at(-1);
+    if (s.style === 'swing') { if (last) { if (!b) add(t, n ? 'cymbal' : 'bass', .8); continue; } const solo = n === 0 && !s.many;
+      if (n % 3 === 0) { add(t, 'ride', .5); if (b % 2) add(t + 2 / 3, 'ride', .32); } if (n % 3 === 1 || solo) { if (b % 2) add(t, 'hat', .6); if (!b) add(t, 'bass', .35); } if (n % 3 === 2) { if (b % 2) add(t, 'snare', .3); } continue; }
+    if (s.style === 'samba') { const solo = n === 0 && !s.many, h = b % 2;
+      if (n % 3 === 0) for (let i = 0; i < 4; i++) add(t + i / 4, 'shaker', (h ? [.3, .3, .6, .3] : [.6, .3, .3, .6])[i]);
+      if (n % 3 === 1 || solo) add(t, 'bass', h ? .95 : .35); if (n % 3 === 2 || solo) for (const [x, k] of h ? [[0, 'agogoL'], [.5, 'agogoL'], [.75, 'agogoH']] : [[0, 'agogoH'], [.5, 'agogoH']]) add(t + x, k, .55);
+      if (last && !b) add(t, 'cymbal', .7); continue; }
     if (last && s.style !== 'pop') { if (!b) { add(t, n ? 'cymbal' : 'bass', 1); } continue; }
     if (s.style === 'hymn') { if (n === 0 && b === 0 && c.t % 8 < 3) add(t, 'cymbal', .3); if (n === 1 && b === 0) add(t, 'bass', .5); continue; }
     if (n % 3 === 0) { if (s.style === 'pop') { if (b % 2) add(t, 'snare', .9); } else { add(t, 'snare', b ? .5 : .75); add(t + .5, 'snare', .45); if (b === c.d - 1) add(t + .75, 'snare', .4); } }
