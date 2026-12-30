@@ -85,6 +85,7 @@ function status() {
   set('power', P / top * 100, P); set('piece', X.finish(S)); set('mood', X.avgOf(S, 'mood')); set('tired', X.avgOf(S, 'tired'));
   $('need').style.left = g ? g.power / top * 100 + '%' : '-9px'; $('cap').style.left = f ? `calc(${f.cap}% - 2px)` : '-9px';
   { const b = [...X.band(S), S.unity], lo = Math.min(...b); $('skills').innerHTML = ['音色', 'リズム', '音程', '技術', '表現', 'まとまり'].map((n, i) => `<span class="${b[i] === lo ? 'low' : ''}"><b>${n}</b><em>${Math.round(b[i])}</em><i style="--v:${Math.min(100, b[i])}%"></i></span>`).join(''); }
+  $('cmdHint').hidden = !(S.y === 1 && S.w < 8);
   $('tPeople').textContent = S.members.length + '人'; $('tMoney').textContent = (S.money / 10000).toFixed(1) + '万'; $('issueText').textContent = issue(); marks();
 }
 function marks() {
@@ -172,9 +173,9 @@ const ETC = {
   invite: ['新入生の勧誘', '部の楽しさを伝える。部のイメージも上がる。'], bazaar: ['バザー', '地域の協力で部のお金を集める。同じ年にくり返すと、売り上げは減っていく。'], ads: ['演奏会の宣伝', '町でチラシを配る。定期演奏会のお客さんが増える。'], hall: ['ホール練習', '本番と同じ広さのホールを借りて合奏する。曲が進み、次の大会の点が少し上がる。大会や演奏会の前に1度だけ。'], proBand: ['合奏指導の講師', 'プロが合奏を見る。まとまり、表現力、曲が大きく伸びる。講師を呼べるのは2週に1度。'],
 };
 const MENU = [
-  { id: 'ind', name: '個人に重点', sub: '6割を個人練習に' }, { id: 'part', name: 'パートに重点', sub: '6割をパート練習に' }, { id: 'ens', name: '合奏に重点', sub: '6割を合奏に' }, { id: 'even', name: 'まんべんなく', sub: '3つを同じだけ' }, { id: 'rest', name: '休み', sub: '疲れを取る' }, { id: 'etc', name: 'その他', sub: 'お金と人' },
+  { id: 'ind', name: '個人に重点', sub: '個人に6割' }, { id: 'part', name: 'パートに重点', sub: 'パートに6割' }, { id: 'ens', name: '合奏に重点', sub: '合奏に6割' }, { id: 'even', name: 'まんべんなく', sub: '3つを同じだけ' }, { id: 'rest', name: '休み', sub: '疲れを取る' }, { id: 'etc', name: 'その他', sub: 'お金と人' },
 ];
-const HEAD = { ind: '個人練習に時間の6割。残りの分け方も決める', part: 'パート練習に時間の6割。残りの分け方も決める', ens: '合奏に時間の6割。残りの分け方も決める', even: '個人・パート・合奏を同じだけ行う', rest: '休みを多めに取る', etc: '練習のほかに、すること' }, TRIO = [['ind', '個人'], ['part', 'パート'], ['ens', '合奏']];
+const HEAD = { ind: '個人練習に6割', part: 'パート練習に6割', ens: '合奏に6割', even: '3つを同じだけ', rest: '休みを多めに取る', etc: '練習のほかに、すること' }, TRIO = [['ind', '個人'], ['part', 'パート'], ['ens', '合奏']];
 let cur = null, tab = 'ind', act = 0, picked = false; // 重点、中身を選んでいる練習、「その他」の何番目か
 const acts = () => [...(S.w < WHEN.join ? [['invite']] : []), ...(S.concert && S.w <= WHEN.concert ? [['ads']] : []), ...(X.bazaarRate(S) ? [['bazaar']] : []), ...(S.song && nextContest() && nextContest().w - S.w <= 3 && S.hallPrep !== S.y * 10 + S.contests.length ? [['hall']] : []), ...(X.proOk(S) ? [['proBand'], ...own().map(p => ['proPart', p])] : [])];
 const inside = { ind: () => Object.keys(IND), part: () => ['hot', ...(X.ensNext(S) ? ['ens'] : []), 'section', ...own()], ens: () => [...(S.song ? ['song'] : []), ...(X.kadai(S) ? ['kadai'] : []), 'basic', ...Object.keys(TUNES)] };
@@ -191,11 +192,11 @@ function drawPlan() {
   $('planHead').textContent = HEAD[cur]; $('mix').hidden = !trio;
   $('mix').innerHTML = trio ? TRIO.map(([t, n], i) => `<button type="button" data-t="${t}" aria-pressed="${t === tab}"><b>${n} ${cur === 'even' ? '' : Math.round(X.share(S, cur)[i] * 10) + '割'}</b><small>${nameOf(t, P[t])}</small><s><i style="width:${X.share(S, cur)[i] * 100}%"></i></s></button>`).join('') : '';
   const ask = ['ind', 'part', 'ens'].includes(cur); $('split').hidden = !ask; $('split').classList.toggle('ask', ask && !picked);
-  if (ask) { const o = TRIO.filter(x => x[0] !== cur), now = S.lean?.[cur] || 0; $('split').innerHTML = `<b>${picked ? '残りの4割の分け方' : '先に、残りの4割の分け方を決めます'}</b>` + [[-1, `${o[0][1]}を多め`, '3割と1割'], [0, '半分ずつ', '2割と2割'], [1, `${o[1][1]}を多め`, '1割と3割']].map(([v, n, t]) => `<button type="button" data-l="${v}" aria-pressed="${picked && now === v}">${n}<small>${t}</small></button>`).join(''); }
+  if (ask) { const o = TRIO.filter(x => x[0] !== cur), now = S.lean?.[cur] || 0; $('split').innerHTML = (picked ? '' : '<b>先に、残りの4割の分け方を決めます</b>') + [[-1, `${o[0][1]}多め`, '3割と1割'], [0, '半分ずつ', '2割と2割'], [1, `${o[1][1]}多め`, '1割と3割']].map(([v, n, t]) => `<button type="button" data-l="${v}" aria-pressed="${picked && now === v}">${n}<small>${t}</small></button>`).join(''); }
   $('opts').hidden = l.length < 2; $('opts').innerHTML = l.map((v, n) => `<button type="button" data-i="${n}" aria-pressed="${cur === 'etc' ? n === act : v === P[tab]}" ${cur !== 'etc' && tab === 'ens' && !afford(v) ? 'disabled' : ''}>${cur === 'etc' ? label(v) : nameOf(tab, v)}</button>`).join(''); $('opts').scrollLeft = pos;
   const y = (k === 'proPart' ? X.lessonCost(S, 20000) : k === 'proBand' ? X.lessonCost(S, 40000) : k === 'hall' ? 50000 : 0) + (!['song', 'basic', 'kadai'].includes(P.ens) && S.tunes[P.ens] == null ? 5000 : 0), link = X.flow(S, k), poor = y > 0 && y > S.money;
   $('planText').textContent = cur === 'rest' ? '練習は短めにして、体と心を休める。疲れが取れて、やる気が戻る。' : cur === 'etc' ? (k === 'proPart' ? `プロに習い、${PARTS[o]}が大きく伸びる。その後4週間、このパートの伸びが2割増える。` : ETC[k][1] + (k === 'proBand' || k === 'hall' ? '' : 'いつもの練習は、少しだけ続ける。')) + (y ? `費用${yen(y)}。` : '') : textOf(tab, P[tab]);
-  $('risk').innerHTML = `${link.text ? `<span class="${link.bad ? 'alert' : 'good'}">${link.text}</span><br>` : ''}練習量 ${X.amountWord(X.volume(S))} やる気 ${sg(Math.round(D.mood))} 疲れ ${sg(D.tired)} 失敗 ${D.fail}%`; $('planGo').disabled = poor || ask && !picked; $('planGo').textContent = poor ? 'お金が足りない' : ask && !picked ? '残りの分け方を選ぶと進めます' : '今週はこれでいく';
+  $('risk').innerHTML = `${link.text ? `<span class="${link.bad ? 'alert' : 'good'}">${link.text}</span><br>` : ''}練習量 ${X.amountWord(X.volume(S))} やる気 ${sg(Math.round(D.mood))} 疲れ ${sg(D.tired)} 失敗 ${D.fail}%`; $('planGo').disabled = poor || ask && !picked; $('planGo').textContent = poor ? 'お金が足りない' : ask && !picked ? '先に分け方を選ぶ' : '今週はこれでいく';
 }
 $('cmds').onclick = e => { const b = e.target.closest('button'); if (b && !busy) open(b.dataset.c); };
 $('mix').onclick = e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.t; $('opts').scrollLeft = 0; drawPlan(); $('mix').querySelector(`[data-t=${tab}]`).focus(); } };
