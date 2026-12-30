@@ -30,7 +30,7 @@ function member(S, inst, grade, lo, hi, o = {}) {
 export function newGame() {
   const S = { seed: Math.random() * 2 ** 32 >>> 0, v: 6, y: 1, w: 0, gear: {}, age: {}, books: {}, budget: 'save', culture: 0, alumni: [], history: [], div: 'small', team: null, camp: null, ens: null, lead: 1, trophies: 0, next: 0, members: [], quits: [], song: null, piece: 0, unity: 16, tunes: { school: 38 }, rep: 10, image: 20, trust: 20, invite: 0, ads: 0, money: 150000, fee: 2000, ledger: [], accept: {}, done: {}, lesson: {}, spoke: false, contests: [], concert: null, hot: 't', seen: {} }; key(S, 'new');
   [['c', 3], ['t', 2], ['s', 3], ['u', 3], ['f', 2], ['p', 3]].forEach(([i, g]) => S.members.push(member(S, i, g, 14, 26, i === 't' ? { hero: true, name: '水野 ひなた', trait: 'shy', sk: [32, 24, 26, 25, 30], mood: 58 } : {})));
-  S.members.forEach(m => m.start = skill(m)); S.ledger.push([0, '学校の予算', 150000]);
+  S.members.forEach(m => { m.start = skill(m); m.first = Math.round(m.start); }); S.ledger.push([0, '学校の予算', 150000]);
   return S;
 }
 export function pay(S, name, yen) { yen = Math.round(yen); if (!yen) return; S.money += yen; const k = name.replace(/「.*」/, '').replace(/^(.*)の(謝礼|運搬|楽器|レッスン|参加費と移動|移動)$/, (_, a, b) => ({ 謝礼: '行事の謝礼', 運搬: '行事の運搬', 楽器: '楽器の買いかえ', レッスン: 'レッスン', 参加費と移動: '大会の参加費と移動', 移動: 'アンサンブルの移動' })[b]); (S.books ||= {})[k] = (S.books[k] || 0) + yen; S.ledger.push([S.w, name, yen, S.y]); if (S.ledger.length > 80) S.ledger.shift(); }
@@ -193,7 +193,7 @@ export function join(S, how) {
   const goal = S.members.length + n, want = { ...IDEAL }; for (const p of { wood: 'focgs', brass: 'thbe', base: 'ukp' }[how] || '') want[p] *= 1.5;
   for (let i = 0; i < n; i++) {
     const inst = Object.keys(want).map(p => [p, want[p] * goal - S.members.filter(m => m.inst === p).length]).sort((a, b) => b[1] - a[1])[0][0];
-    const pro = R() < Math.min(.8, .3 + S.rep * .005), up = S.culture * .06, m = member(S, inst, 1, (pro ? 22 : 8) + up, (pro ? 34 : 18) + up, { pro }); m.start = skill(m); S.members.push(m); add.push(m);
+    const pro = R() < Math.min(.8, .3 + S.rep * .005), up = S.culture * .06, m = member(S, inst, 1, (pro ? 22 : 8) + up, (pro ? 34 : 18) + up, { pro }); m.start = skill(m); m.first = Math.round(m.start); S.members.push(m); add.push(m);
   }
   S.unity = clamp(S.unity - 4); return { n, rows, pro: add.filter(m => m.pro).length };
 }
@@ -281,7 +281,7 @@ export function nextYear(S) {
   key(S, 'year');
   const out = S.members.filter(m => m.grade === 3), stay = S.members.filter(m => m.grade < 3), b0 = mean(band(S));
   out.forEach(m => { S.alumni.push([m.name, m.inst, S.y, m.mood > 50 ? 1 : 0]); S.culture = clamp(S.culture + (m.mood > 65 ? .25 : m.mood > 50 ? .1 : -.15)); }); /* 笑顔で卒業した先輩は、部の文化を残す */ stay.forEach(m => { m.grade++; m.tired = 8; m.low = 0; m.mood = clamp(m.mood * .8 + 11); m.start = skill(m); }); S.members = stay;
-  while (S.members.length < 3) { const m = member(S, pickOne(['c', 't', 's']), 2, 12, 22); m.start = skill(m); S.members.push(m); } // 廃部を防ぐための転部
+  while (S.members.length < 3) { const m = member(S, pickOne(['c', 't', 's']), 2, 12, 22); m.start = skill(m); m.first = Math.round(m.start); S.members.push(m); } // 廃部を防ぐための転部
   const worn = []; S.age ||= {}; for (const p in S.gear) if (S.gear[p] && (S.age[p] = (S.age[p] || 0) + 1) >= LIFE) { S.gear[p]--; S.age[p] = 0; worn.push(PARTS[p]); }
   if (S.money < 0) { pay(S, '保護者会からの援助', -S.money); S.trust = clamp(S.trust - 6); }
   (S.closed ||= []).push(S.books); S.books = {}; S.budget = 'save';

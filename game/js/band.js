@@ -124,14 +124,14 @@ export function buildBand(count, roster, { park = false, winter = false, aide = 
   spec.slice(0, 5).forEach((row, r) => [...row].forEach((seat, k) => {
     const [ch, who] = few ? seat : [seat, null], id = who ? who.id : i;
     const n = row.length, rad = RADIUS[r], sp = Math.min(SPAN, (n - 1) * 1.32 / rad / 2), th = Math.PI * 1.25 - sp + (n > 1 ? k * 2 * sp / (n - 1) : 0); // 客席から見て左(下手)から右(上手)へ並ぶ。チューバは右の端
-    const x = CENTER[0] + Math.cos(th) * rad, z = CENTER[1] + Math.sin(th) * rad, inst = CODE[ch]; let look = who ? lookFor(who) : lookOf(id);
+    const pv = -(k - (n - 1) / 2) * Math.min(1.15, 16 / Math.max(1, n - 1)), x = park ? CENTER[0] + (-rad - pv) * Math.SQRT1_2 : CENTER[0] + Math.cos(th) * rad, z = park ? CENTER[1] + (-rad + pv) * Math.SQRT1_2 : CENTER[1] + Math.sin(th) * rad, inst = CODE[ch]; /* 野球場は、まっすぐな段に横一列で並ぶ */ let look = who ? lookFor(who) : lookOf(id);
     const isHero = who ? who.hero : !hero && inst === 'trumpet'; if (isHero) look = { ...look, hair: '#b5623a', style: 'pony', skirt: true, tie: '#e8503a', ribbon: '#ffd34d', name: '水野 ひなた', id: 'hinata', eyes: 2, wear: null };
-    const m = person({ x, z, y: RISER(rad), face: toC(x, z), inst, i: i++, look, standing: inst === 'cbass' }); m.data = who; if (isHero) hero = m;
+    const m = person({ x, z, y: RISER(rad), face: park ? Math.PI / 4 : toC(x, z), inst, i: i++, look, standing: inst === 'cbass' }); m.data = who; if (isHero) hero = m;
     const s = node(world, [x + Math.sin(m.face) * .82, RISER(rad - .82), z + Math.cos(m.face) * .82]); s.rotation.y = m.face; if (!park && !rooms) use('music', s);
   }));
   const pr = few ? RADIUS[Math.max(1, spec.slice(0, 5).filter(r => r.length).length - 1)] + 1.4 : count === 24 ? 6.7 : count === 40 ? 8 : 9.1, pn = few ? spec[5].length : spec[5], kit = few ? ['snare', 'bass', 'timpani', 'marimba', 'snare', 'timpani', 'marimba', 'bass'] : ['timpani', 'timpani', 'snare', 'bass', 'marimba', 'timpani', 'snare', 'bass'];
   for (let k = 0; k < pn; k++) {
-    const sp = Math.min(.62, (pn - 1) * 1.45 / pr / 2), th = Math.PI * 1.25 - (pn < 7 ? .36 : .2) - sp + (pn > 1 ? k * 2 * sp / (pn - 1) : 0), x = rooms ? ROOMS.low[0] + (k - (pn - 1) / 2) * Math.min(1.15, 5.4 / pn) : CENTER[0] + Math.cos(th) * pr, z = rooms ? W_ROOM + 1.15 : CENTER[1] + Math.sin(th) * pr, toC = rooms ? () => 0 : toC0;
+    const sp = Math.min(.62, (pn - 1) * 1.45 / pr / 2), th = Math.PI * 1.25 - (pn < 7 ? .36 : .2) - sp + (pn > 1 ? k * 2 * sp / (pn - 1) : 0), x = rooms ? ROOMS.low[0] + (k - (pn - 1) / 2) * Math.min(1.15, 5.4 / pn) : park ? CENTER[0] + (-pr - (2.5 - (k - (pn - 1) / 2) * 1.4)) * Math.SQRT1_2 : CENTER[0] + Math.cos(th) * pr, z = rooms ? W_ROOM + 1.15 : park ? CENTER[1] + (-pr + (2.5 - (k - (pn - 1) / 2) * 1.4)) * Math.SQRT1_2 : CENTER[1] + Math.sin(th) * pr, toC = rooms ? () => 0 : park ? () => Math.PI / 4 : toC0;
     person({ x, z, y: RISER(pr - .5), face: toC(x, z), inst: 'sticks', i: i++, look: { ...(few ? lookFor(spec[5][k][1]) : lookOf(i)), skirt: false }, standing: true }).data = few ? spec[5][k][1] : null;
     const d = node(world, [x + Math.sin(toC(x, z)) * .74, RISER(pr - .74), z + Math.cos(toC(x, z)) * .74]); d.rotation.y = toC(x, z) + (kit[k] === 'bass' ? .4 : 0); d.scale.setScalar(.85); use('d_' + kit[k % 8], d);
   }
