@@ -120,12 +120,14 @@ function member(m) {
   ${m.worry ? '<p><b class="alert">悩みを抱えているようです。「話を聞く」と軽くなります。</b></p>' : ''}${m.low ? `<p><b class="alert">やめたい気持ちが${m.low}週続いています。3週続くと、退部の相談に来ます。</b></p>` : ''}<h3>声をかける</h3><div class="seg"><button type="button" data-say="praise" data-id="${m.id}" ${S.spoke || busy ? 'disabled' : ''}>ほめる</button><button type="button" data-say="advise" data-id="${m.id}" ${S.spoke || busy ? 'disabled' : ''}>助言する</button><button type="button" data-say="listen" data-id="${m.id}" ${S.spoke || busy ? 'disabled' : ''}>話を聞く</button></div>
   <p>${S.spoke ? '今週の声かけは終わりました。' : 'ほめる:やる気。助言する:苦手な力。話を聞く:やる気と疲れ。性格によって効き方が変わります。'}</p><p><button type="button" data-back="1">一覧へ</button></p>`);
 }
-const hear = () => `<h3>演奏を聴きくらべる</h3><div class="form"><label for="hearSong">曲<select id="hearSong">${SONGLIST().map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label></div><div class="row hear"><button type="button" data-hear="old">1年目の春の音</button><button type="button" data-hear="now" class="go">今の音</button><button type="button" data-hear="gold">全国金賞の音</button></div><p id="hearNote" role="status">上達すると、音程、リズム、響き、表情がそろっていきます。</p>`;
+const hear = () => `<h3>演奏を聴きくらべる</h3><div class="form"><label for="hearSong">曲<select id="hearSong">${HEARLIST().map(([g, l]) => `<optgroup label="${g}">${l.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</optgroup>`).join('')}</select></label></div><div class="row hear"><button type="button" data-hear="old">1年目の春の音</button><button type="button" data-hear="now" class="go">今の音</button><button type="button" data-hear="gold">全国金賞の音</button></div><div class="row hear"><button type="button" data-hear="full">全部の楽器がそろったお手本</button></div><p id="hearNote" role="status">上達すると、音程、リズム、響き、表情がそろっていきます。まだ持っていない曲も、ここで聴けます。</p>`;
+const HEARLIST = () => { const have = SONGLIST(), has = new Set(have.map(x => x[0])), rest = l => l.filter(x => !has.has(x[0])); return [['今の曲、持ち曲', have], ['大会の自由曲', rest(SONGS.map(g => [g.id, `${'★'.repeat(g.lv)} ${g.name}`, 60]))], ['課題曲', rest(KADAI.map(g => [g.id, g.name, 60]))], ['行事の曲', rest(Object.entries(TUNES).map(([k, t]) => [k, t.name, 60]))]].filter(x => x[1].length); };
+const MODEL = [...'ffcccssshhtttbbuuppp'].map((inst, id) => ({ id, inst, sk: Array(5).fill(82) }));
 function hearPlay(how) {
   if (!A.getVolume()) return void ($('hearNote').textContent = '設定で「音の大きさ」を「なし」以外にしてください。'); A.unlock();
-  const id = $('hearSong').value, fin = SONGLIST().find(x => x[0] === id)[2], fix = (v, f, u) => A.play(id, S.members.map(m => ({ ...m, sk: Array(5).fill(v) })), { place: 'civic', finish: f, unity: u });
-  if (how === 'old') fix(17, 25, 16); else if (how === 'gold') fix(82, 98, 90); else A.play(id, S.members, { place: 'civic', finish: fin, unity: S.unity });
-  $('hearNote').textContent = `${{ old: '1年目の春の音', now: '今の音', gold: '全国金賞の音' }[how]}を鳴らしています。`;
+  const id = $('hearSong').value, fin = HEARLIST().flatMap(x => x[1]).find(x => x[0] === id)[2], fix = (v, f, u) => A.play(id, S.members.map(m => ({ ...m, sk: Array(5).fill(v) })), { place: 'civic', finish: f, unity: u });
+  if (how === 'full') A.play(id, MODEL, { place: 'civic', finish: 98, unity: 90 }); else if (how === 'old') fix(17, 25, 16); else if (how === 'gold') fix(82, 98, 90); else A.play(id, S.members, { place: 'civic', finish: fin, unity: S.unity });
+  $('hearNote').textContent = `${{ old: '1年目の春の音', now: '今の音', gold: '全国金賞の音', full: '全部の楽器がそろったお手本' }[how]}を鳴らしています。`;
 }
 $('info').addEventListener('close', () => { if (!busy) A.stop(.3); });
 function songTab() {
