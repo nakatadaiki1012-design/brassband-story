@@ -75,7 +75,7 @@ export function judge(S, i, score) {
   key(S, 'judge' + i); const L = contests(S), c = L[i], top = i === 3 && S.div === 'open', gauss = () => (R() + R() + R() + R() - 2) * 1.7;
   const names = top ? ['北嶺', '白鳥台', '港南第一', '桜ヶ岡', '青雲', '東雲', '緑が原', '清流'] : ['緑が原', '東雲', '北川台', '港南第一', '桜ヶ岡', '清流', '西山', '白鳥台'];
   const all = names.map((n, k) => ({ name: n + '高校', score: clamp(c.mean + gauss() * c.sd * 1 + (k < 2 ? 2 : 0)) })).concat({ name: 'わたしたち', me: true, score }).sort((a, b) => b.score - a.score);
-  const rank = all.findIndex(x => x.me) + 1, gold = top ? 91 : c.mean + 2, medalOf = s => s >= gold ? '金賞' : s >= gold - 9 ? '銀賞' : '銅賞';
+  const rank = all.findIndex(x => x.me) + 1, gold = top ? 88 : c.mean + 2, medalOf = s => s >= gold ? '金賞' : s >= gold - 9 ? '銀賞' : '銅賞';
   all.forEach((x, k) => { x.medal = medalOf(x.score); x.go = i < L.length - 1 && k < c.pass && x.medal === '金賞'; }); // 代表になれるのは金賞の中から
   const me = all[rank - 1]; S.contests.push({ i, score, medal: me.medal, go: me.go, rank }); if (me.medal === '金賞') { S.trophies++; } S.culture = clamp(S.culture + (me.go ? 2 : me.medal === '金賞' ? 1.2 : .4));
   const d = me.medal === '金賞' ? 9 : me.medal === '銀賞' ? 3 : -2; rise(S, 'rep', (d + (me.go ? 6 : 0)) * (S.div === 'small' ? .6 : 1)); S.members.forEach(m => { m.mood = clamp(m.mood + (me.go ? 8 : me.medal === '金賞' ? -2 : -5)); m.stage++; });
@@ -119,7 +119,7 @@ export function plan(S) {
   return P;
 }
 // 前の週とのつながり。小さい単位から積み上げると効き、同じ重点が続くと慣れて効きにくくなる
-const TUNING = { skill: .57, unity: .4, piece: .48 }; // 難しさの調整
+const TUNING = { skill: .62, unity: .4, piece: .48 }; // 難しさの調整
 const KIND = { ind: 'ind', part: 'part', proPart: 'part', ens: 'ens', proBand: 'ens', hall: 'ens' };
 export function flow(S, id) {
   const k = KIND[id], f = S.focus; if (!k || !f) return { k: 1 };
@@ -129,14 +129,8 @@ export function flow(S, id) {
 }
 /* 重点の6割のほか、残りの4割をどう分けるか(S.lean:-1 前を多め、0 半分ずつ、1 後ろを多め) */
 export const share = (S, id) => { const W = SHARE[id], x = ['ind', 'part', 'ens'].indexOf(id), l = S.lean?.[id] || 0; if (x < 0 || !l) return W; const o = [0, 1, 2].filter(n => n !== x), r = [...W]; r[o[0]] = l < 0 ? .3 : .1; r[o[1]] = l < 0 ? .1 : .3; return r; };
-/* 「練習を見てください」how: solo 一対一 / part パートのみんなで / hint ヒントだけ渡す */
-export function watch(S, id, how) {
-  const m = S.members.find(x => x.id === id), k = [0, 1, 2, 3, 4].sort((a, b) => m.sk[a] - m.sk[b])[0], b = m.sk[k];
-  if (how === 'solo') { grow(S, m, k, 3.2); feel(m, m.trait === 'shy' ? 10 : 7); }
-  else if (how === 'part') { S.members.filter(x => x.inst === m.inst).forEach(x => { grow(S, x, k, 1.3); feel(x, 3); }); S.unity = clamp(S.unity + .8); }
-  else { grow(S, m, k, 1.2); feel(m, m.trait === 'hard' ? 5 : 1); S.culture = clamp(S.culture + .5); }
-  return { k, d: m.sk[k] - b };
-}
+/* 「練習を見てください」k:見てもらう力 q:ミニゲームの出来(0.6 うまくいかない、1 ふつう、1.4 ぴったり) */
+export function watch(S, id, k, q = 1) { const m = S.members.find(x => x.id === id), b = m.sk[k]; grow(S, m, k, 2.6 * q); feel(m, 2 + 5 * q); if (q > 1.2) S.culture = clamp(S.culture + .3); return m.sk[k] - b; }
 export function load(S, id) { // やる気と疲れの増減、失敗の確率
   const P = plan(S), [i, p, e] = share(S, id), X = EXTRA[id] || { mood: 0, tired: 0 }, I = IND[P.ind];
   return { mood: Math.round((I.mood * i + e + X.mood) * 10) / 10, tired: Math.round(I.tired * i + (P.part === 'section' ? 6 : 5) * p + 8 * e + X.tired), fail: ['rest', 'invite', 'bazaar', 'ads'].includes(id) ? 0 : FAIL(S) };

@@ -76,6 +76,12 @@ export function applause(q = 60) { // 出来がよいほど、長く大きな拍
   for (let i = 0; i < c; i++) { const x = Math.random() ** .9 * len; drum(ctx, tools, { drum: 'clap', v: (.25 + Math.random() * .5) * (1 - x / len * .8) }, t + x, g); }
 }
 export function cheer(big = true) { noise('bandpass', 950, .7, big ? 2.6 : 1.3, big ? .3 : .1, (g, t, l, v) => { g.linearRampToValueAtTime(v, t + .25); g.linearRampToValueAtTime(v * .6, t + l * .6); g.linearRampToValueAtTime(0, t + l); }); }
+/* ミニゲームで鳴らす1つの音。止めるための関数を返す */
+export function blip(midi, len = .3, kind = 'tone') {
+  if (!ready()) return () => {}; const t = ctx.currentTime; if (kind !== 'tone') { drum(ctx, tools, { drum: kind, v: midi || .8 }, t, master); return () => {}; }
+  const s = ctx.createOscillator(), g = ctx.createGain(); s.type = 'triangle'; s.frequency.value = 440 * 2 ** ((midi - 69) / 12); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.22, t + .03); if (len) g.gain.setTargetAtTime(0, t + len, .05); s.connect(g).connect(master); s.start(t); if (len) s.stop(t + len + .4);
+  return () => { const e = ctx.currentTime; g.gain.setTargetAtTime(0, e, .04); try { s.stop(e + .3); } catch {} };
+}
 export function bat() { if (!ready()) return; const t = ctx.currentTime; for (const [f, v] of [[2350, .3], [3480, .2], [5210, .1]]) { const s = ctx.createOscillator(), g = ctx.createGain(); s.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + .4); s.connect(g).connect(master); s.start(t); s.stop(t + .42); } drum(ctx, tools, { drum: 'clap', v: 1 }, t, master); }
 // 確認用:実際に鳴らさずに音のデータを作る
 export async function render(id, members, o = {}) { const l = pickPlayers(members), h = human(arrange(id, l), l, o), c = new OfflineAudioContext(2, Math.ceil((h.sec + 1) * 32000), 32000), g = c.createGain(), K = kit(c); g.gain.value = level(l); g.connect(chain(c, c.destination)); const inp = room(c, o.place, g); h.ev.forEach(e => note(c, K, e, e.t + .05, inp)); return { buf: await c.startRendering(), h }; }

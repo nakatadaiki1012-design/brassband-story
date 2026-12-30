@@ -21,6 +21,7 @@ export function week(S, style = 'good') {
     if (good && S.money > (S.y < 3 ? 200000 : 450000) && w > 3 && c === 'part' && w % 2) { c = 'proPart'; o = own.sort((a, b) => (S.lesson[a] || 0) - (S.lesson[b] || 0))[0]; }
     if (S.money < 60000 && (c === 'ind' || w > 38 && w % 3 === 1)) c = 'bazaar';
     X.practice(S, c, o);
+    { const now = S.y * 48 + w; if (good && S.seeAt !== Infinity && ['ind', 'part', 'ens', 'even'].includes(c) && now - (S.seeAt ?? -9) >= 5 && Math.random() < .3) { S.seeAt = now; const M = X.active(S), m = M[Math.random() * M.length | 0]; if (m) X.watch(S, m.id, [0, 1, 2, 3, 4].sort((a, b) => m.sk[a] - m.sk[b])[Math.random() * 2 | 0], 1.2); } } /* 練習を見てください */
   }
   if (good || w % 2) X.talkTo(S, [...S.members].sort((a, b) => a.mood - b.mood)[0], good ? 'listen' : 'praise');
   for (const e of EVENTS) if (e.w === w && (e.must || w % 2)) X.show(S, e, Object.keys(S.tunes).sort((a, b) => S.tunes[b] - S.tunes[a])[0]);

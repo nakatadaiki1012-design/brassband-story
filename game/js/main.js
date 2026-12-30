@@ -240,18 +240,57 @@ function todayMenu(have) {
 }
 // 練習ノート:練習のあと、部員の気づきが少しずつ集まる
 const MEMOS = Object.entries(MEMO).flatMap(([c, l]) => l.map((n, i) => ({ id: c + i, c, t: n[0], text: n[1], say: n[2] })));
-/* 部員が「練習を見てください」と言いに来る。見方を選ぶ */
+/* 「練習を見てください」:部員が見てほしい練習を持ってくる。コツが分かるミニゲームで、出来がよいほど伸びる */
+const row = (beat, step, keys, labels, midi) => keys.map((k, i) => [beat + step * i, k, labels[i], midi[i]]);
+const DRILLS = {
+  long: { name: 'ロングトーン', say: '吸うのは1拍前。\n出だしと終わりをそろえて、\nまっすぐのばすの。', tip: '<b>コツ</b> 吸うのは1拍前。出だしと終わりをそろえ、まっすぐのばす。', how: '線が「はじめ」に来たら押し、押したまま「おわり」でぴったり離す', hold: 1, keys: ['息を入れる(押したまま)'], bpm: 76, seq: [[4, 0, 'はじめ', 65], [12, 0, 'おわり', 65]] },
+  scale: { name: '音階', say: '速さより、粒をそろえること。\nメトロノームと\n友だちになろう。', tip: '<b>コツ</b> 速さより、粒をそろえる。メトロノームをよく聴く。', how: '印に合わせて、同じ間かくで押す', keys: ['音を出す'], bpm: 96, seq: row(4, 1, [0, 0, 0, 0, 0, 0, 0, 0], ['ド', 'レ', 'ミ', 'ファ', 'ソ', 'ラ', 'シ', 'ド'], [60, 62, 64, 65, 67, 69, 71, 72]) },
+  arp: { name: 'アルペジオ', say: '音がとぶ前に、\n次の音を頭の中で歌うの。\n鳴らしてから探さない。', tip: '<b>コツ</b> 音がとぶ前に、次の音を頭の中で歌っておく。', how: '印に書いてある音のボタンを、線が来たときに押す', keys: ['ド', 'ミ', 'ソ'], bpm: 72, seq: row(4, 1, [0, 1, 2, 0, 2, 1, 0], ['ド', 'ミ', 'ソ', 'ド', 'ソ', 'ミ', 'ド'], [60, 64, 67, 72, 67, 64, 60]) },
+  slur: { name: 'リップスラー', say: 'くちびるで押さえつけない。\n息のスピードで、\n音を変えるの。', tip: '<b>コツ</b> くちびるで押さえつけない。息のスピードで音を変える。', how: '上がる音は「息を速く」、下がる音は「息をゆるめる」を押す', keys: ['↓ 息をゆるめる', '↑ 息を速く'], bpm: 72, seq: row(4, 1, [0, 1, 1, 0, 0, 1, 1, 0, 0], ['・', '↑', '↑', '↓', '↓', '↑', '↑', '↓', '↓'], [58, 65, 70, 65, 58, 65, 70, 65, 58]) },
+  etude: { name: 'エチュード', say: 'できない所だけを取り出して、\nできる速さから、\n少しずつ上げていくの。', tip: '<b>コツ</b> できない所だけを取り出し、できる速さから少しずつ上げる。', how: '印に合わせて押す。細かい所に気をつける', keys: ['音を出す'], bpm: 132, pre: ['むずかしい2小節があるね。\nどう練習する?', [['通して、いつもの速さで何度も', { bpm: 132 }], ['できない所だけ、半分の速さで', { bpm: 66 }]]], seq: [4, 4.5, 5, 5.5, 6, 7, 7.5, 8, 8.5, 9].map((t, i) => [t, 0, '', [62, 65, 69, 65, 67, 70, 69, 67, 64, 62][i]]) },
+  piece: { name: '曲のフレーズ', say: 'フレーズの山を決めて、\nそこへ向かって\n息を使うの。', tip: '<b>コツ</b> フレーズの山を決めて、そこへ向かって息を使う。', how: '印に合わせて押す。いちばん高い音が山', keys: ['音を出す'], bpm: 84, pre: ['このフレーズの山は、\nどこに置く?', [['出だしをいちばん大きく', { down: 1 }], ['いちばん高い音に向かってふくらませる', {}], ['最後の音をいちばん大きく', { down: 1 }]]], seq: row(4, 1, [0, 0, 0, 0, 0, 0, 0], ['', '', '', '', '山', '', ''], [60, 62, 64, 67, 72, 69, 67]) },
+  stroke: { name: '基礎打ち(一つ打ち)', drum: 1, say: '左右のスティックを、\n同じ高さから。\n音の大きさと音色をそろえるの。', tip: '<b>コツ</b> 左右のスティックを同じ高さから。音の大きさと音色をそろえる。', how: '右、左、右、左……と、印に合わせて交互にたたく', keys: ['左', '右'], bpm: 100, seq: row(4, 1, [1, 0, 1, 0, 1, 0, 1, 0], [...'右左右左右左右左'], []) },
+  para: { name: 'パラディドル', drum: 1, say: '手順を声に出して覚えるの。\n「右左右右、左右左左」。\nゆっくり、同じ音でね。', tip: '<b>コツ</b> 手順を声に出して覚える。「右左右右、左右左左」。ゆっくり、同じ音で。', how: '印に書いてある手で、線が来たときにたたく', keys: ['左', '右'], bpm: 84, seq: row(4, 1, [1, 0, 1, 1, 0, 1, 0, 0], [...'右左右右左右左左'], []) },
+};
+const drillFor = (m, k) => m.inst === 'p' ? ['stroke', 'stroke', 'para', 'para', 'piece'][k] : ['long', 'scale', 'arp', 'thbeu'.includes(m.inst) ? 'slur' : 'etude', 'piece'][k];
+/* 線が左から右へ動く。印の所でボタンを押す(ロングトーンは押し続ける)。戻り値は当たった割合。おまかせは null */
+function drill(D, bpm) {
+  if (V.still) return Promise.resolve(null);
+  return new Promise(done => {
+    const el = $('drill'), B = 60000 / bpm, n = D.seq.length, total = D.seq.at(-1)[0] + 1, pos = t => Math.max(0, (t - 2.5) / (total - 2.5) * 100) + '%', tol = 150, st = Array(n).fill(0), at = i => t0 + D.seq[i][0] * B, t0 = performance.now() + 500; let raf, over = false, stray = 0, lastBeat = -1, off = null;
+    $('drillName').textContent = D.name; $('drillTip').innerHTML = `${D.tip}<br>${D.how}`; $('drillSay').textContent = '4つ数えてから始まります';
+    $('drillTrack').querySelectorAll('b,u').forEach(x => x.remove()); for (let b = 3; b <= total; b++) { const u = document.createElement('u'); u.style.left = pos(b); $('drillTrack').append(u); }
+    const lo = Math.min(...D.seq.map(x => x[3] || 0)), hi = Math.max(...D.seq.map(x => x[3] || 0)), marks = D.seq.map(([t, , l, m]) => { const b = document.createElement('b'); b.textContent = l; b.style.left = pos(t); if (hi > lo && !D.hold) b.style.top = 20 - (m - lo) / (hi - lo) * 18 + 'px'; $('drillTrack').append(b); return b; });
+    Object.assign($('drillBar').style, D.hold ? { left: pos(D.seq[0][0]), width: (D.seq[1][0] - D.seq[0][0]) / (total - 2.5) * 100 + '%', display: '' } : { display: 'none' });
+    $('drillKeys').innerHTML = D.keys.map((k, i) => `<button type="button" data-k="${i}">${k}</button>`).join(''); el.hidden = false;
+    const mark = (i, ok) => { st[i] = ok ? 1 : -1; marks[i].className = ok ? 'ok' : 'ng'; }, near = now => { let best = -1; st.forEach((v, i) => { if (!v && (best < 0 || Math.abs(now - at(i)) < Math.abs(now - at(best)))) best = i; }); return best; };
+    const end = v => { if (over) return; over = true; cancelAnimationFrame(raf); off?.(); removeEventListener('keydown', kd); removeEventListener('keyup', ku); const r = v === null ? null : Math.max(0, st.filter(x => x > 0).length / n - stray * .06); $('drillSay').textContent = r === null ? 'おまかせ' : r >= .85 ? 'ぴったり!' : r >= .5 ? 'いい感じ!' : 'もう一歩……'; if (r >= .85) A.chime?.(); setTimeout(() => { el.hidden = true; done(r); }, 900); };
+    const down = k => { if (over) return; const now = performance.now(), i = D.hold ? 0 : near(now); $('drillKeys').children[k]?.classList.add('on'); if (D.hold) { if (st[0]) return; off = A.blip(D.seq[0][3], 0); return mark(0, Math.abs(now - at(0)) <= tol); }
+      if (D.drum) A.blip(k ? .9 : .75, 0, 'snare'); else A.blip(i >= 0 ? D.seq[i][3] : 60, .28); if (i < 0 || Math.abs(now - at(i)) > tol) { stray++; return; } mark(i, D.seq[i][1] === k); };
+    const up = k => { $('drillKeys').children[k]?.classList.remove('on'); if (over || !D.hold || !st[0] || st[1]) return; off?.(); off = null; mark(1, Math.abs(performance.now() - at(1)) <= tol * 1.4); };
+    const key = e => e.repeat ? -1 : D.keys.length === 1 ? [' ', 'Enter', 'f', 'j'].includes(e.key) ? 0 : -1 : ({ f: 0, ArrowLeft: 0, 1: 0, j: D.keys.length - 1, ArrowRight: D.keys.length - 1, 2: 1, 3: 2, ArrowUp: 1, ArrowDown: 0 }[e.key] ?? -1);
+    const kd = e => { const k = key(e); if (k >= 0 && k < D.keys.length) { e.preventDefault(); down(k); } }, ku = e => { const k = key({ ...e, key: e.key, repeat: false }); if (k >= 0) up(k); }; addEventListener('keydown', kd); addEventListener('keyup', ku);
+    $('drillKeys').onpointerdown = e => { const b = e.target.closest('button'); if (b) { e.preventDefault(); b.setPointerCapture?.(e.pointerId); down(+b.dataset.k); } }; $('drillKeys').onpointerup = $('drillKeys').onpointercancel = e => { const b = e.target.closest('button'); if (b) up(+b.dataset.k); };
+    $('drillAuto').onclick = () => end(null);
+    const tick = now => { const x = (now - t0) / B, beat = Math.floor(x); $('drillDot').style.left = pos(x);
+      if (beat !== lastBeat && beat >= 0) { lastBeat = beat; A.blip(beat % 4 ? .35 : .6, 0, 'hat'); if (beat < 4) $('drillSay').textContent = String(beat + 1); else if (beat === 4) $('drillSay').textContent = ''; $('drillDot').classList.toggle('beat', true); setTimeout(() => $('drillDot').classList.remove('beat'), 120); }
+      st.forEach((v, i) => { if (!v && now > at(i) + tol * 1.5 && !(D.hold && i === 1 && st[0] > 0 && off)) mark(i, false); }); if (D.hold && off && now > at(1) + tol * 2) { off(); off = null; mark(1, false); }
+      if (x > total || st.every(v => v) && now > at(n - 1) + 350) return end(1); raf = requestAnimationFrame(tick); };
+    raf = requestAnimationFrame(tick);
+  });
+}
 async function seeMe(k, force) {
   const now = S.y * 48 + S.w; if (!force && (demo || !['ind', 'part', 'ens', 'even'].includes(k) || now - (S.seeAt ?? -9) < 5 || Math.random() > .3)) return;
-  const M = X.active(S).filter(m => m.mood >= 35), m = M[Math.random() * M.length | 0]; if (!m) return; S.seeAt = now;
-  const weak = [0, 1, 2, 3, 4].sort((a, b) => m.sk[a] - m.sk[b])[0], mates = S.members.filter(x => x.inst === m.inst).length, me = person(m); let r, how; const pick = h => async () => { how = h; r = X.watch(S, m.id, h); };
-  V.setMode('part', m.inst); practiceSound('part', m.inst);
-  await talk([[me, 'serious', `先生、お時間ありますか?\nわたしの練習を、見てください!\n${SKILLS[weak]}が、うまくいかなくて……。`], [SENSEI, 'normal', '', [
-    { t: '一対一で、じっくり見る', do: pick('solo'), go: [[SENSEI, 'smile', 'もちろん。\nまず、1つ音を聴かせて。'], [me, 'smile', 'あっ、今の感じですね!\n先生、ありがとうございました!']] },
-    ...(mates > 1 ? [{ t: `${PARTS[m.inst]}のみんなも呼んで、一緒に見る`, do: pick('part'), go: [[SENSEI, 'smile', `いい質問ね。\n${PARTS[m.inst]}のみんなも、おいで。`], [me, 'smile', 'みんなで合わせると、\nちがいがよく分かります!']] }] : []),
-    { t: 'ヒントを1つ渡して、自分で考えさせる', do: pick('hint'), go: [[SENSEI, 'normal', '録音して、自分の音を聴いてごらん。\n答えは、きっと自分で見つかるよ。'], [me, 'normal', '……やってみます。\n分かったら、また聴いてください。']] }]]]);
-  A.stop(.5); V.setMode('idle'); if (!r) return;
-  toast(how === 'solo' ? `${m.name}の${SKILLS[r.k]} +${r.d.toFixed(1)}\nやる気も上がった` : how === 'part' ? `${PARTS[m.inst]}パートの${SKILLS[r.k]}が伸びた\nまとまりも少し上がった` : `${m.name}の${SKILLS[r.k]} +${r.d.toFixed(1)}\n自分で考える部になっていく(部の文化が上がった)`, 2800); status(); await wait(1600);
+  const fits = m => typeof force !== 'string' || (DRILLS[force].drum ? m.inst === 'p' : force === 'slur' ? 'thbeu'.includes(m.inst) : force === 'piece' || m.inst !== 'p'), M = X.active(S).filter(m => (force || m.mood >= 35) && fits(m)), m = M[Math.random() * M.length | 0]; if (!m) return; S.seeAt = now;
+  const sk = [0, 1, 2, 3, 4].sort((a, b) => m.sk[a] - m.sk[b])[Math.random() * 2 | 0], id = typeof force === 'string' ? force : drillFor(m, sk), D = DRILLS[id], me = person(m); let opt = {};
+  V.setMode('part', m.inst);
+  await talk([[me, 'serious', `先生、お時間ありますか?\n${D.name}を、見てください!\n${SKILLS[sk]}が、うまくいかなくて……。`], [SENSEI, 'smile', `もちろん。コツはね……\n${D.say}`],
+    ...(D.pre ? [[SENSEI, 'normal', D.pre[0], D.pre[1].map(([t, o]) => ({ t, do: async () => { opt = o; } }))]] : []), [SENSEI, 'normal', 'じゃあ、一緒にやってみよう。\nわたしの合図に合わせてね。']]);
+  V.spot(me); const r = await drill(D, opt.bpm || D.bpm); V.spot(null); let g = r === null ? 1 : r >= .85 ? 2 : r >= .5 ? 1 : 0; if (opt.down && g) g--;
+  const d = X.watch(S, m.id, sk, [.6, 1, 1.4][g]); A.stop(.5); V.setMode('idle');
+  const note = id === 'etude' ? (opt.bpm < 100 ? 'ゆっくりなら、ちゃんと指が回りました。\n' : g < 2 ? '速いままだと、同じ所でつまずきますね……。\n次は、ゆっくりからやってみます。\n' : '') : opt.down ? '山が高い音とずれると、\n歌いにくいですね……。\n' : '';
+  await talk([[me, g ? 'smile' : 'normal', `${note}${g === 2 ? 'あっ、今の感じですね!\n先生、ありがとうございました!' : g ? '少し、分かってきた気がします。\n明日もやってみます!' : 'むずかしい……。\nでも、コツは覚えました。'}`]]);
+  toast(`${m.name}の${SKILLS[sk]} +${d.toFixed(1)}${g === 2 ? '\n自分で練習できる部員が育っていく(部の文化が上がった)' : ''}`, 2600); status(); await wait(1400);
 }
 async function memo(k) {
   if (demo) return; const P = X.plan(S), now = S.y * 48 + S.w, have = S.memo ||= []; if (now - (S.memoAt ?? -9) < (have.length < 6 ? 2 : 4)) return;
@@ -503,7 +542,7 @@ const SCENES = [
   ['大会', [scene('地区大会(1年目)', () => at(1, CONTESTS[0].w, { div: 'small' }), weekend), scene('県大会', big(4, 1), weekend), scene('支部大会', big(6, 2), weekend), scene('全国大会', big(9, 3), weekend), scene('アンサンブルコンテスト', () => { const s = at(4, ENS[0].w); if (!X.ensNext(s)) { const t = X.ensTeams(s)[0]; X.ensEnter(s, t.id, 'skill'); s.ens.prep = 60; } return s; }, () => ensContest()), live('夏の合宿', () => { const s = at(4, WHEN.camp, { camp: 2 }); s.money = Math.max(s.money, 900000); return s; })]],
   ['演奏会と行事', [scene('定期演奏会(2年目)', () => tuned(at(2, WHEN.concert)), weekend), scene('10周年の定期演奏会', () => tuned(at(10, WHEN.concert), 75), weekend), ...EVENTS.map(e => scene(e.name, () => tuned(at(e.id === 'welcome' ? 2 : 3, e.w), 50), async () => { if (!e.must) { S.w--; delete S.accept[e.id]; status(); await offer(e); S.w++; status(); if (!S.accept[e.id]) return; } await weekend(); }, e.must ? '' : '依頼を受けるところから'))]],
   ['決めること', [live('オープニング', () => X.newGame()), live('入部の日', () => at(1, WHEN.join)), live('大会の曲選び', () => { const s = at(3, WHEN.song); return s; }), scene('メンバー選び(人数が多い年)', () => at(7, WHEN.team, { div: 'open', team: null }), chooseTeam), scene('合宿の計画', () => at(3, WHEN.team), planCamp), scene('新しい部長を決める', () => at(3, WHEN.leader), chooseLeader), scene('定期演奏会の計画', () => at(3, WHEN.plan, { concert: null }), planConcert), scene('お金がない年の定期演奏会の計画', () => at(2, WHEN.plan, { concert: null, money: 3000 }), planConcert), live('2年目の春と予算会議', () => { const s = at(2, 0); s.done = {}; return s; })]],
-  ['人のできごと', [scene('全員の顔を見る', () => at(5, 20), showAll, '部員、先生、街の人たち'), scene('部をやめたいという相談', () => { const s = at(2, 21), m = s.members.find(m => !m.hero); m.mood = 4; m.low = 2; m.tired = 30; m.worry = 0; return s; }, endOfWeek), scene('練習を見てください', () => at(2, 21), () => seeMe('ind', true)), ...HAPPEN.map((n, i) => scene(n, party(i === 4 ? 5 : 2), async () => { if (i === 4 && !S.alumni.some(a => a[3] && S.members.some(m => m.inst === a[1]))) S.alumni.push(['佐藤', S.members[0].inst, 3, 1]); await RANDOM[i](); }))]],
+  ['人のできごと', [scene('全員の顔を見る', () => at(5, 20), showAll, '部員、先生、街の人たち'), scene('部をやめたいという相談', () => { const s = at(2, 21), m = s.members.find(m => !m.hero); m.mood = 4; m.low = 2; m.tired = 30; m.worry = 0; return s; }, endOfWeek), ...Object.entries(DRILLS).map(([id, D]) => scene(`練習を見てください(${D.name})`, () => at(2, 21), () => seeMe('ind', id), 'コツが分かるミニゲーム')), ...HAPPEN.map((n, i) => scene(n, party(i === 4 ? 5 : 2), async () => { if (i === 4 && !S.alumni.some(a => a[3] && S.members.some(m => m.inst === a[1]))) S.alumni.push(['佐藤', S.members[0].inst, 3, 1]); await RANDOM[i](); }))]],
   ['1年と10年の終わり', [live('成績表と卒業', () => at(3, 48)), live('10年後の結末', () => at(10, 48))]],
 ];
 async function showAll() {

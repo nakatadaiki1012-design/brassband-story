@@ -1,7 +1,7 @@
 // 自動で10年遊ばせて、難しさを確かめる道具
 import * as X from '../game/js/sim.js'; import { week } from '../game/js/auto.js';
 export function game(style, years = 10) {
-  const S = X.newGame(); let lo = 0; for (;;) {
+  const S = X.newGame(); let lo = 0; /* 環境変数 LEAN=-1/0/1:残り4割の分け方、WATCH=0:「練習を見てください」なし */ if (process.env.LEAN) S.lean = { ind: +process.env.LEAN, part: +process.env.LEAN, ens: +process.env.LEAN }; if (process.env.WATCH === '0') S.seeAt = Infinity; for (;;) {
     while (S.w < 48) { week(S, style); lo = Math.min(lo, S.money); }
     X.closeYear(S); const h = S.history.at(-1); Object.assign(h, { lo, books: S.books, ab: X.band(S).reduce((a, b) => a + b) / 5, u: S.sc.parts[1][1] * 5, pc: S.sc.parts[2][1] / .35, sc: S.sc.score, lv: X.song(S).lv, money: S.money, cul: S.culture, rep: S.rep, img: S.image, tr: S.trust, mood: X.avgOf(S, 'mood'), lowm: S.members.filter(m => m.mood < 30).length }); if (S.y >= years) return S; X.nextYear(S);
   }
