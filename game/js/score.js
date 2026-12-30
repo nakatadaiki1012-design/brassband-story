@@ -45,11 +45,29 @@ Object.assign(SCORES, { // もじった曲名の曲。メロディはこのゲ�
   ramen: P(62, 150, 'pop', '1 6 4 5 1 4 2/5 1', "0_ 5_ 1'_ 2'_ 3' 2'_ 1'_", "2'. 1'_ 6-", "0_ 4_ 6_ 1'_ 2' 1'_ 6_", '5---', "0_ 5_ 1'_ 2'_ 3' 5'_ 3'_", "4'. 3'_ 1'-", "0_ 6_ 1'_ 2'_ 3' 2'", "1'---"),
   sanpo: P(65, 124, 'march', '1 4 5 1 1 4 5 1', "1_ 3_ 5 3_ 5_ 1'", '6_ 4_ 6 5-', '4_ 4_ 2 5_ 5_ 7', "1' 5 3-", "1_ 3_ 5 3_ 5_ 1'", "6_ 6_ 1' 4-", '5_ 4_ 3_ 2_ 5 7,', "1 1' 1-"),
 });
+Object.assign(SCORES, { // 組み合わせて使う部分(中間のゆっくりした歌、ソロ、トリオ、速い終わりなど)
+  tana_mid: P(58, 72, 'hymn', '1 3 4/5 1', "3. 4_ 5 1'", '7- 6 5', "6. 1'_ 7 2'", "1'---"),
+  alva_mid: P(58, 76, 'hymn', '1 5 4/5 1', "5- 6 1'", '7. 6_ 5-', '6. 5_ 3 2', '1---'),
+  ode_mid: P(60, 80, 'hymn', '1 5/1 4/5 1', '3- 5 4', '3. 2_ 1-', '4 3 2 7,', '1---'),
+  mage_mid: P(58, 84, 'hymn', '1 4 5 1', "5. 1'_ 5 3", '6-- 5', '4. 6_ 5 2', '3---'),
+  takara_solo: P(60, 144, 'samba', '4 5 3 6 4 5 1 1', "3_ 5_ 6_ 1' 6_ 5_ 3_", '2_ 3_ 5_ 3- 0_', "6_ 1'_ 2'_ 3' 2'_ 1'_ 6_", '5-- 0', "3'_ 2'_ 1'_ 6 1'_ 2'_ 3'_", "5'_ 3'_ 2'_ 1'- 0_", "6_ 1'_ 2'_ 1'_ 6_ 5_ 3_ 2_", '1---'),
+  arde_open: P(60, 72, 'hymn', '6 5 4 3M', "6- 3'-", "2'. 1'_ 7-", "1'- 6-", '7---'),
+  arde_end: P(60, 160, 'march', '6 3M 6 6', "6_ 6_ 1'_ 7_ 6_ 5_ 6", "3'_ 3'_ 2'_ 1'_ 7_ 6_ 7", "1'_ 7_ 6_ 5_ 6_ 7_ 1'_ 2'_", "3' 3' 6-"),
+  clock_in: P(58, 138, 'pop', '6 6', '0---', '0---'),
+  k4_fast: P(60, 144, 'march', '6 5 2/3M 6', "6_ 7_ 1'_ 7_ 6_ 3_ 6", '5_ 6_ 7_ 6_ 5_ 2_ 5', "4_ 5_ 6_ 1'_ 7_ 6_ 5#_ 7_", '6 3 6-'),
+  k1_trio: P(56, 126, 'march', '1 1 4 5 1 4 5 1', '1- 3 5', '6. 5_ 3-', '4- 6 5', '2---', '1- 3 5', "1'. 7_ 6-", '5 4_ 3_ 2 7,', '1---'),
+});
+// 曲の形:元の曲と同じ運び(速い→ゆっくり→速い、ソロ、トリオなど)になるよう、部分をつなぐ。[部分, 何小節目から]
+const SUITES = {
+  tana: ['tana', 'tana_mid', ['tana', 4]], alva: ['alva', 'alva_mid', ['alva', 4]], ode: ['ode', 'ode_mid', ['ode', 4]], mage: ['mage', 'mage_mid', ['mage', 4]],
+  takara: ['takara', 'takara_solo', ['takara', 4]], arde: ['arde_open', 'arde', 'arde_end'], clock: ['clock_in', 'clock'], k4: ['k4', 'k4_fast', 'k4_fast'], k1: ['k1', 'k1_trio'],
+};
+const SOLO = { tana_mid: 's', mage_mid: 'h', takara_solo: 's' }; // その部分だけ、1つの楽器が旋律を受け持つ
 const STEP = [0, 0, 2, 4, 5, 7, 9, 11];
 const degree = s => { const m = s.match(/^(\d)(#?)(['.,]*)/); return m && STEP[+m[1]] + (m[2] ? 1 : 0); };
 // 1曲を、拍の位置つきの音に直す
-export function read(id) {
-  const s = SCORES[id], notes = []; let t = 0; const at = [];
+export function read(id, from = 0) {
+  const s0 = SCORES[id], s = from ? { ...s0, bars: s0.bars.slice(from), chords: s0.chords.slice(from) } : s0, notes = []; let t = 0; const at = [];
   s.bars.forEach(b => { at.push(t); for (const k of b.split(' ')) { const m = k.match(/^(\d)(#?)([',]*)([-_=.]*)$/); if (!m) throw Error(`${id}: ${k}`); let d = 1; for (const c of m[4]) d = c === '-' ? d + 1 : c === '_' ? d / 2 : c === '=' ? d / 4 : d * 1.5; if (+m[1]) notes.push({ t, d, m: s.key + STEP[+m[1]] + (m[2] ? 1 : 0) + [...m[3]].reduce((a, c) => a + (c === "'" ? 12 : -12), 0) }); t += d; } });
   const chords = s.chords.flatMap((x, i) => { const l = x.split('/'), D = ((at[i + 1] ?? t) - at[i]) / l.length; return l.map((c, j) => ({ c, t: at[i] + D * j, d: D })); }).map(({ c, t, d: dur }) => { const d = +c[0], up = n => STEP[(d - 1 + n) % 7 + 1] + (d - 1 + n > 6 ? 12 : 0); return { t, d: dur, pcs: [up(0), c[1] === 'o' ? up(0) : up(2) + (c[1] === 'M' ? 1 : 0), up(4)].map(x => (x + s.key) % 12) }; });
   return { ...s, notes, chords, beats: t };
@@ -57,7 +75,12 @@ export function read(id) {
 const near = (pc, m) => m + ((pc - m) % 12 + 18) % 12 - 6; // mに一番近い、その名前の音
 // 部員の一覧(k:楽器)から、だれが何を吹くかを決める。戻り値の i は部員の番号
 export function arrange(id, players) {
-  const s = read(id), has = k => players.some(p => p.k === k), ev = [], lead = new Set(['f', 'c', ...(s.style === 'hymn' && has('c') ? [] : ['t'])].filter(has));
+  if (!SUITES[id]) return one(id, players); let off = 0; const parts = SUITES[id].map(x => one(...[x].flat().slice(0, 1), players, [x].flat()[1] || 0)), base = parts[0], ev = [], chords = [], notes = [];
+  for (const p of parts) { const k = base.bpm / p.bpm, move = e => ({ ...e, t: off + e.t * k, d: e.d * k }); ev.push(...p.ev.map(move)); chords.push(...p.chords.map(move)); notes.push(...p.notes.map(move)); off += p.beats * k; }
+  return { ...base, ev, chords, notes, beats: off };
+}
+function one(id, players, from = 0) {
+  const s = read(id, from), has = k => players.some(p => p.k === k), ev = [], lead = SOLO[id] && has(SOLO[id]) ? new Set([SOLO[id]]) : new Set(['f', 'c', ...(s.style === 'hymn' && has('c') ? [] : ['t'])].filter(has));
   if (!lead.size) lead.add(['t', 's', 'h', 'b', 'u'].find(has)); const low = ['u', 'b', 's'].find(k => has(k) && !lead.has(k)), nth = {};
   players.forEach((p, i) => {
     const n = nth[p.k] = (nth[p.k] ?? -1) + 1, add = (t, d, m, v, role) => ev.push({ i, t, d, m, v, role });
