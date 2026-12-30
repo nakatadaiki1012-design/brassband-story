@@ -127,8 +127,18 @@ export function flow(S, id) {
   if (f.k === 'ind' && k === 'part') return { k: 1.3, text: '先週の個人練習が生きて、効き目が3割上がる。' }; if (f.k === 'part' && k === 'ens') return { k: 1.3, text: '先週のパート練習が生きて、効き目が3割上がる。' };
   return { k: 1 };
 }
+/* 重点の6割のほか、残りの4割をどう分けるか(S.lean:-1 前を多め、0 半分ずつ、1 後ろを多め) */
+export const share = (S, id) => { const W = SHARE[id], x = ['ind', 'part', 'ens'].indexOf(id), l = S.lean?.[id] || 0; if (x < 0 || !l) return W; const o = [0, 1, 2].filter(n => n !== x), r = [...W]; r[o[0]] = l < 0 ? .3 : .1; r[o[1]] = l < 0 ? .1 : .3; return r; };
+/* 「練習を見てください」how: solo 一対一 / part パートのみんなで / hint ヒントだけ渡す */
+export function watch(S, id, how) {
+  const m = S.members.find(x => x.id === id), k = [0, 1, 2, 3, 4].sort((a, b) => m.sk[a] - m.sk[b])[0], b = m.sk[k];
+  if (how === 'solo') { grow(S, m, k, 3.2); feel(m, m.trait === 'shy' ? 10 : 7); }
+  else if (how === 'part') { S.members.filter(x => x.inst === m.inst).forEach(x => { grow(S, x, k, 1.3); feel(x, 3); }); S.unity = clamp(S.unity + .8); }
+  else { grow(S, m, k, 1.2); feel(m, m.trait === 'hard' ? 5 : 1); S.culture = clamp(S.culture + .5); }
+  return { k, d: m.sk[k] - b };
+}
 export function load(S, id) { // やる気と疲れの増減、失敗の確率
-  const P = plan(S), [i, p, e] = SHARE[id], X = EXTRA[id] || { mood: 0, tired: 0 }, I = IND[P.ind];
+  const P = plan(S), [i, p, e] = share(S, id), X = EXTRA[id] || { mood: 0, tired: 0 }, I = IND[P.ind];
   return { mood: Math.round((I.mood * i + e + X.mood) * 10) / 10, tired: Math.round(I.tired * i + (P.part === 'section' ? 6 : 5) * p + 8 * e + X.tired), fail: ['rest', 'invite', 'bazaar', 'ads'].includes(id) ? 0 : FAIL(S) };
 }
 export const lessonCost = (S, y) => (S.budget === 'teach' ? y / 2 : y) * .75;
@@ -136,7 +146,7 @@ export const care = S => S.members.reduce((a, m) => a + 420 + gear(S, m.inst) * 
 export function setBudget(S, id) { const b = BUDGETS[id], y = b.yen + (b.per || 0) * S.members.length; S.budget = id; if (y) pay(S, `予算方針「${b.name}」`, -y); }
 export function practice(S, id, opt) {
   key(S, 'practice'); const P = plan(S), L = load(S, id), test = exam(S), gig = EVENTS.some(e => e.w === S.w && !e.must && S.accept[e.id]), bad = !test && R() * 100 < L.fail, k = (bad ? .5 : 1) * (test ? .5 : 1) * (gig ? .8 : 1), ALL = active(S), n = ALL.length, hall = id === 'hall', wand = conductor(S), notes = [], main = KIND[id], link = flow(S, id).k;
-  const [i, p, e] = SHARE[id].map((v, x) => v * k * (main === ['ind', 'part', 'ens'][x] ? link : 1)), pro = id === 'proPart', band_ = id === 'proBand', part = pro ? opt : P.part === 'hot' ? S.hot : P.part;
+  const [i, p, e] = share(S, id).map((v, x) => v * k * (main === ['ind', 'part', 'ens'][x] ? link : 1)), pro = id === 'proPart', band_ = id === 'proBand', part = pro ? opt : P.part === 'hot' ? S.hot : P.part;
   /* 部の文化は、練習の質で育つ:積み上げがつながった週、やる気の高い週に伸び、失敗や同じ重点の続けすぎで下がる */
   { const fl = flow(S, id), hi = mean(ALL.map(m => m.mood)); S.culture = clamp(S.culture + (main ? .08 : id === 'even' ? .05 : 0) + (fl.k > 1 ? .4 : fl.bad ? -.15 : 0) + (main || id === 'even' ? (hi >= 68 ? .2 : hi >= 58 ? .08 : hi < 45 ? -.12 : 0) : 0) + (bad ? -.3 : 0) + (band_ ? .35 : pro ? .2 : 0)); }
   const small = clamp(Math.sqrt(18 / n), .6, 1.4), before = { p: S.piece, u: S.unity }; // 少人数ほど、まとまりやすい

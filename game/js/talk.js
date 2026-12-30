@@ -1,7 +1,7 @@
 // 手前にイラストが出る会話
 import { placeholder, ART, EXPRESSIONS, trial, faceOf, hairOf } from './portrait.js';
 import { PARTS } from './data.js';
-import { still } from './scene.js';
+import { still, spot } from './scene.js';
 const $ = id => document.getElementById(id);
 export const HINATA = { id: 'hinata', name: '水野 ひなた', hair: '#b5623a', style: 'pony', eye: '#c9822b', top: '#fffaf2', tie: '#d9442f', ribbon: '#ffd34d' };
 export const SENSEI = { id: 'teacher', name: '顧問 宇佐美 かおり', hair: '#a8764f', style: 'bob', eye: '#a5703c', top: '#e98585', tie: '#fffaf2' };
@@ -34,12 +34,12 @@ function say(text) { full = text; stop(); if (still) return void ($('words').tex
 function next() {
   if (choosing || !finish) return; if (typing) { stop(); $('words').textContent = full; return; }
   const l = queue.shift(); if (!l) return end(); const [c, ex, text, opts] = l, t = c.id === 'teacher';
-  draw(c, ex); $('castL').className = t ? 'on' : 'off'; $('castR').classList.toggle('on', !t); $('castR').classList.toggle('off', t); $('who').textContent = c.name;
+  draw(c, ex); spot(c); $('castL').className = t ? 'on' : 'off'; $('castR').classList.toggle('on', !t); $('castR').classList.toggle('off', t); $('who').textContent = c.name;
   if (!opts) { say(text); log.push([c.name, text]); return; }
   choosing = true; $('talk').classList.add('choose'); say(text || '(どうしようか)');
   $('choices').replaceChildren(...opts.map(o => { const b = document.createElement('button'); b.type = 'button'; b.textContent = o.t; b.onclick = async () => { choosing = false; $('talk').classList.remove('choose'); stop(); $('choices').replaceChildren(); const more = await o.do?.(); queue = [...(more || o.go || []), ...queue]; next(); }; return b; }));
 }
-function end() { stop(); $('talk').hidden = true; $('hud').hidden = false; const f = finish; finish = null; f?.(); }
+function end() { stop(); spot(null); $('talk').hidden = true; $('hud').hidden = false; const f = finish; finish = null; f?.(); }
 $('line').onclick = next;
 $('skipBtn').onclick = () => { if (choosing) return; stop(); const i = queue.findIndex(l => l[3]); if (i < 0) { queue = []; end(); } else { queue.slice(0, i).forEach(l => log.push([l[0].name, l[2]])); queue = queue.slice(i); next(); } };
 $('logBtn').onclick = () => { $('logList').replaceChildren(...log.map(([n, t]) => { const p = document.createElement('p'), b = document.createElement('b'); b.textContent = n; p.append(b, t); return p; })); $('log').showModal(); };

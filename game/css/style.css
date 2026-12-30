@@ -43,6 +43,11 @@ footer{position:absolute;inset:auto 0 0;padding:0 16px calc(14px + env(safe-area
 #cmds button{padding:8px 2px;line-height:1.25;font-size:16px;font-weight:900;box-shadow:0 4px 0 var(--ink);min-height:52px}
 @media(min-width:620px){#cmds{grid-template-columns:repeat(6,minmax(0,1fr))}#cmds button{min-height:60px}}
 @media(max-height:760px){.planning #cmds{display:none}}
+#skills{grid-column:1/-1;justify-self:stretch;display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,1.35fr);gap:6px;padding:5px 8px;text-align:left}
+#skills span{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:2px;align-items:baseline;min-width:0}#skills b{font-size:10px;white-space:nowrap;overflow:hidden}#skills em{font-style:normal;font-weight:900;font-size:14px}
+#skills i{grid-column:1/-1;height:5px;border-radius:3px;background:linear-gradient(90deg,#4f9d69 var(--v),#eadfca 0)}#skills .low em{color:var(--red)}#skills .low i{background:linear-gradient(90deg,var(--red) var(--v),#eadfca 0)}
+.atPark #skills{display:none}
+#split{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#split[hidden]{display:none}#split b{grid-column:1/-1;font-size:15px}#split button{padding:6px 4px;font-size:15px;line-height:1.3}#split small{display:block;font-size:12px}#split button[aria-pressed=true]{background:var(--gold)}#split.ask b{color:var(--red)}
 #mix{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#mix[hidden]{display:none}#mix button{padding:7px 8px;text-align:left;line-height:1.3;min-width:0}#mix b,#mix small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#mix b{font-size:15px}#mix small{font-size:13px}#mix s{display:block;height:6px;border-radius:3px;background:#e8ddc8;margin-top:5px;overflow:hidden}#mix i{display:block;height:100%;background:var(--red)}#mix button[aria-pressed=true]{background:var(--gold)}
 .good{color:#2f7a4a}#art summary{min-height:44px;padding:10px 0;font-weight:900;cursor:pointer}
 #cmds small{display:block;font-size:13px;font-weight:700;color:#6b5a66}

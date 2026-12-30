@@ -23,6 +23,7 @@
       <div><dt>やる気</dt><dd><i id="moodBar"></i></dd><dd id="moodNum"></dd></div>
       <div><dt>疲れ</dt><dd><i id="tiredBar"></i></dd><dd id="tiredNum"></dd></div>
     </dl>
+    <button id="skills" type="button" aria-label="部全体の腕前。押すとくわしく見る"></button>
     <nav id="tabs" aria-label="部のようす"><button type="button" data-t="people">部員<b id="tPeople"></b></button><button type="button" data-t="song">曲</button><button type="button" data-t="plan">予定</button><button type="button" data-t="money">お金<b id="tMoney"></b></button><button type="button" data-t="past">歩み</button><button type="button" data-t="memo">ノート</button></nav>
   </header>
   <div id="zoom"><button id="sceneBtn" type="button">場面</button><button id="zin" type="button" aria-label="拡大">+</button><button id="zout" type="button" aria-label="縮小">−</button></div>
@@ -30,7 +31,7 @@
     <div id="demo" hidden><span>お試し中 <b id="demoName"></b></span><button id="demoPick" type="button">ほかの場面</button><button id="demoEnd" type="button">終わる</button></div>
     <p id="issue"><b>今の課題</b><span id="issueText"></span><button id="ask" type="button">副顧問に相談</button></p>
     <div id="plan" hidden>
-      <h2 id="planHead"></h2><div id="mix"></div>
+      <h2 id="planHead"></h2><div id="mix"></div><div id="split" hidden></div>
       <div id="opts"></div>
       <p id="planText"></p><p id="risk"></p>
       <div class="row"><button id="planNo" type="button">選び直す</button><button id="planGo" type="button" class="go">今週はこれでいく</button></div>
