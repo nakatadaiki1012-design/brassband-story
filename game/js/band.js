@@ -78,6 +78,7 @@ const GEO = {
   arm: () => merge([[cyl(.066, .082, .56, 9), W, [0, .28, 0]], [cyl(.054, .06, .4, 9), '#f7d3b8', [0, .74, 0]], [ball(.092, 10), '#f7d3b8', [0, .96, 0], [0, 0, 0], [1, .8, 1]]]),
   legs: () => merge([-1, 1].flatMap(s => [[cyl(.095, .085, .36, 10), W, [s * .11, .02, .17], [Q, 0, 0]], [cyl(.082, .068, .36, 10), W, [s * .11, -.18, .35]], [ball(.1, 9), '#4a3029', [s * .11, -.4, .4], [0, 0, 0], [.78, .62, 1.45]]])),
   skirt: () => merge([[new T.LatheGeometry([[.2, .1], [.27, .02], [.33, -.09]].map(p => new T.Vector2(...p)), 16), W, [0, 0, .1], [0, 0, 0], [1, 1, 1.25]], ...[-1, 1].flatMap(s => [[cyl(.07, .062, .3, 10), '#f7d3b8', [s * .11, -.15, .35]], [cyl(.068, .068, .12, 10), '#ffffff', [s * .11, -.31, .35]], [ball(.1, 9), '#4a3029', [s * .11, -.4, .4], [0, 0, 0], [.78, .62, 1.45]]])]),
+  skirtUp: () => merge([[new T.LatheGeometry([[.2, .1], [.27, .02], [.33, -.09]].map(p => new T.Vector2(...p)), 16), W, [0, 0, 0]], ...[-1, 1].flatMap(s => [[cyl(.07, .062, .3, 10), '#f7d3b8', [s * .11, -.2, 0]], [cyl(.068, .068, .12, 10), '#ffffff', [s * .11, -.34, 0]], [ball(.1, 9), '#4a3029', [s * .11, -.41, .05], [0, 0, 0], [.78, .62, 1.45]]])]), /* 立ったときのスカートと足 */
   stand: () => merge([-1, 1].map(s => [cyl(.09, .075, .46, 10), W, [s * .11, -.2, 0]]).concat([-1, 1].map(s => [ball(.1, 9), '#4a3029', [s * .11, -.41, .05], [0, 0, 0], [.78, .62, 1.45]]))),
   chair: () => merge([[box(.46, .05, .44), '#e36a4f', [0, .36, 0]], [box(.44, .3, .04), '#e36a4f', [0, .72, -.23]], ...[[-.19, -.18], [.19, -.18], [-.19, .18], [.19, .18]].map(([x, z]) => [cyl(.018, .018, .36, 6), '#8d93a5', [x, .18, z]]), [cyl(.018, .018, .4, 6), '#8d93a5', [-.18, .55, -.22]], [cyl(.018, .018, .4, 6), '#8d93a5', [.18, .55, -.22]]]),
   music: () => merge([[box(.46, .3, .02), '#3d3a50', [0, .72, 0], [.6, 0, 0]], [box(.38, .24, .02), '#fffdf4', [0, .729, -.013], [.6, 0, 0]], [cyl(.016, .016, .7, 6), '#3d3a50', [0, .36, 0]], [cyl(.02, .16, .06, 8), '#3d3a50', [0, .03, 0]]]),
@@ -100,15 +101,15 @@ export function buildBand(count, roster, { park = false, winter = false, aide = 
     const root = node(world, [x, y, z]); root.rotation.y = face; if (look.scale) root.scale.setScalar(look.scale);
     const hip = node(root, [0, .46, 0]), head = node(hip, [0, .75, .02]); head.scale.set(1.12, 1.04, 1.08);
     use('torso', hip, look.top); use('tie', hip, look.tie); use('collar', hip, look.collar || '#ffffff');
-    use(standing ? 'stand' : look.skirt ? 'skirt' : 'legs', standing || !look.skirt ? node(root, [0, .46, 0]) : node(root, [0, .46, 0]), look.bottom);
+    const sit = use(standing ? 'stand' : look.skirt ? 'skirt' : 'legs', node(root, [0, .46, 0]), look.bottom), canUp = !standing && !park, upLegs = canUp ? use(look.skirt ? 'skirtUp' : 'stand', node(root, [0, .46, 0]), look.bottom) : null; if (upLegs) upLegs.show = false; /* 席を立つときは、立った足に切りかえる */
     use('head', head, '#fde0c8'); use('cap', head, look.hair); for (const k of HAIRSET[look.style]) use(k, head, k === 'ribbon' ? look.ribbon || '#e8503a' : look.hair);
     if (park) use('sunhat', head); else if (look.wear) use(look.wear[0], head, look.wear[1]);
     const faces = {}; const fv = look.eyes ?? 0; for (const k of ['open', 'blink', 'tired', 'happy', 'sad']) faces[k] = use('face_' + k + fv, head, W, faceMat(k, fv), 'face');
     const arms = [1, -1].map(s => { const n = node(hip, [s * .2, .33, .02]); use('arm', n, look.top); return n; });
     const tool = node(hip, [0, .62, .37]); if (inst) use('i_' + inst, tool);
     const drop = use('drop', node(head, [.36, .34, .18]), '#5fb0f0'), spark = use('spark', node(head, [0, .66, 0]), '#ffd34d'); drop.node.scale.setScalar(1.6); spark.node.scale.setScalar(1.3); drop.show = spark.show = false; /* 調子の印:不調は汗、絶好調はきらめき */
-    if (!standing && !park) use('chair', node(root));
-    const m = { root, hip, head, arms, tool, faces, drop, spark, inst, look, i, part: PART[inst], seed: (i * 7919 % 97) / 97, play: 1, name: look.name, face };
+    const chairIt = canUp ? use('chair', node(root)) : null;
+    const m = { sit, upLegs, chairIt, root, hip, head, arms, tool, faces, drop, spark, inst, look, i, part: PART[inst], seed: (i * 7919 % 97) / 97, play: 1, name: look.name, face };
     members.push(m); return m;
   }
 
@@ -175,6 +176,7 @@ export function buildBand(count, roster, { park = false, winter = false, aide = 
 
   const up = V(0, 1, 0), a = V(), b = V(), rq = new T.Quaternion(), pq = new T.Quaternion(), e = new T.Euler();
   const lerp = (x, y, t) => x + (y - x) * t;
+  for (const m of members) if (m.upLegs) { const n = node(world, [m.home.x, m.home.y, m.home.z]); n.rotation.y = m.home.f; m.seat = use('chair', n); m.seat.show = false; } /* 立って歩くあいだ、席に残るいす */
   // コマンド画面では、何人かが席を立ってうろうろし、近くの人とおしゃべりして、席に戻る
   const ROAM = []; if (walk) { let sd = 7; const rn = () => (sd = sd * 16807 % 2147483647) / 2147483647; for (let k = 0; k < 500 && ROAM.length < 14; k++) { const x = -6 + rn() * 11, z = -6 + rn() * 11; if (!floorY(x, z) && Math.hypot(x - CENTER[0], z - CENTER[1]) > 1.4 && members.every(m => Math.hypot(m.home.x - x, m.home.z - z) > 1) && ROAM.every(p => Math.hypot(p.x - x, p.z - z) > .85)) ROAM.push({ x, y: 0, z, f: 0, who: null }); } }
   const leave = m => { if (m.roam) { m.roam.who = null; m.roam = null; } };
@@ -186,7 +188,7 @@ export function buildBand(count, roster, { park = false, winter = false, aide = 
     const roamOK = walk && mode === 'idle' && !still && ROAM.length, cap = Math.min(5, Math.max(2, members.length / 6 | 0));
     for (const m of members) {
       const isT = m === teacher, s = m.seed;
-      if (!roamOK) { leave(m); m.back = false; m.rt = 0; } else if (m.data && m.inst && m.inst !== 'sticks' && m !== hold) {
+      if (!roamOK) { leave(m); m.back = false; m.rt = 0; m.chk = 0; } else if (m.data && m.inst && m.inst !== 'sticks' && m !== hold) {
         m.rt ||= t + 2 + s * 22; const p = m.roam;
         if (!p) { if (t > m.rt && ROAM.filter(q => q.who).length < cap) { const free = ROAM.filter(q => !q.who), mates = free.filter(q => ROAM.some(o => o.who && Math.hypot(o.x - q.x, o.z - q.z) < 1.5)), pool = mates.length && Math.random() < .7 ? mates : free, q = pool[Math.random() * pool.length | 0]; if (q) { q.who = m; m.roam = q; m.stay = 0; } else m.rt = t + 4; } }
         else { const there = Math.hypot(p.x - m.root.position.x, p.z - m.root.position.z) < .1, o = ROAM.filter(q => q.who && q !== p && Math.hypot(q.x - p.x, q.z - p.z) < 1.8)[0]; p.f = o ? Math.atan2(o.x - p.x, o.z - p.z) : Math.atan2(CENTER[0] - p.x, CENTER[1] - p.z); m.chat = there && !!o;
@@ -194,11 +196,16 @@ export function buildBand(count, roster, { park = false, winter = false, aide = 
       }
       const tr = m.data ? m.data.tired : tired, md = m.data ? m.data.mood : mood, gloomy = md < 28;
       const on = !m.aide && (mode === 'ensemble' || mode === 'tone' || mode === 'solo' || (mode === 'part' && (walk || rooms || !focus || m.inst === CODE[focus] || m.inst === 'sticks' && focus === 'p')) || (mode === 'idle' && s < .55 && !m.roam && !m.back));
+      if (m.upLegs) { const up = !!(m.roam || m.back || lay === 'solo' && m.solo); m.sit.show = m.chairIt.show = !up; m.upLegs.show = m.seat.show = up; }
       m.play = lerp(m.play, on ? 1 : 0, Math.min(1, dt * 5));
       const slump = tr > 60 || gloomy ? .16 + s * .12 : 0, off = s * 1.1;
       let sx = 0, sz = 0, hop = 0, hx = 0, hy = 0;
       { const g = m === teacher ? (fz && (rooms ? fz[0] !== ROOMS.wood[0] || fz[1] !== ROOMS.wood[1] : fz[0] !== CENTER[0]) ? { x: fz[0], y: floorY(fz[0], fz[1]), z: fz[1], f: m.home.f } : m.home) : m.roam || m[lay] || m.home, p = m.root.position, dx = g.x - p.x, dz = g.z - p.z, far = Math.hypot(dx, dz), w = still || far < .02 ? 1 : m.roam || m.back ? Math.min(1, dt * 1.5 / far) : Math.min(1, dt * 3.4 + dt * 1.2 / far); if (m.back && far < .05) m.back = false; /* 歩いて移動する */
-        if (far > .0005 || Math.abs(g.y - p.y) > .0005) { p.x += dx * w; p.z += dz * w; p.y += (g.y - p.y) * w; } const want = far > .25 ? Math.atan2(dx, dz) : g.f; let da = want - m.root.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); m.root.rotation.y += da * (still ? 1 : Math.min(1, dt * 7)); if (far > .25) hop = Math.abs(Math.sin(t * 9 + s * 20)) * .07; else if (m.chat) hop = Math.max(0, Math.sin(t * 5 + s * 30)) * .04; /* おしゃべり中は小さくはずむ */ }
+        let vx = dx, vz = dz; /* うろうろ中は、ほかの人をよけて回りこむ。しばらく進めないときだけ、すり抜ける */
+        if ((m.roam || m.back) && far > .3 && !still) { const ux = dx / far, uz = dz / far; let ax = 0, az = 0; if (!m.chk || t > m.chk) { if (m.chk && m.was - far < .25) m.ghost = t + 1.6; m.chk = t + 1.2; m.was = far; }
+          if (!(t < m.ghost)) for (const o of members) { if (o === m || !o.root.scale.x) continue; const q = o.root.position, ox = q.x - p.x, oz = q.z - p.z, d = Math.hypot(ox, oz); if (d > .95 || d < .001 || d > far || ox * ux + oz * uz < -.15) continue; const k = (.95 - d) / .95, c = ux * oz - uz * ox, sd = c > .02 ? 1 : c < -.02 ? -1 : s > .5 ? 1 : -1; ax += -ox / d * k * 1.3 + uz * sd * k * 1.5; az += -oz / d * k * 1.3 - ux * sd * k * 1.5; }
+          const nx = ux + ax, nz = uz + az, n = Math.hypot(nx, nz) || 1, step = Math.min(far, dt * 1.5); vx = nx / n; vz = nz / n; p.x += vx * step; p.z += vz * step; p.y += (floorY(p.x, p.z) - p.y) * Math.min(1, dt * 8); }
+        else if (far > .0005 || Math.abs(g.y - p.y) > .0005) { p.x += dx * w; p.z += dz * w; p.y += (g.y - p.y) * w; } const want = far > .25 ? Math.atan2(vx, vz) : g.f; let da = want - m.root.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); m.root.rotation.y += da * (still ? 1 : Math.min(1, dt * 7)); if (far > .25) hop = Math.abs(Math.sin(t * 9 + s * 20)) * .07; else if (m.chat) hop = Math.max(0, Math.sin(t * 5 + s * 30)) * .04; /* おしゃべり中は小さくはずむ */ }
       if (mode === 'ensemble') { sx = Math.sin(beat / 2 + off) * .06; sz = Math.sin(beat / 4 + off) * .07; }
       else if (mode === 'tone') sx = Math.sin(t * 1.5) * .045; else if (mode === 'solo') sx = Math.sin(t * 1.4 + off * 5) * .05;
       else if (mode === 'sing') { sz = Math.sin(t * 2.4 + off * .5) * .1; hx = -.12; }
