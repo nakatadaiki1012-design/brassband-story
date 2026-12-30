@@ -175,19 +175,30 @@ export function buildBand(count, roster, { park = false, winter = false, aide = 
 
   const up = V(0, 1, 0), a = V(), b = V(), rq = new T.Quaternion(), pq = new T.Quaternion(), e = new T.Euler();
   const lerp = (x, y, t) => x + (y - x) * t;
+  // コマンド画面では、何人かが席を立ってうろうろし、近くの人とおしゃべりして、席に戻る
+  const ROAM = []; if (walk) { let sd = 7; const rn = () => (sd = sd * 16807 % 2147483647) / 2147483647; for (let k = 0; k < 500 && ROAM.length < 14; k++) { const x = -6 + rn() * 11, z = -6 + rn() * 11; if (!floorY(x, z) && Math.hypot(x - CENTER[0], z - CENTER[1]) > 1.4 && members.every(m => Math.hypot(m.home.x - x, m.home.z - z) > 1) && ROAM.every(p => Math.hypot(p.x - x, p.z - z) > .85)) ROAM.push({ x, y: 0, z, f: 0, who: null }); } }
+  const leave = m => { if (m.roam) { m.roam.who = null; m.roam = null; } };
   function reach(arm, target) { a.copy(target).sub(arm.position); const l = a.length(); arm.quaternion.setFromUnitVectors(up, a.multiplyScalar(1 / l)); arm.scale.set(1, l, 1); }
 
   // mode: ensemble(合奏) tone(基礎) part(パート練習) sing(歌う) rest(休み) idle
-  function update(t, dt, { mode, tired, mood, still, focus }) {
+  function update(t, dt, { mode, tired, mood, still, focus, hold }) {
     const k = still ? 0 : 1, beat = t * Math.PI * 2 * 1.6, lay = rooms ? (mode === 'solo' ? 'solo' : 'home') : !walk ? 'home' : mode === 'solo' ? 'solo' : mode === 'part' ? 'split' : 'home', fz = (lay === 'split' || rooms && mode === 'part') && focus && members.find(x => (x.inst === CODE[focus] || focus === 'p' && x.inst === 'sticks') && x.zone)?.zone;
+    const roamOK = walk && mode === 'idle' && !still && ROAM.length, cap = Math.min(5, Math.max(2, members.length / 6 | 0));
     for (const m of members) {
-      const isT = m === teacher, s = m.seed, tr = m.data ? m.data.tired : tired, md = m.data ? m.data.mood : mood, gloomy = md < 28;
-      const on = !m.aide && (mode === 'ensemble' || mode === 'tone' || mode === 'solo' || (mode === 'part' && (walk || rooms || !focus || m.inst === CODE[focus] || m.inst === 'sticks' && focus === 'p')) || (mode === 'idle' && s < .55));
+      const isT = m === teacher, s = m.seed;
+      if (!roamOK) { leave(m); m.back = false; m.rt = 0; } else if (m.data && m.inst && m.inst !== 'sticks' && m !== hold) {
+        m.rt ||= t + 2 + s * 22; const p = m.roam;
+        if (!p) { if (t > m.rt && ROAM.filter(q => q.who).length < cap) { const free = ROAM.filter(q => !q.who), mates = free.filter(q => ROAM.some(o => o.who && Math.hypot(o.x - q.x, o.z - q.z) < 1.5)), pool = mates.length && Math.random() < .7 ? mates : free, q = pool[Math.random() * pool.length | 0]; if (q) { q.who = m; m.roam = q; m.stay = 0; } else m.rt = t + 4; } }
+        else { const there = Math.hypot(p.x - m.root.position.x, p.z - m.root.position.z) < .1, o = ROAM.filter(q => q.who && q !== p && Math.hypot(q.x - p.x, q.z - p.z) < 1.8)[0]; p.f = o ? Math.atan2(o.x - p.x, o.z - p.z) : Math.atan2(CENTER[0] - p.x, CENTER[1] - p.z); m.chat = there && !!o;
+          if (there && !m.stay) m.stay = t + 4 + s * 5; if (m.stay && t > m.stay) { leave(m); m.back = true; m.chat = false; m.rt = t + 10 + Math.random() * 20; } }
+      }
+      const tr = m.data ? m.data.tired : tired, md = m.data ? m.data.mood : mood, gloomy = md < 28;
+      const on = !m.aide && (mode === 'ensemble' || mode === 'tone' || mode === 'solo' || (mode === 'part' && (walk || rooms || !focus || m.inst === CODE[focus] || m.inst === 'sticks' && focus === 'p')) || (mode === 'idle' && s < .55 && !m.roam && !m.back));
       m.play = lerp(m.play, on ? 1 : 0, Math.min(1, dt * 5));
       const slump = tr > 60 || gloomy ? .16 + s * .12 : 0, off = s * 1.1;
       let sx = 0, sz = 0, hop = 0, hx = 0, hy = 0;
-      { const g = m === teacher ? (fz && (rooms ? fz[0] !== ROOMS.wood[0] || fz[1] !== ROOMS.wood[1] : fz[0] !== CENTER[0]) ? { x: fz[0], y: floorY(fz[0], fz[1]), z: fz[1], f: m.home.f } : m.home) : m[lay] || m.home, p = m.root.position, dx = g.x - p.x, dz = g.z - p.z, far = Math.hypot(dx, dz), w = still || far < .02 ? 1 : Math.min(1, dt * 3.4 + dt * 1.2 / far); /* 歩いて移動する */
-        if (far > .0005 || Math.abs(g.y - p.y) > .0005) { p.x += dx * w; p.z += dz * w; p.y += (g.y - p.y) * w; } const want = far > .25 ? Math.atan2(dx, dz) : g.f; let da = want - m.root.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); m.root.rotation.y += da * (still ? 1 : Math.min(1, dt * 7)); if (far > .25) hop = Math.abs(Math.sin(t * 9 + s * 20)) * .07; }
+      { const g = m === teacher ? (fz && (rooms ? fz[0] !== ROOMS.wood[0] || fz[1] !== ROOMS.wood[1] : fz[0] !== CENTER[0]) ? { x: fz[0], y: floorY(fz[0], fz[1]), z: fz[1], f: m.home.f } : m.home) : m.roam || m[lay] || m.home, p = m.root.position, dx = g.x - p.x, dz = g.z - p.z, far = Math.hypot(dx, dz), w = still || far < .02 ? 1 : m.roam || m.back ? Math.min(1, dt * 1.5 / far) : Math.min(1, dt * 3.4 + dt * 1.2 / far); if (m.back && far < .05) m.back = false; /* 歩いて移動する */
+        if (far > .0005 || Math.abs(g.y - p.y) > .0005) { p.x += dx * w; p.z += dz * w; p.y += (g.y - p.y) * w; } const want = far > .25 ? Math.atan2(dx, dz) : g.f; let da = want - m.root.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); m.root.rotation.y += da * (still ? 1 : Math.min(1, dt * 7)); if (far > .25) hop = Math.abs(Math.sin(t * 9 + s * 20)) * .07; else if (m.chat) hop = Math.max(0, Math.sin(t * 5 + s * 30)) * .04; /* おしゃべり中は小さくはずむ */ }
       if (mode === 'ensemble') { sx = Math.sin(beat / 2 + off) * .06; sz = Math.sin(beat / 4 + off) * .07; }
       else if (mode === 'tone') sx = Math.sin(t * 1.5) * .045; else if (mode === 'solo') sx = Math.sin(t * 1.4 + off * 5) * .05;
       else if (mode === 'sing') { sz = Math.sin(t * 2.4 + off * .5) * .1; hx = -.12; }
