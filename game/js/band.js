@@ -152,7 +152,7 @@ export function buildBand(count, roster, { park = false, winter = false, aide = 
     const movers = members.filter(m => m.inst && m.inst !== 'sticks'), drums = members.some(m => m.inst === 'sticks');
     for (const [key, kinds] of [['wood', ['flute', 'oboe', 'clarinet']], ['mid', ['sax', 'bassoon', 'horn']], ['brass', ['trumpet', 'trombone']], ['low', ['euph', 'tuba', 'cbass']]]) {
       const [cx, cz0] = ROOMS[key], cz = key === 'low' && drums ? cz0 + .7 : cz0, all = movers.filter(m => kinds.includes(m.inst)), l = all.slice(0, 8), slots = []; /* 輪は一重で8人まで。入りきらない人は、この場面には出さない */
-      for (const v of [-1.8, -.6, .6, 1.8]) { slots.push([cx - 2.55, cz0 + v, -Q], [cx + 2.55, cz0 + v, Q], [cx + v, cz0 + 2.55, 0]); if (key !== 'low' || !drums) slots.push([cx + v, cz0 - 2.55, Math.PI]); }
+      for (const v of [-1.8, .6, -.6, 1.8]) { slots.push([cx - 2.55, cz0 + v, -Q], [cx + 2.55, cz0 + v, Q], [cx + v, cz0 + 2.55, 0]); if (key !== 'low' || !drums) slots.push([cx + v, cz0 - 2.55, Math.PI]); }
       all.slice(8).forEach(m => { m.root.scale.setScalar(0); m.root.position.set(cx, 0, cz); m.home = { x: cx, y: 0, z: cz, f: 0 }; m.zone = [cx, cz]; });
       l.forEach((m, n) => { const r = Math.max(1, Math.min(1.75, l.length * 1.05 / (2 * Math.PI))), th = n / l.length * Math.PI * 2;
         m.home = { x: cx + Math.cos(th) * r, y: 0, z: cz + Math.sin(th) * r, f: Math.atan2(-Math.cos(th), -Math.sin(th)) }; m.zone = [cx, cz]; if (slots[n]) m.solo = { x: slots[n][0], y: 0, z: slots[n][1], f: slots[n][2] }; m.root.position.set(m.home.x, 0, m.home.z); m.root.rotation.y = m.home.f; });

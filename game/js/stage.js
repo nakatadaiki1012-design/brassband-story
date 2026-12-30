@@ -21,18 +21,52 @@ export function buildCamp() {
 // パート練習と個人練習で使う、4つの小さな教室。中が見えるよう、手前の壁と間じきりは低くしてある
 export const ROOMS = { low: [-4.2, -4.2], mid: [-4.2, 2.5], brass: [2.5, -4.2], wood: [2.5, 2.5] };
 export function buildRooms() {
-  flat(); const a = [], add = (...x) => a.push(x), H = 3.2;
+  flat(); const a = [], add = (...x) => a.push(x), H = 3.2, g = new T.Group(), kill = [];
+  const plate = (text, col, p, ry, w = 1.25) => { const t = sign(text, col), m = new T.MeshBasicMaterial({ map: t }), e = new T.Mesh(new T.PlaneGeometry(w, w * .375), m); e.position.set(...p); e.rotation.y = ry; g.add(e); kill.push(t, m, e.geometry); };
+  // 机(flip:さかさにして上に重ねた机)、いす、譜面台、楽器ケース、鉢植え
+  const desk = (x, z, y = 0, flip = false) => { add(box(.64, .04, .44), '#e6c592', [x, y + (flip ? .02 : .68), z]); add(box(.56, .02, .36), '#b9bdc9', [x, y + (flip ? .18 : .52), z]); for (const u of [-1, 1]) for (const v of [-1, 1]) add(cyl(.018, .018, .66, 6), '#9aa0b0', [x + u * .28, y + .35, z + v * .18]); };
+  const chair = (x, z, y = 0) => { add(box(.36, .04, .36), '#d9a05a', [x, y + .42, z]); add(box(.36, .3, .04), '#d9a05a', [x, y + .72, z - .17]); for (const u of [-1, 1]) for (const v of [-1, 1]) add(cyl(.015, .015, v < 0 ? .86 : .42, 6), '#9aa0b0', [x + u * .16, y + (v < 0 ? .43 : .21), z + v * .16]); };
+  const mstand = (x, z, dx, dz) => { add(cyl(.15, .15, .02, 10), '#3d3a50', [x, .03, z]); add(cyl(.018, .018, 1, 6), '#3d3a50', [x, .52, z]); add(box(dx ? .03 : .46, .32, dx ? .46 : .03), '#3d3a50', [x, 1.1, z]); add(box(dx ? .01 : .36, .25, dx ? .36 : .01), '#fffdf6', [x - dx * .022, 1.11, z - dz * .022]); };
+  const kase = (x, z, w, d, h, c, y = 0) => { add(box(w, h, d), c, [x, y + h / 2, z]); add(box(w + .01, .03, d + .01), '#d9c08a', [x, y + h * .6, z]); add(box(.12, .04, .03), '#2b2838', [x, y + h + .02, z]); };
+  const plant = (x, z, y = 0, k = 1) => { add(cyl(.16 * k, .12 * k, .26 * k, 10), '#c97b5a', [x, y + .13 * k, z]); for (const [u, v, w, c] of [[0, .5, 0, '#5a9c6c'], [-.12, .4, .06, '#4b8c62'], [.11, .42, -.05, '#6fae78']]) add(ball(.17 * k, 10), c, [x + u * k, y + v * k, z + w * k]); };
   add(cyl(60, 60, .1, 40), '#a9cf83', [0, -.42, 0]); add(box(L + .5, .4, L + .5), '#c9b49b', [M, -.22, M]);
   add(box(.25, H, L + .25), '#fbf0dc', [W - .12, H / 2, M]); add(box(L + .25, H, .25), '#fdf4e3', [M, H / 2, W - .12]); add(box(.34, .16, L + .4), '#e36a4f', [W - .12, H + .06, M]); add(box(L + .4, .16, .34), '#e36a4f', [M, H + .06, W - .12]);
+  add(box(.04, .95, L), '#e0b98a', [W + .03, .48, M]); add(box(L, .95, .04), '#e0b98a', [M, .48, W + .03]); add(box(.06, .05, L), '#c99a66', [W + .04, .97, M]); add(box(L, .05, .06), '#c99a66', [M, .97, W + .04]);
   add(box(.2, 1.05, L), '#f3e6cc', [M, .52, M]); add(box(L, 1.05, .2), '#f3e6cc', [M, .52, M]); add(box(.26, .08, L), '#d9a26b', [M, 1.08, M]); add(box(L, .08, .26), '#d9a26b', [M, 1.08, M]);
   add(box(.16, .3, L), '#e6d5b5', [E, .15, M]); add(box(L, .3, .16), '#e6d5b5', [M, .15, E]);
-  Object.values(ROOMS).forEach(([x, z], n) => {
-    add(box(6.2, .03, 6.2), ['#d8b98c', '#dcc094', '#d4b486', '#dfc49a'][n], [x, 0, z]); add(cyl(2.1, 2.1, .03, 36), ['#e8c7a8', '#cfe0c4', '#f1dc9c', '#c9dcec'][n], [x, .02, z]);
-    if (x < 0) { add(box(.08, 1.5, 3), '#a8703f', [W + .05, 2, z]); add(box(.1, 1.3, 2.8), '#2f6b57', [W + .08, 2, z]); for (const s of [-1, 1]) add(box(.5, .72, 1), '#c99a66', [W + .6, .36, z + s * 2.3]); }
-    if (z < 0) { for (const d of [-1, 1]) { add(box(1.5, 1.5, .1), '#ffffff', [x + d * 1.1, 2.1, W + .04]); add(box(1.3, 1.3, .12), '#bfe6fa', [x + d * 1.1, 2.1, W + .05]); } }
-    for (let i = 0; i < 3; i++) { const dx = x > 0 ? 2.5 : -2.4 + i * .0, dz = (z > 0 ? 2.4 : -2.3) ; add(box(.9, .06, .55), '#c99a66', [x + (x > 0 ? 2.45 : 1.4 + i * 0), .7 + i * .12, z + (z > 0 ? 2.45 - i * .0 : 1.9)], [0, i * .12, 0]); }
+  for (const [u, v] of [[M, -6.3], [M, -2.2], [M, 4.6], [-6.2, M], [-2.3, M], [.9, M], [4.7, M]]) plant(u, v, 1.12, .62); /* 間じきりの上の鉢植え */
+  const NAME = { low: ['低音・打楽器', '#b8684a'], mid: ['中音', '#5f9460'], brass: ['金管', '#cf8f25'], wood: ['木管', '#4f86b0'] };
+  Object.entries(ROOMS).forEach(([key, [x, z]], n) => {
+    add(box(6.2, .03, 6.2), ['#d8b98c', '#dcc094', '#d4b486', '#dfc49a'][n], [x, 0, z]); for (let i = 1; i < 10; i++) add(box(6.2, .006, .025), '#c4a276', [x, .017, z - 3.1 + i * .62]);
+    add(cyl(2.1, 2.1, .03, 36), ['#e0b796', '#b9d2ac', '#ecd083', '#b3cde2'][n], [x, .02, z]); add(cyl(1.82, 1.82, .03, 36), ['#efd5bd', '#dbeacf', '#f6e6b0', '#d7e6f2'][n], [x, .026, z]);
+    for (const v of [-1.8, .6]) for (const [dx, dz] of [[-1, 0], [1, 0], [0, 1], [0, -1]]) if (key !== 'low' || dz >= 0) mstand(x + (dx ? dx * 2.98 : v), z + (dz ? dz * 2.98 : v), dx, dz); /* 壁ぎわの譜面台(個人練習の立ち位置の前) */
+    if (x < 0) { // 左の壁:黒板、チョーク、戸だな、パート名の札
+      add(box(.08, 1.5, 3.2), '#a8703f', [W + .05, 1.95, z]); add(box(.1, 1.3, 3), '#2f6b57', [W + .08, 1.95, z]); add(box(.16, .05, 3), '#c99a66', [W + .13, 1.22, z]);
+      for (let i = 0; i < 5; i++) add(box(.105, .012, 1.5), '#cfe3d8', [W + .08, 2.02 + i * .075, z + .55]); for (const [u, v] of [[.95, 2.06], [.6, 2.17], [.25, 2.1], [-.05, 2.25]]) { add(ball(.045, 8), '#f4f7f2', [W + .12, v, z + u], [0, 0, 0], [.4, .8, 1.1]); add(box(.02, .22, .014), '#f4f7f2', [W + .13, v + .12, z + u - .04]); }
+      for (const [u, c] of [[-1.2, '#ffffff'], [-1.05, '#ffd0d8'], [-.9, '#fff1a8']]) add(box(.03, .03, .1), c, [W + .15, 1.26, z + u]); add(box(.07, .05, .16), '#7d5236', [W + .15, 1.27, z - .5]);
+      plate(NAME[key][0], NAME[key][1], [W + .1, 2.95, z], Q);
+      for (const sd of [-1, 1]) { add(box(.5, .8, .6), '#c99a66', [W + .6, .4, z + sd * 2.78]); add(box(.02, .7, .02), '#8a5a3a', [W + .86, .4, z + sd * 2.78]); for (let i = 0; i < 3; i++) add(box(.3, .05, .22), ['#d9705f', '#5a8fb8', '#f0c24a'][i], [W + .58, .83 + i * .05, z + sd * 2.78 + (i - 1) * .03]); }
+      add(cyl(.02, .09, .24, 4), '#8a5a3a', [W + .6, 1.1, z - 2.78]); add(box(.012, .2, .012), '#f0b429', [W + .6, 1.14, z - 2.72], [.3, 0, 0]); /* メトロノーム */
+    }
+    if (z < 0) { // 奥の壁:窓、カーテン、時計、床にさす光
+      for (const d of [-1, 1]) { const u = x + d * 1.25; add(box(1.5, 1.5, .1), '#ffffff', [u, 2.1, W + .04]); add(box(1.34, 1.34, .12), '#bfe6fa', [u, 2.1, W + .05]); add(box(.05, 1.34, .14), '#ffffff', [u, 2.1, W + .05]); add(box(1.34, .05, .14), '#ffffff', [u, 2.1, W + .05]); add(box(1.66, .06, .22), '#e9dcc0', [u, 1.33, W + .12]);
+        for (const e of [-1, 1]) add(box(.2, 1.62, .1), '#f6d98a', [u + e * .84, 2.1, W + .14]); add(box(1.9, .05, .12), '#c99a66', [u, 2.93, W + .14]); add(box(1.2, .004, 1.5), '#f3e3bd', [u + .35, .02, W + 1.7]); }
+      add(cyl(.25, .25, .04, 20), '#2f2740', [x, 2.45, W + .05], [Q, 0, 0]); add(cyl(.21, .21, .05, 20), '#ffffff', [x, 2.45, W + .06], [Q, 0, 0]); add(box(.02, .15, .02), '#2f2740', [x, 2.51, W + .09]); add(box(.12, .02, .02), '#2f2740', [x + .05, 2.45, W + .09]);
+      if (x > 0) plate(NAME[key][0], NAME[key][1], [x, 1.75, W + .1], 0, 1);
+    }
+    if (key === 'wood') plate(NAME[key][0], NAME[key][1], [M + .11, .56, z + 1.2], Q, 1);
+    const c = (sx, sz) => [x + sx * 2.78, z + sz * 2.78];
+    const pile = (sx, sz) => { const [u, v] = c(sx, sz); desk(u, v); desk(u, v, .72, true); chair(u - sx * .62, v + .02); chair(u - sx * .62, v + .02, .12); };
+    if (key === 'low') { pile(1, 1); const [u, v] = c(1, -1); kase(u, v, .7, .6, .95, '#3d3a50'); kase(u - .75, v - .05, .55, .5, .7, '#5a4a6a'); }
+    if (key === 'mid') { pile(1, -1); const [u, v] = c(1, 1); kase(u, v, .34, .8, .28, '#33303d'); kase(u - .02, v, .3, .7, .24, '#7d3b3b', .29); kase(u - .5, v + .1, .3, .62, .26, '#3d5a80'); }
+    if (key === 'brass') { pile(-1, 1); let [u, v] = c(-1, -1); add(box(.8, 1.6, .06), '#a8703f', [u, 1.05, W + .12]); add(box(.68, 1.48, .07), '#d5ecf5', [u, 1.05, W + .13]); /* 口の形を見る鏡 */
+      [u, v] = c(1, -1); add(box(.9, 1.1, .36), '#c99a66', [u, .55, W + .3]); add(box(.84, .03, .37), '#8a5a3a', [u, .58, W + .3]); for (const [e, k] of [[-.28, '#d9442f'], [0, '#d9dde6'], [.28, '#f0b429']]) add(new T.ConeGeometry(.09, .22, 12), k, [u + e, 1.21, W + .3]); /* ミュート */
+      [u, v] = c(1, 1); kase(u, v, .32, .62, .24, '#33303d'); kase(u - .45, v, .26, 1.1, .22, '#5a4a6a'); }
+    if (key === 'wood') { pile(-1, 1); let [u, v] = c(-1, -1); plant(u + .15, v + .15, 0, 1.5);
+      [u, v] = c(1, -1); add(box(.92, .09, .3), '#33303d', [u, .78, v - .05]); add(box(.84, .02, .14), '#fffdf6', [u, .83, v + .01]); for (let i = 0; i < 9; i++) add(box(.035, .025, .08), '#33303d', [u - .36 + i * .09, .845, v - .02]); for (const e of [-1, 1]) add(box(.03, 1.05, .03), '#6b6f7d', [u, .4, v - .05], [0, 0, e * .5]); /* 音取り用のキーボード */
+      [u, v] = c(1, 1); kase(u, v, .28, .6, .2, '#3d5a80'); kase(u - .4, v + .05, .24, .5, .18, '#7d3b3b'); kase(u - .02, v, .22, .44, .16, '#33303d', .21); }
   });
-  return done(a);
+  const d = done(a, g); return { group: g, dispose() { d.dispose(); kill.forEach(k => k.dispose()); } };
 }
 // 屋外の本番。kind: spring 春の商店街  summer 夜の夏まつり  xmas 冬の夜の商店街
 const SHOPS = [['青果', '#7fae6e', '#f6efe0'], ['パン', '#e0a05a', '#fbe9c8'], ['花', '#e596a6', '#fff4f2'], ['本', '#5a8fb8', '#eef1f5'], ['魚', '#4f8fa0', '#f1efe6'], ['お茶', '#6f8f5a', '#efe6d0'], ['文具', '#d9705f', '#f7eedc'], ['洋品', '#9a78b0', '#f3ecf4']];
