@@ -10,7 +10,7 @@ const V = document.getElementById('view');
 let renderer, scene, cam, hemi, sun, room, band, place = '', size = 6, ratio = 1, evening = false, mode = 'idle', focus = null, shot = 'front', onTap = () => {}, onFrame = () => {}, onFps = () => {};
 const YARDS = ['spring', 'summer', 'xmas'];
 let push = 0; // ホールに入った直後、引いた位置から近づく
-const view = { yaw: 0, zoom: 1 }, notes = [], P = new T.Vector3(), SP = new T.Vector3(), SQ = new T.Vector3(); const mark = new T.Mesh(new T.ConeGeometry(.17, .34, 4), new T.MeshBasicMaterial({ color: 0xffc83d, fog: false })); mark.rotation.x = Math.PI; mark.visible = false; let spotM = null, sp = 0; /* 会話で話している人に寄る */
+const view = { yaw: 0, zoom: 1 }, notes = [], P = new T.Vector3(), SP = new T.Vector3(), SQ = new T.Vector3(); const mark = new T.Mesh(new T.ConeGeometry(.17, .34, 4), new T.MeshBasicMaterial({ color: 0xffc83d, fog: false })); mark.rotation.x = Math.PI; mark.visible = false; const glow = new T.PointLight(0xfff0b8, 0, 3.4, 1.2), ring = new T.Mesh(new T.RingGeometry(.42, .62, 40), new T.MeshBasicMaterial({ color: 0xffd34d, transparent: true, opacity: .85, blending: T.AdditiveBlending, depthWrite: false, fog: false, side: T.DoubleSide })), halo = new T.Mesh(new T.CircleGeometry(.42, 40), new T.MeshBasicMaterial({ color: 0xfff3c4, transparent: true, opacity: .35, blending: T.AdditiveBlending, depthWrite: false, fog: false })); ring.rotation.x = halo.rotation.x = -Math.PI / 2; ring.visible = halo.visible = false; /* 話している人を光らせる */ let spotM = null, sp = 0; /* 会話で話している人に寄る */
 
 export function init(o) {
   onTap = o.tap; onFrame = o.frame; onFps = o.fps;
@@ -33,7 +33,7 @@ export function setTime(e) { evening = e; light(); fit(); }
 export const getTime = () => evening;
 // where: room(0〜2の段階) hall yard  roster: 部員の一覧、または見え方を試す人数
 export function setScene(where, roster, o = {}) {
-  spotM = null; sp = 0; mark.visible = false;
+  spotM = null; sp = 0; mark.visible = ring.visible = halo.visible = false; glow.intensity = 0;
   if (Array.isArray(roster)) roster = roster.slice(0, 56); shot = 'front'; room?.shot?.(shot); const far = where === 'park' ? depth(roster) : 0; if (far) stand();
   const key = where === 'room' ? 'room' + (Array.isArray(roster) ? (roster.length > 34 ? 2 : roster.length > 20 ? 1 : 0) + '-' + Math.min(12, o.trophies || 0) + '-' + Math.min(9, o.grow || 0) : '2-6-0') : where + (far || '') + (isHall(where) ? JSON.stringify(o.hall || 0) + (roster.length > 13) : '');
   if (key !== place) { if (room) { scene.remove(room.group); room.dispose(); } place = key; room = isHall(where) ? buildHall(where, { n: roster.length, ...o.hall }) : where === 'park' ? buildPark(far) : YARDS.includes(where) ? buildYard(where) : where === 'camp' ? buildCamp() : buildRoom(+key[4], +key.split('-')[1], +key.split('-')[2]); scene.add(room.group); push = room.hall && !still ? 1 : 0; light(); }
@@ -87,7 +87,7 @@ export function run(getMood) {
     requestAnimationFrame(loop); const raw = (ms - last) / 1000, dt = Math.max(0, Math.min(.05, raw)), playing = ['ensemble', 'tone', 'sing', 'part'].includes(mode) && !still; last = ms;
     band.update(ms / 1000, dt, { mode, focus, ...getMood(), still });
     for (const n of notes) { const u = n.userData; u.p += dt * .42; if (u.p > 1) { u.p -= 1; const l = band.members.filter(m => m.inst && m.play > .5); u.m = l[Math.random() * l.length | 0]; } n.visible = !!(playing && u.m && band.members.includes(u.m)); if (n.visible) { const r = u.m.root.position; n.position.set(r.x + Math.sin(u.p * 6 + u.m.seed * 9) * .22, r.y + 1.7 + u.p * 1.5, r.z); n.material.opacity = Math.min(1, u.p * 6) * (1 - u.p); } }
-    { if (!mark.parent) scene.add(mark); mark.visible = !!spotM; if (spotM) { spotM.head.getWorldPosition(mark.position); mark.position.y += .78 + (still ? 0 : Math.abs(Math.sin(ms / 260)) * .12); mark.rotation.y = still ? 0 : ms / 500; }
+    { if (!mark.parent) scene.add(mark, glow, ring, halo); mark.visible = ring.visible = halo.visible = !!spotM; glow.intensity = spotM ? 1.8 + (still ? 0 : Math.sin(ms / 300) * .4) : 0; if (spotM) { spotM.root.getWorldPosition(ring.position); ring.position.y += .04; halo.position.copy(ring.position); const k = still ? 1 : 1 + Math.sin(ms / 300) * .08; ring.scale.setScalar(k); spotM.head.getWorldPosition(glow.position); glow.position.y += .5; glow.position.x += .5; glow.position.z += .5; } if (spotM) { spotM.head.getWorldPosition(mark.position); mark.position.y += .78 + (still ? 0 : Math.abs(Math.sin(ms / 260)) * .12); mark.rotation.y = still ? 0 : ms / 500; }
       const goal = spotM ? 1 : 0; if (spotM) { spotM.root.getWorldPosition(SQ); if (SQ.distanceTo(SP) > .01) { SP.lerp(SQ, Math.min(1, dt * 5)); aim(); } } if (sp !== goal) { sp += Math.sign(goal - sp) * Math.min(Math.abs(goal - sp), dt * 1.8); aim(); } }
     if (push > 0 && room.hall) { push = Math.max(0, push - dt / 4.5); aim(); }
     room.update?.(ms / 1000, playing, still); renderer.render(scene, cam); onFrame();
