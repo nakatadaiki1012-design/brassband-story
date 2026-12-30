@@ -3,6 +3,7 @@ import { hairOf, faceOf } from './portrait.js';
 import * as T from '../vendor/three.module.min.js';
 import { merge, box, cyl, ball, toon, INSTRUMENTS, drum } from './parts.js';
 import { CENTER, RISER } from './room.js';
+import { ROOMS } from './stage.js';
 
 const Q = Math.PI / 2, V = (x, y, z) => new T.Vector3(x, y, z);
 const CODE = { f: 'flute', c: 'clarinet', s: 'sax', h: 'horn', t: 'trumpet', b: 'trombone', u: 'tuba', o: 'oboe', g: 'bassoon', e: 'euph', k: 'cbass' };
@@ -25,7 +26,7 @@ const rnd = (a, b = 0) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.54
 // 顔。目の形は3種類あり、人によってちがう
 function faceTexture(kind, v) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 192; const x = c.getContext('2d'), INK = '#33232b';
-  x.lineCap = 'round'; x.strokeStyle = x.fillStyle = INK;
+  x.lineCap = 'round'; x.strokeStyle = x.fillStyle = INK; const sad = kind === 'sad'; /* sad:元気がない顔(下がったまゆ、への字の口、なみだ) */
   for (const s of [-1, 1]) {
     const u = 128 + s * 51, y = 86;
     x.fillStyle = 'rgba(250,118,118,.5)'; x.beginPath(); x.ellipse(128 + s * 86, 124, 21, 13, 0, 0, 7); x.fill(); x.fillStyle = INK;
@@ -35,10 +36,11 @@ function faceTexture(kind, v) {
     if (v === 2 && !t) { x.fillStyle = '#8a5440'; x.beginPath(); x.ellipse(u, y + 9, 10, 10, 0, 0, 7); x.fill(); }
     x.fillStyle = '#fff'; x.beginPath(); x.arc(u - 5, y - (t ? 3 : h * .42), v === 1 ? 5 : 7.5, 0, 7); x.fill(); if (v !== 1 && !t) { x.beginPath(); x.arc(u + 6, y + h * .45, 3.5, 0, 7); x.fill(); }
     x.lineWidth = 7; x.beginPath(); if (t) { x.moveTo(u - 24, y - 11); x.lineTo(u + 24, y - 11); } else if (v === 2) { x.moveTo(u - 20, y - 20); x.quadraticCurveTo(u, y - 32, u + 20, y - 20); x.moveTo(u + s * 19, y - 21); x.lineTo(u + s * 29, y - 30); } else if (v === 1) { x.moveTo(u + s * 9, y - 15); x.lineTo(u + s * 19, y - 21); } x.stroke();
-    x.lineWidth = 5; x.beginPath(); if (t) { x.moveTo(u + s * 17, 50); x.lineTo(u - s * 14, 40); } else { x.moveTo(u - 14, 46 - v * 2); x.quadraticCurveTo(u, 40 - v * 2, u + 14, 46 - v * 2); } x.globalAlpha = t ? 1 : .55; x.stroke(); x.globalAlpha = 1;
+    x.lineWidth = 5; x.beginPath(); if (t || sad) { x.moveTo(u + s * 19, sad ? 56 : 50); x.lineTo(u - s * 14, sad ? 36 : 40); } else { x.moveTo(u - 14, 46 - v * 2); x.quadraticCurveTo(u, 40 - v * 2, u + 14, 46 - v * 2); } x.globalAlpha = t || sad ? 1 : .55; x.stroke(); x.globalAlpha = 1;
   }
+  if (sad) { x.fillStyle = '#5fb0f0'; x.beginPath(); x.ellipse(196, 126, 9, 15, 0, 0, 7); x.fill(); }
   x.lineWidth = 6; x.strokeStyle = '#a8443f'; x.fillStyle = '#c9505a'; x.beginPath();
-  if (kind === 'tired') { x.arc(128, 150, 10, Math.PI * 1.15, Math.PI * 1.85); x.stroke(); }
+  if (kind === 'tired' || sad) { x.arc(128, 150, 10, Math.PI * 1.15, Math.PI * 1.85); x.stroke(); }
   else if (kind === 'happy') { x.moveTo(110, 124); x.quadraticCurveTo(128, 130, 146, 124); x.quadraticCurveTo(142, 152, 128, 152); x.quadraticCurveTo(114, 152, 110, 124); x.fill(); }
   else if (v === 1) { x.moveTo(114, 128); x.quadraticCurveTo(121, 140, 128, 129); x.quadraticCurveTo(135, 140, 142, 128); x.stroke(); }
   else { x.arc(128, 124, 13, .3, Math.PI - .3); x.stroke(); }
@@ -49,6 +51,8 @@ const faceMat = (k, v) => FACES[k + v] ||= new T.MeshBasicMaterial({ map: faceTe
 
 const R = .36, W = '#ffffff';
 const GEO = {
+  drop: () => merge([[ball(.075, 10), W, [0, 0, 0], [0, 0, 0], [1, 1.15, 1]], [new T.ConeGeometry(.062, .13, 10), W, [0, .1, 0]]]),
+  spark: () => merge([[new T.OctahedronGeometry(.11), W]]),
   head: () => merge([[ball(R, 22), W], [ball(.07, 8), W, [R * .97, -.03, 0]], [ball(.07, 8), W, [-R * .97, -.03, 0]]]),
   face: () => new T.SphereGeometry(R * 1.012, 16, 12, Math.PI / 2 - .85, 1.7, 1.02, 1.12),
   cap: () => merge([[new T.SphereGeometry(R * 1.1, 22, 12, 0, Math.PI * 2, 0, 1.95), W, [0, .02, -.02], [-.72, 0, 0]], ...[[-.2, .5], [-.07, .14], [.08, -.16], [.21, -.5]].map(([x, r]) => [ball(.13, 10), W, [x, .235, .25 - Math.abs(x) * .35], [.5, 0, r], [.85, 1.05, .5]])]),
@@ -86,7 +90,7 @@ const cache = {}, geo = k => cache[k] ||= GEO[k]();
 
 // バンドが使う半径(野球場で、応援の生徒と重ならないようにする)
 export const depth = list => { const s = seats(list), n = s.slice(0, 5).filter(r => r.length).length; return s[5].length ? RADIUS[Math.max(1, n - 1)] + 1.4 : RADIUS[Math.max(0, n - 1)]; };
-export function buildBand(count, roster, { park = false, winter = false, aide = false } = {}) {
+export function buildBand(count, roster, { park = false, winter = false, aide = false, walk = false, rooms = false } = {}) { // rooms:4つの小さな教室に、パートごとに分かれて入る // walk:練習に合わせて、部屋の中を歩いて並びを変える(音楽室だけ)
   const group = new T.Group(), pools = {}, members = [], zero = new T.Matrix4().makeScale(0, 0, 0);
   const use = (key, node, color = W, mat = toon, g = key) => { const p = pools[key] ||= { list: [], mat, g }; const it = { node, color, show: true }; p.list.push(it); return it; };
   const node = (parent, p = [0, 0, 0]) => { const n = new T.Object3D(); n.position.set(...p); parent?.add(n); return n; };
@@ -99,15 +103,16 @@ export function buildBand(count, roster, { park = false, winter = false, aide = 
     use(standing ? 'stand' : look.skirt ? 'skirt' : 'legs', standing || !look.skirt ? node(root, [0, .46, 0]) : node(root, [0, .46, 0]), look.bottom);
     use('head', head, '#fde0c8'); use('cap', head, look.hair); for (const k of HAIRSET[look.style]) use(k, head, k === 'ribbon' ? look.ribbon || '#e8503a' : look.hair);
     if (park) use('sunhat', head); else if (look.wear) use(look.wear[0], head, look.wear[1]);
-    const faces = {}; const fv = look.eyes ?? 0; for (const k of ['open', 'blink', 'tired', 'happy']) faces[k] = use('face_' + k + fv, head, W, faceMat(k, fv), 'face');
+    const faces = {}; const fv = look.eyes ?? 0; for (const k of ['open', 'blink', 'tired', 'happy', 'sad']) faces[k] = use('face_' + k + fv, head, W, faceMat(k, fv), 'face');
     const arms = [1, -1].map(s => { const n = node(hip, [s * .2, .33, .02]); use('arm', n, look.top); return n; });
     const tool = node(hip, [0, .62, .37]); if (inst) use('i_' + inst, tool);
+    const drop = use('drop', node(head, [.36, .34, .18]), '#5fb0f0'), spark = use('spark', node(head, [0, .66, 0]), '#ffd34d'); drop.node.scale.setScalar(1.6); spark.node.scale.setScalar(1.3); drop.show = spark.show = false; /* 調子の印:不調は汗、絶好調はきらめき */
     if (!standing && !park) use('chair', node(root));
-    const m = { root, hip, head, arms, tool, faces, inst, look, i, part: PART[inst], seed: (i * 7919 % 97) / 97, play: 1, name: look.name, face };
+    const m = { root, hip, head, arms, tool, faces, drop, spark, inst, look, i, part: PART[inst], seed: (i * 7919 % 97) / 97, play: 1, name: look.name, face };
     members.push(m); return m;
   }
 
-  const toC = (x, z) => Math.atan2(CENTER[0] - x, CENTER[1] - z);
+  const toC = (x, z) => Math.atan2(CENTER[0] - x, CENTER[1] - z), toC0 = toC, W_ROOM = -7.5;
   const few = !!roster, spec = few ? seats(roster) : SEATS[count]; let i = 0, hero = null;
   // 一人ずつのちがい:背の高さ、目の形、めがねや髪かざり、上着
   const extra = (id, girl, grade) => { const h = rnd(id, 1), c = rnd(id, 2), w = rnd(id, 3);
@@ -121,24 +126,46 @@ export function buildBand(count, roster, { park = false, winter = false, aide = 
     const x = CENTER[0] + Math.cos(th) * rad, z = CENTER[1] + Math.sin(th) * rad, inst = CODE[ch]; let look = who ? lookFor(who) : lookOf(id);
     const isHero = who ? who.hero : !hero && inst === 'trumpet'; if (isHero) look = { ...look, hair: '#b5623a', style: 'pony', skirt: true, tie: '#e8503a', ribbon: '#ffd34d', name: '水野 ひなた', id: 'hinata', eyes: 2, wear: null };
     const m = person({ x, z, y: RISER(rad), face: toC(x, z), inst, i: i++, look, standing: inst === 'cbass' }); m.data = who; if (isHero) hero = m;
-    const s = node(world, [x + Math.sin(m.face) * .82, RISER(rad - .82), z + Math.cos(m.face) * .82]); s.rotation.y = m.face; if (!park) use('music', s);
+    const s = node(world, [x + Math.sin(m.face) * .82, RISER(rad - .82), z + Math.cos(m.face) * .82]); s.rotation.y = m.face; if (!park && !rooms) use('music', s);
   }));
   const pr = few ? RADIUS[Math.max(1, spec.slice(0, 5).filter(r => r.length).length - 1)] + 1.4 : count === 24 ? 6.7 : count === 40 ? 8 : 9.1, pn = few ? spec[5].length : spec[5], kit = few ? ['snare', 'bass', 'timpani', 'marimba', 'snare', 'timpani', 'marimba', 'bass'] : ['timpani', 'timpani', 'snare', 'bass', 'marimba', 'timpani', 'snare', 'bass'];
   for (let k = 0; k < pn; k++) {
-    const sp = Math.min(.62, (pn - 1) * 1.45 / pr / 2), th = Math.PI * 1.25 - (pn < 7 ? .36 : .2) - sp + (pn > 1 ? k * 2 * sp / (pn - 1) : 0), x = CENTER[0] + Math.cos(th) * pr, z = CENTER[1] + Math.sin(th) * pr;
+    const sp = Math.min(.62, (pn - 1) * 1.45 / pr / 2), th = Math.PI * 1.25 - (pn < 7 ? .36 : .2) - sp + (pn > 1 ? k * 2 * sp / (pn - 1) : 0), x = rooms ? ROOMS.low[0] + (k - (pn - 1) / 2) * Math.min(1.15, 5.4 / pn) : CENTER[0] + Math.cos(th) * pr, z = rooms ? W_ROOM + 1.15 : CENTER[1] + Math.sin(th) * pr, toC = rooms ? () => 0 : toC0;
     person({ x, z, y: RISER(pr - .5), face: toC(x, z), inst: 'sticks', i: i++, look: { ...(few ? lookFor(spec[5][k][1]) : lookOf(i)), skirt: false }, standing: true }).data = few ? spec[5][k][1] : null;
     const d = node(world, [x + Math.sin(toC(x, z)) * .74, RISER(pr - .74), z + Math.cos(toC(x, z)) * .74]); d.rotation.y = toC(x, z) + (kit[k] === 'bass' ? .4 : 0); d.scale.setScalar(.85); use('d_' + kit[k % 8], d);
   }
   // 弱小のうちは、使われていない椅子がならぶ
-  if (few && !park && roster.length < 13) for (const a of [.42, .6, .78, .96]) { const th = Math.PI * 1.25 + a, r = pr, x = CENTER[0] + Math.cos(th) * r, z = CENTER[1] + Math.sin(th) * r, n = node(world, [x, 0, z]); n.rotation.y = toC(x, z) + a; use('chair', n); }
+  if (few && !park && !rooms && roster.length < 13) for (const a of [.42, .6, .78, .96]) { const th = Math.PI * 1.25 + a, r = pr, x = CENTER[0] + Math.cos(th) * r, z = CENTER[1] + Math.sin(th) * r, n = node(world, [x, 0, z]); n.rotation.y = toC(x, z) + a; use('chair', n); }
   // 顧問
   const teacher = person({ x: CENTER[0], z: CENTER[1], y: .24, face: -Math.PI * .75, inst: null, i: 99, standing: true, look: { hair: '#a8764f', style: 'bob', top: '#e98585', bottom: '#4a4050', tie: '#fffaf2', scale: 1.2, eyes: 2, name: '宇佐美先生', id: 'teacher' } });
   teacher.part = '顧問'; teacher.baton = node(teacher.hip); use('baton', teacher.baton);
-  { const s = node(world, [CENTER[0] - .62, 0, CENTER[1] - .62]); s.rotation.y = -Math.PI * .75; s.scale.setScalar(1.15); if (!park) use('music', s); }
+  { const s = node(world, [CENTER[0] - .62, 0, CENTER[1] - .62]); s.rotation.y = -Math.PI * .75; s.scale.setScalar(1.15); if (!park && !rooms) use('music', s); }
 
   // 副顧問は、ピアノのそばで見守る
   if (aide) { const m = person({ x: 2.3, z: -6.2, face: toC(2.3, -6.2), inst: null, i: 98, standing: true, look: { hair: '#2b2a33', style: 'short', top: '#8e9aab', bottom: '#6b7686', tie: '#e0a52e', scale: 1.2, eyes: 1, wear: ['glasses', '#3a3340'], name: '桐島先生', id: 'usami' } }); m.aide = true; m.part = '副顧問'; }
 
+  // 並び方:home(いつもの席) solo(壁に向かって個人練習) split(パートごとに部屋のすみに分かれて輪になる)。打楽器は楽器を動かせないので、その場に残る
+  const floorY = (x, z) => { const dx = x - CENTER[0], dz = z - CENTER[1], r = Math.hypot(dx, dz); let a = Math.atan2(dz, dx) - Math.PI * 1.25; a = Math.atan2(Math.sin(a), Math.cos(a)); return r < 9.75 && Math.abs(a) < 1.03 ? RISER(r) : 0; };
+  const spot = (x, z, f) => ({ x, y: floorY(x, z), z, f }), ZONES = [[['flute', 'oboe', 'clarinet'], CENTER[0], CENTER[1]], [['sax', 'bassoon', 'horn'], -5.3, 3.7], [['trumpet', 'trombone'], 3.7, -5.3], [['euph', 'tuba', 'cbass'], -5.8, -5.8]];
+  for (const m of members) m.home = { x: m.root.position.x, y: m.root.position.y, z: m.root.position.z, f: m.face };
+  if (rooms) { // 教室ごとに輪になる(home)。個人練習では、その教室の壁に向かう(solo)
+    const movers = members.filter(m => m.inst && m.inst !== 'sticks'), drums = members.some(m => m.inst === 'sticks');
+    for (const [key, kinds] of [['wood', ['flute', 'oboe', 'clarinet']], ['mid', ['sax', 'bassoon', 'horn']], ['brass', ['trumpet', 'trombone']], ['low', ['euph', 'tuba', 'cbass']]]) {
+      const [cx, cz0] = ROOMS[key], cz = key === 'low' && drums ? cz0 + .7 : cz0, l = movers.filter(m => kinds.includes(m.inst)), inner = l.length > 9 ? Math.min(6, Math.ceil(l.length * .36)) : 0, slots = [];
+      for (const v of [-1.8, -.6, .6, 1.8]) { slots.push([cx - 2.55, cz0 + v, -Q], [cx + 2.55, cz0 + v, Q], [cx + v, cz0 + 2.55, 0]); if (key !== 'low' || !drums) slots.push([cx + v, cz0 - 2.55, Math.PI]); }
+      l.forEach((m, n) => { const out = n >= inner, cnt = out ? l.length - inner : inner, k = out ? n - inner : n, r = out ? (inner ? 2 : Math.max(1, Math.min(1.9, cnt * 1.02 / (2 * Math.PI)))) : .95, th = k / cnt * Math.PI * 2 + (out ? .3 : 0);
+        m.home = { x: cx + Math.cos(th) * r, y: 0, z: cz + Math.sin(th) * r, f: Math.atan2(-Math.cos(th), -Math.sin(th)) }; m.zone = [cx, cz]; if (slots[n]) m.solo = { x: slots[n][0], y: 0, z: slots[n][1], f: slots[n][2] }; m.root.position.set(m.home.x, 0, m.home.z); m.root.rotation.y = m.home.f; });
+    }
+    members.filter(m => m.inst === 'sticks').forEach(m => { m.zone = [ROOMS.low[0], ROOMS.low[1] - .9]; });
+    teacher.home = { x: ROOMS.wood[0], y: 0, z: ROOMS.wood[1], f: -Math.PI * .75 }; teacher.root.position.set(teacher.home.x, 0, teacher.home.z);
+  }
+  if (walk) {
+    const movers = members.filter(m => m.inst && m.inst !== 'sticks'), slots = [];
+    for (let v = -4.3; v <= 4.7; v += 1.2) slots.push([-5.5, v, -Q], [v, -5.5, Math.PI]); for (let v = -3.4; v <= 4.9; v += 1.2) slots.push([5.05, v, Q], [v, 5.05, 0]);
+    movers.forEach((m, n) => { if (slots[n]) m.solo = spot(...slots[n]); });
+    for (const [kinds, cx, cz] of ZONES) { const l = movers.filter(m => kinds.includes(m.inst)), wide = cx === CENTER[0], inner = l.length > 9 ? Math.min(7, Math.ceil(l.length * .36)) : 0;
+      l.forEach((m, n) => { const out = n >= inner, cnt = out ? l.length - inner : inner, k = out ? n - inner : n, r = out ? Math.max(wide ? 1.7 : 1, Math.min(wide ? 2.6 : 1.75, cnt * 1.02 / (2 * Math.PI))) : (wide ? 1.5 : .8), th = k / cnt * Math.PI * 2 + (out ? .3 : 0), R2 = inner && out ? Math.max(r, wide ? 2.5 : 1.75) : r; m.split = spot(cx + Math.cos(th) * R2, cz + Math.sin(th) * R2, Math.atan2(-Math.cos(th), -Math.sin(th))); m.zone = [cx, cz]; }); }
+  }
   for (const [k, p] of Object.entries(pools)) {
     const m = p.mesh = new T.InstancedMesh(geo(p.g), p.mat, p.list.length); m.frustumCulled = false;
     m.castShadow = p.mat === toon; m.receiveShadow = false;
@@ -151,22 +178,25 @@ export function buildBand(count, roster, { park = false, winter = false, aide = 
 
   // mode: ensemble(合奏) tone(基礎) part(パート練習) sing(歌う) rest(休み) idle
   function update(t, dt, { mode, tired, mood, still, focus }) {
-    const k = still ? 0 : 1, beat = t * Math.PI * 2 * 1.6;
+    const k = still ? 0 : 1, beat = t * Math.PI * 2 * 1.6, lay = rooms ? (mode === 'solo' ? 'solo' : 'home') : !walk ? 'home' : mode === 'solo' ? 'solo' : mode === 'part' ? 'split' : 'home', fz = (lay === 'split' || rooms && mode === 'part') && focus && members.find(x => (x.inst === CODE[focus] || focus === 'p' && x.inst === 'sticks') && x.zone)?.zone;
     for (const m of members) {
       const isT = m === teacher, s = m.seed, tr = m.data ? m.data.tired : tired, md = m.data ? m.data.mood : mood, gloomy = md < 28;
-      const on = !m.aide && (mode === 'ensemble' || mode === 'tone' || (mode === 'part' && (!focus || m.inst === CODE[focus] || m.inst === 'sticks' && focus === 'p')) || (mode === 'idle' && s < .55));
+      const on = !m.aide && (mode === 'ensemble' || mode === 'tone' || mode === 'solo' || (mode === 'part' && (walk || rooms || !focus || m.inst === CODE[focus] || m.inst === 'sticks' && focus === 'p')) || (mode === 'idle' && s < .55));
       m.play = lerp(m.play, on ? 1 : 0, Math.min(1, dt * 5));
       const slump = tr > 60 || gloomy ? .16 + s * .12 : 0, off = s * 1.1;
       let sx = 0, sz = 0, hop = 0, hx = 0, hy = 0;
+      { const g = m === teacher ? (fz && (rooms ? fz[0] !== ROOMS.wood[0] || fz[1] !== ROOMS.wood[1] : fz[0] !== CENTER[0]) ? { x: fz[0], y: floorY(fz[0], fz[1]), z: fz[1], f: m.home.f } : m.home) : m[lay] || m.home, p = m.root.position, dx = g.x - p.x, dz = g.z - p.z, far = Math.hypot(dx, dz), w = still || far < .02 ? 1 : Math.min(1, dt * 3.4 + dt * 1.2 / far); /* 歩いて移動する */
+        if (far > .0005 || Math.abs(g.y - p.y) > .0005) { p.x += dx * w; p.z += dz * w; p.y += (g.y - p.y) * w; } const want = far > .25 ? Math.atan2(dx, dz) : g.f; let da = want - m.root.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); m.root.rotation.y += da * (still ? 1 : Math.min(1, dt * 7)); if (far > .25) hop = Math.abs(Math.sin(t * 9 + s * 20)) * .07; }
       if (mode === 'ensemble') { sx = Math.sin(beat / 2 + off) * .06; sz = Math.sin(beat / 4 + off) * .07; }
-      else if (mode === 'tone') sx = Math.sin(t * 1.5) * .045;
+      else if (mode === 'tone') sx = Math.sin(t * 1.5) * .045; else if (mode === 'solo') sx = Math.sin(t * 1.4 + off * 5) * .05;
       else if (mode === 'sing') { sz = Math.sin(t * 2.4 + off * .5) * .1; hx = -.12; }
       else if (mode === 'part') { if (on) sx = Math.sin(beat / 2 + off) * .07; else hy = Math.sin(t * .6 + s * 9) * .35; }
       else if (mode === 'rest') { hy = (m.i % 2 ? .75 : -.75) + Math.sin(t + s * 9) * .15; hop = Math.max(0, Math.sin(t * 3 + s * 30)) * (s > .65 ? .09 : .015); }
       else { sx = Math.sin(t * 1.6 + s * 6) * .02; hy = on ? 0 : Math.sin(t * .5 + s * 12) * .5; }
       m.hip.rotation.set(sx * k + slump, 0, sz * k); m.hip.position.y = .46 + hop * k;
       m.head.rotation.set((hx - .15 + slump * 1.5 + (m.play < .5 && !isT ? .05 : 0)), hy * k, sz * .5 * k);
-      const blink = ((t * .31 + s * 5) % 1) < .035, f = tr > 60 || gloomy ? 'tired' : mode === 'rest' || (md > 75 && m.play < .5) ? 'happy' : blink ? 'blink' : 'open';
+      const blink = ((t * .31 + s * 5) % 1) < .035, f = gloomy ? 'sad' : tr > 60 ? 'tired' : mode === 'rest' || md >= 72 ? 'happy' : blink ? 'blink' : 'open';
+      m.drop.show = !!m.data && (gloomy || tr > 60); m.spark.show = !!m.data && !m.drop.show && md >= 80; if (m.drop.show) m.drop.node.position.y = .34 - ((t * .7 + s) % 1) * .16 * k; if (m.spark.show) { m.spark.node.rotation.y = t * 3 * k; m.spark.node.position.y = .66 + Math.sin(t * 4 + s * 9) * .04 * k; }
       for (const q in m.faces) m.faces[q].show = q === f;
       if (isT) {
         const go = mode === 'ensemble' || mode === 'tone' || mode === 'sing' ? 1 : .12, w = beat / 2 * (mode === 'tone' ? .5 : 1);

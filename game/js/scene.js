@@ -2,7 +2,7 @@
 import * as T from '../vendor/three.module.min.js';
 import { buildRoom, stand } from './room.js';
 import { buildPark } from './park.js';
-import { buildYard, buildCamp } from './stage.js';
+import { buildYard, buildCamp, buildRooms } from './stage.js';
 import { buildHall, isHall } from './hall.js';
 import { buildBand, depth } from './band.js';
 export const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -36,9 +36,9 @@ export function setScene(where, roster, o = {}) {
   spotM = null; sp = 0; mark.visible = ring.visible = halo.visible = false; glow.intensity = 0;
   if (Array.isArray(roster)) roster = roster.slice(0, 56); shot = 'front'; room?.shot?.(shot); const far = where === 'park' ? depth(roster) : 0; if (far) stand();
   const key = where === 'room' ? 'room' + (Array.isArray(roster) ? (roster.length > 34 ? 2 : roster.length > 20 ? 1 : 0) + '-' + Math.min(12, o.trophies || 0) + '-' + Math.min(9, o.grow || 0) : '2-6-0') : where + (far || '') + (isHall(where) ? JSON.stringify(o.hall || 0) + (roster.length > 13) : '');
-  if (key !== place) { if (room) { scene.remove(room.group); room.dispose(); } place = key; room = isHall(where) ? buildHall(where, { n: roster.length, ...o.hall }) : where === 'park' ? buildPark(far) : YARDS.includes(where) ? buildYard(where) : where === 'camp' ? buildCamp() : buildRoom(+key[4], +key.split('-')[1], +key.split('-')[2]); scene.add(room.group); push = room.hall && !still ? 1 : 0; light(); }
+  if (key !== place) { if (room) { scene.remove(room.group); room.dispose(); } place = key; room = isHall(where) ? buildHall(where, { n: roster.length, ...o.hall }) : where === 'park' ? buildPark(far) : YARDS.includes(where) ? buildYard(where) : where === 'camp' ? buildCamp() : where === 'rooms' ? buildRooms() : buildRoom(+key[4], +key.split('-')[1], +key.split('-')[2]); scene.add(room.group); push = room.hall && !still ? 1 : 0; light(); }
   if (band) { scene.remove(band.group); band.dispose(); }
-  const how = { park: where === 'park', winter: !!o.winter, aide: where === 'room' && !o.solo }; band = Array.isArray(roster) ? buildBand(roster.length, roster, how) : buildBand(roster, null, how); size = Array.isArray(roster) ? roster.length : roster; scene.add(band.group); if (o.solo) band.teacher.root.scale.setScalar(0); fit();
+  const how = { park: where === 'park', winter: !!o.winter, aide: where === 'room' && !o.solo, walk: where === 'room', rooms: where === 'rooms' }; band = Array.isArray(roster) ? buildBand(roster.length, roster, how) : buildBand(roster, null, how); size = Array.isArray(roster) ? roster.length : roster; scene.add(band.group); if (o.solo) band.teacher.root.scale.setScalar(0); fit();
 }
 export const setShot = s => { shot = s; if (room.hall && !still) push = .5; room.shot?.(s); fit(); }; // front:部員を正面から field:部員の後ろからグラウンドを見る
 export const park = () => room.park ? room : null;
@@ -90,7 +90,7 @@ V.addEventListener('wheel', e => { e.preventDefault(); zoomBy(Math.exp(-e.deltaY
 let last = 0, slow = 0, acc = 0, frames = 0;
 export function run(getMood) {
   const loop = ms => {
-    requestAnimationFrame(loop); const raw = (ms - last) / 1000, dt = Math.max(0, Math.min(.05, raw)), playing = ['ensemble', 'tone', 'sing', 'part'].includes(mode) && !still; last = ms;
+    requestAnimationFrame(loop); const raw = (ms - last) / 1000, dt = Math.max(0, Math.min(.05, raw)), playing = ['ensemble', 'tone', 'sing', 'part', 'solo'].includes(mode) && !still; last = ms;
     band.update(ms / 1000, dt, { mode, focus, ...getMood(), still });
     for (const n of notes) { const u = n.userData; u.p += dt * .42; if (u.p > 1) { u.p -= 1; const l = band.members.filter(m => m.inst && m.play > .5); u.m = l[Math.random() * l.length | 0]; } n.visible = !!(playing && u.m && band.members.includes(u.m)); if (n.visible) { const r = u.m.root.position; n.position.set(r.x + Math.sin(u.p * 6 + u.m.seed * 9) * .22, r.y + 1.7 + u.p * 1.5, r.z); n.material.opacity = Math.min(1, u.p * 6) * (1 - u.p); } }
     { if (!mark.parent) scene.add(mark, glow, ring, halo); mark.visible = ring.visible = halo.visible = !!spotM; glow.intensity = spotM ? 1.8 + (still ? 0 : Math.sin(ms / 300) * .4) : 0; if (spotM) { spotM.root.getWorldPosition(ring.position); ring.position.y += .04; halo.position.copy(ring.position); const k = still ? 1 : 1 + Math.sin(ms / 300) * .08; ring.scale.setScalar(k); spotM.head.getWorldPosition(glow.position); glow.position.y += .5; glow.position.x += .5; glow.position.z += .5; } if (spotM) { spotM.head.getWorldPosition(mark.position); mark.position.y += .78 + (still ? 0 : Math.abs(Math.sin(ms / 260)) * .12); mark.rotation.y = still ? 0 : ms / 500; }

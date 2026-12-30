@@ -124,3 +124,5 @@ dialog form button{flex:none;white-space:nowrap}.row.hear{margin-top:10px}.row.h
 #cueName{font-weight:900;font-size:17px;margin:0 0 10px}#cueTrack{position:relative;height:30px;border-radius:15px;background:#e9dcc6;overflow:hidden}#cueZone{position:absolute;top:0;bottom:0;background:#ffd34d;box-shadow:0 0 0 3px #f0a52e inset}#cueDot{position:absolute;top:3px;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:var(--red);box-shadow:0 0 0 3px #fff}
 #cueSay{min-height:1.5em;margin:8px 0 6px;font-weight:900;color:var(--red)}#cue .row{display:flex;gap:8px}#cue .row button{min-height:48px;flex:1}#cue .row .go{flex:2}#cue small{display:block;margin-top:8px;opacity:.75}
 #ask{width:70px;padding:4px 6px;font-size:13px;line-height:1.25}
+
+.cond{width:1.25em;height:1.25em;vertical-align:-.25em;margin-right:3px}

@@ -18,6 +18,22 @@ export function buildCamp() {
   add(cyl(.72, .78, .24, 28), '#a8703f', [CENTER[0], .12, CENTER[1]]);
   return done(a);
 }
+// パート練習と個人練習で使う、4つの小さな教室。中が見えるよう、手前の壁と間じきりは低くしてある
+export const ROOMS = { low: [-4.2, -4.2], mid: [-4.2, 2.5], brass: [2.5, -4.2], wood: [2.5, 2.5] };
+export function buildRooms() {
+  flat(); const a = [], add = (...x) => a.push(x), H = 3.2;
+  add(cyl(60, 60, .1, 40), '#a9cf83', [0, -.42, 0]); add(box(L + .5, .4, L + .5), '#c9b49b', [M, -.22, M]);
+  add(box(.25, H, L + .25), '#fbf0dc', [W - .12, H / 2, M]); add(box(L + .25, H, .25), '#fdf4e3', [M, H / 2, W - .12]); add(box(.34, .16, L + .4), '#e36a4f', [W - .12, H + .06, M]); add(box(L + .4, .16, .34), '#e36a4f', [M, H + .06, W - .12]);
+  add(box(.2, 1.05, L), '#f3e6cc', [M, .52, M]); add(box(L, 1.05, .2), '#f3e6cc', [M, .52, M]); add(box(.26, .08, L), '#d9a26b', [M, 1.08, M]); add(box(L, .08, .26), '#d9a26b', [M, 1.08, M]);
+  add(box(.16, .3, L), '#e6d5b5', [E, .15, M]); add(box(L, .3, .16), '#e6d5b5', [M, .15, E]);
+  Object.values(ROOMS).forEach(([x, z], n) => {
+    add(box(6.2, .03, 6.2), ['#d8b98c', '#dcc094', '#d4b486', '#dfc49a'][n], [x, 0, z]); add(cyl(2.1, 2.1, .03, 36), ['#e8c7a8', '#cfe0c4', '#f1dc9c', '#c9dcec'][n], [x, .02, z]);
+    if (x < 0) { add(box(.08, 1.5, 3), '#a8703f', [W + .05, 2, z]); add(box(.1, 1.3, 2.8), '#2f6b57', [W + .08, 2, z]); for (const s of [-1, 1]) add(box(.5, .72, 1), '#c99a66', [W + .6, .36, z + s * 2.3]); }
+    if (z < 0) { for (const d of [-1, 1]) { add(box(1.5, 1.5, .1), '#ffffff', [x + d * 1.1, 2.1, W + .04]); add(box(1.3, 1.3, .12), '#bfe6fa', [x + d * 1.1, 2.1, W + .05]); } }
+    for (let i = 0; i < 3; i++) { const dx = x > 0 ? 2.5 : -2.4 + i * .0, dz = (z > 0 ? 2.4 : -2.3) ; add(box(.9, .06, .55), '#c99a66', [x + (x > 0 ? 2.45 : 1.4 + i * 0), .7 + i * .12, z + (z > 0 ? 2.45 - i * .0 : 1.9)], [0, i * .12, 0]); }
+  });
+  return done(a);
+}
 // 屋外の本番。kind: spring 春の商店街  summer 夜の夏まつり  xmas 冬の夜の商店街
 const SHOPS = [['青果', '#7fae6e', '#f6efe0'], ['パン', '#e0a05a', '#fbe9c8'], ['花', '#e596a6', '#fff4f2'], ['本', '#5a8fb8', '#eef1f5'], ['魚', '#4f8fa0', '#f1efe6'], ['お茶', '#6f8f5a', '#efe6d0'], ['文具', '#d9705f', '#f7eedc'], ['洋品', '#9a78b0', '#f3ecf4']];
 const sign = (text, bg) => { const c = document.createElement('canvas'); c.width = 256; c.height = 96; const x = c.getContext('2d'); x.fillStyle = '#fffaf0'; x.fillRect(0, 0, 256, 96); x.fillStyle = bg; x.fillRect(6, 6, 244, 84); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `900 ${text.length > 4 ? 30 : 58}px "Zen Maru Gothic","Hiragino Maru Gothic ProN","IPAGothic",sans-serif`; x.fillText(text, 128, 52); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; };
