@@ -42,7 +42,7 @@ export const YEARS = 10;
 export const EXAMS = [at(5, 4), at(12, 1), at(2, 4)]; // 定期テストの週。部活は短くなる
 export const CONTESTS = [
   { w: at(7, 4), name: '地区大会', mean: 41, sd: 6, pass: 4, cost: 20000, ride: 1000 }, { w: at(8, 2), name: '県大会', mean: 55, sd: 6, pass: 3, cost: 30000, ride: 2000 },
-  { w: at(8, 4), name: '支部大会', mean: 70, sd: 6, pass: 2, cost: 40000, ride: 5000 }, { w: at(10, 4), name: '全国大会', mean: 83, sd: 5, pass: 0, cost: 60000, ride: 20000 },
+  { w: at(8, 4), name: '支部大会', mean: 72.5, sd: 6, pass: 2, cost: 40000, ride: 5000 }, { w: at(10, 4), name: '全国大会', mean: 83, sd: 5, pass: 0, cost: 60000, ride: 20000 },
 ];
 // like:喜ばれる曲の種類 pay:謝礼 car:運搬費 得られるもの:rep評判 image印象 trust信頼 mood tired
 export const EVENTS = [
@@ -81,7 +81,7 @@ export const KADAI = [
   { id: 'k12', set: 2, name: '課題曲IV 「雪あかり」', lv: 3, need: [54, 36, 46, 36, 54], w: [4, 1, 2, 1, 4], power: 800, size: [25, 55], key: 'f', text: 'しずかに歌い上げる曲。音色と表現力で差がつく。' },
 ];
 export const DIVS = {
-  small: { name: '小編成の部', max: 30, last: 3, easy: [2, 2, 4.5, 0], pts: [4, 9, 15, 22], text: '30人まで。課題曲はなく、自由曲だけ。代表に届きやすく、支部の先に東日本大会がある。' },
+  small: { name: '小編成の部', max: 30, last: 3, easy: [2, 2, 7, 0], pts: [4, 9, 15, 22], text: '30人まで。課題曲はなく、自由曲だけ。代表に届きやすく、支部の先に東日本大会がある。' },
   open: { name: '大編成の部', max: 55, last: 3, easy: [0, 0, 0, 0], pts: [5, 10, 20, 28], text: '55人まで。課題曲と自由曲の2曲を演奏する。強豪がそろうが、全国大会につながる。' },
 };
 // アンサンブルコンテスト:少人数のチーム

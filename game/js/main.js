@@ -428,7 +428,7 @@ async function contest(c, i) {
     [SENSEI, 'serious', '(静かな場面ね。響きをどう作ろうかしら)', [{ t: `ぎりぎりまで音量を落とす(成功 ${p2}%)`, do: async () => res(await cue('静かな入りの合図', p2), 1.5, -1.5, '(全員の息がそろった……!)') }, { t: '無理のない音量で歌わせる', do: () => (extra += .5, [[SENSEI, 'normal', '(自然な響きね)']]) }]],
     [SENSEI, 'serious', '(最後の山場。すべてを出し切りましょう)', [{ t: `テンポを揺らして大きく歌う(成功 ${p3}%)`, do: async () => res(await cue('最後の山場の合図', p3), 2, -1.5, '(みんな、最高だ!)') }, { t: '練習どおりにまとめる', do: () => (extra += .5, [[SENSEI, 'normal', '(みんな、よくがんばったわ)']]) }]]]);
   V.setMode('ensemble'); toast(`演奏中\n${g.name}`, 2600 / speed); await show(sound(S.song, place, S.piece, M, 1, true)); A.stop(1.6); V.setMode('rest');
-  const sc = X.contestScore(S, extra), line = i === 3 && S.div === 'open' ? 95 : X.contests(S)[i].mean + 2, J = X.judge(S, i, sc.score); await ovation(sc.score >= line ? 76 + (sc.score - line) * 3 : sc.score);
+  const sc = X.contestScore(S, extra), line = i === 3 && S.div === 'open' ? X.GOLD : X.contests(S)[i].mean + 2, J = X.judge(S, i, sc.score); await ovation(sc.score >= line ? 76 + (sc.score - line) * 3 : sc.score);
   if (sc.score >= line) await talk([[SENSEI, 'smile', ['(……鳥肌が立った。\n今までで、いちばんの音だわ)', '(最後の和音が、ホールの天井まで\nのぼっていった……)', '(みんなの音が、1つの楽器みたいに鳴った。\nこれが、この部の音よ)'][(S.y + i) % 3]]]);
   const lastStage = i === X.contests(S).length - 1, full = !(S.seen ||= {})[S.div + i] || i === 3 && S.div === 'open'; S.seen[S.div + i] = 1; /* 初めて立つ大会と全国大会は、結果発表をていねいに見せる。2度目からは短く */
   if (full) await ceremony(c, i, J, sc, lastStage); else {
