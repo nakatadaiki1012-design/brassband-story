@@ -2,7 +2,7 @@
 import * as X from './sim.js';
 import * as V from './scene.js';
 import * as A from './sound.js';
-import { talk, talking, person, HINATA, SENSEI } from './talk.js';
+import { talk, talking, person, HINATA, SENSEI, warm } from './talk.js';
 import { cutout, EXPRESSIONS, trial, ART, lacking } from './portrait.js';
 import { CAST, CLIENTS } from './cast.js';
 import { PROMPTS, FACE_PROMPT, FACE_WORDS, FIRST } from './prompts.js';
@@ -623,6 +623,7 @@ async function start(hot) {
   let old = hot?.v5; try { old ||= JSON.parse(localStorage.getItem(KEY)); speed = +localStorage.getItem(KEY + '-speed') || 1; const v = localStorage.getItem(KEY + '-volume'); if (v != null) A.setVolume(+v); } catch {}
   S = X.migrate(old) || S;
   try { await Promise.race([Promise.all(['700', '900'].map(w => document.fonts.load(`${w} 40px "Zen Maru Gothic"`, '今週の目標音程をそろえる吹奏楽部全国へ一音に心まずは仲間!部員募集中'))), new Promise(r => setTimeout(r, 2500))]); } catch {}
+  setTimeout(warm, 1200);
   V.init({ tap: m => { if (busy || talking()) return; if (m === 'teacher') { peek(null); return void talk([[SENSEI, 'normal', issue()]]).then(status); } peek(m ? m.id : null); }, swipe: d => { if (zoomId == null || busy || talking()) return; const l = V.order(), i = l.indexOf(zoomId); if (l.length) peek(l[(i + d + l.length) % l.length]); }, frame: () => { if (zoomId != null && (busy || talking() || !V.spotting())) peek(null, true); for (const b of $('marks').children) { const m = V.find(+b.dataset.id); if (m) { const [x, y] = V.screen(m, .55); b.style.transform = `translate(${x - 24}px,${y - 52}px)`; } else b.style.display = 'none'; } }, fps: f => $('fps').textContent = `1秒に約${Math.round(f)}コマ` });
   stage(); V.run(() => ({ mood: 55, tired: 20 })); $('load').remove(); if (S.w || S.y > 1) toast(`${S.y}年目 ${X.weekName(Math.min(47, S.w))}の続きから`);
   if (!S.w && S.y === 1 && !S.done.story && await sheet('<h2>弱小吹奏楽部の10年</h2><p>あなたは新しい顧問です。10年かけて、6人の吹奏楽部を、街に愛され、全国に届く部へ育てます。</p>', [{ t: '1年目の4月から始める', v: 1, go: 1 }, { t: '場面を選んで試す', sub: '大会や演奏会、10年後の結末も、すぐに見られる', v: 2 }]) === 2) return void pickScene(true).catch(fail);

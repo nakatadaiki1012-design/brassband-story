@@ -16,6 +16,8 @@ const HOLD = {
 export const person = m => m.hero ? { ...HINATA, hold: m.inst } : { id: 'm' + m.id, hold: m.inst, art: faceOf(m), name: `${PARTS[m.inst]} ${m.name}`, hair: hairOf(m), style: ['bob', 'pony', 'short', 'long', 'spiky', 'twin'][m.style], eye: ['#8a5a3c', '#4f7a8c', '#7a5a8c'][m.id % 3], top: '#fffaf2', tie: { 1: '#58a55c', 2: '#d9442f', 3: '#3d8fc9' }[m.grade], ribbon: '#e8503a' };
 let queue = [], typing = null, full = '', log = [], choosing = false, finish = null;
 export const talking = () => !!finish;
+/* 絵を、会話で出る前に読みこんでおく(ふつうの表情を先に)。3枚ずつ順に読むので、ゲームの動きはじゃましない */
+export function warm() { const all = Object.values(ART).flatMap(o => Object.entries(o)), l = [...all.filter(e => e[0] === 'normal'), ...all.filter(e => e[0] !== 'normal')].map(e => e[1]).concat(Object.keys(HOLD).map(k => `art/hold_${k}.webp`)); let n = 0; const next = () => { const src = l[n++]; if (!src) return; const i = pic(src), go = () => (i.decode ? i.decode().catch(() => {}) : Promise.resolve()).then(next); if (i.complete) go(); else { i.addEventListener('load', go, { once: true }); i.addEventListener('error', next, { once: true }); } }; for (let k = 0; k < 3; k++) next(); }
 const pics = new Map(), pic = src => { if (!pics.has(src)) { const i = new Image(); i.src = src; pics.set(src, i); } return pics.get(src); };
 const source = (c, ex) => { const k = c.art || c.id; return trial[k]?.[ex] || ART[k]?.[ex] || trial[k]?.normal || ART[k]?.normal || ART[k]?.smile; };
 // 左の先生は右向き、右の部員は左向きにして、向かい合わせる(もとの絵が逆を向いている人だけ反転)
