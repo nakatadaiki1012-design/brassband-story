@@ -225,6 +225,11 @@ export function show(S, e, tune, bonus = 0) { // 小さな演奏会。bonus:本�
 export function decline(S) { S.trust = clamp(S.trust - 3); }
 export function crowd(S, c) { const base = S.members.length * 3 + S.trust * 4 + S.rep * 1.5 + c.ad + S.ads + S.alumni.length * (S.y === YEARS ? 3 : 1); return Math.round(base * ({ 0: 1, 500: .8, 1000: .55 }[c.hall === 3 ? 0 : c.price])); }
 export const PROGRAM = [4, 5, 6, 3]; /* 会場ごとの、ちょうどよい曲数(公民館、市民会館、芸術劇場、体育館) */
+/* 定期演奏会の格:満足して帰ったお客さんの数(来た人数 × 満足度)で決まる。いちばん上は「伝説の演奏会」 */
+export const CONCERTS = [['手作りの演奏会', 0], ['評判の演奏会', 220], ['街の名物', 400], ['名演', 620], ['伝説の演奏会', 850]];
+export const happy = c => Math.round((c.come || 0) * (c.sat || 0) / 100);
+export const concertRank = c => { const h = happy(c); let i = 0; CONCERTS.forEach(([, n], k) => { if (h >= n && (k < 4 || c.sat >= 90)) i = k; }); return i; };
+export const bestConcert = S => Math.max(-1, ...S.history.map(concertRank), ...(S.concert?.come ? [concertRank(S.concert)] : []));
 export function concert(S, list, bonus = 0) { // list:演奏する曲
   const c = S.concert; if (c.hall === 3) c.price = 0; /* 学校の体育館では入場料を取れない */ const want = crowd(S, c), seats = HALLS[c.hall][0], come = Math.min(want, seats), full = come / seats * 100;
   const fin = mean(list.map(t => t === 'song' ? S.piece : S.tunes[t] || 0)), play = Math.min(clamp(mean(band(S)) * .45 + S.unity * .2 + fin * .45 + bonus), 30 + fin * .75), /* 曲が仕上がっていないと、演奏の出来に上限がある */ kinds = new Set(list.map(t => t === 'song' ? '本格' : TUNES[t].kind));
@@ -342,7 +347,7 @@ export function beyond(S) {
   const h = S.history, G = x => x.i === 3 && x.div === 'open' && x.medal === '金賞', now = S.contests.some(c => c.i === 3 && c.medal === '金賞') && S.div === 'open';
   return [
     ['連覇', '全国大会の金賞を、2年続けて取る', h.some((x, k) => G(x) && (h[k + 1] ? G(h[k + 1]) : now))],
-    ['満員の大ホール', '定期演奏会に950人以上を集めて、満足度85以上', h.some(x => x.come >= 950 && x.sat >= 85)],
+    ['伝説の演奏会', '定期演奏会で、満足して帰るお客さんを850人以上にする(満足度90以上)', bestConcert(S) >= 4],
     ['街の誇り', '地域の信頼を90以上にする', S.trust >= 90],
     ['だれも置いていかない', '退部を1人も出さずに、全国大会の金賞を取る', h.some(x => G(x) && !x.quit) || now && !S.quits.length],
     ['音をつなぐ', '笑顔で卒業した部員を、80人送り出す', S.alumni.filter(a => a[3]).length >= 80],
@@ -352,6 +357,7 @@ export function ending(S) {
   const h = S.history, gold = h.filter(x => x.i === 3 && x.div === 'open' && x.medal === '金賞').length, nat = h.filter(x => x.i === 3 && x.div === 'open').length, last = h.at(-1), quits = sum(h.map(x => x.quit)), avg = mean(h.map(x => x.total));
   if (gold && beyond(S).filter(g => g.ok).length >= 4) return ['永遠の響き', '金賞は、通過点だった。連覇、満員のホール、街の誇り、笑顔の卒業生たち。この部の音は、勝ち負けをこえて、人から人へ鳴り続けていく。'];
   if (gold && last.sat >= 75 && (last.full ?? 100) >= 90 && quits < 25) return ['伝説の10年', '全国大会の金賞と、満場の拍手。弱小と呼ばれた部の10年は、長く語りつがれていく。']; if (quits >= 40) return nat ? ['勝利の代償', '全国の舞台には立った。けれど、途中で去っていった部員たちの顔が、ふと浮かぶ。'] : ['去っていった音', '結果を急ぐうちに、多くの部員が音楽室を去っていった。残った部員たちと、もう一度、音を楽しむところから。'];
+  if (bestConcert(S) >= 4) return ['音楽の街', '全国の金賞には届かなかった。けれど、大ホールの全員が立ち上がって拍手したあの夜を、この街はずっと覚えている。演奏会の日は、街の祭りになった。'];
   if (nat) return ['全国の名門', '全国大会に名をきざみ、あこがれて入部する生徒が後を絶たない。']; if (S.trust >= 70) return ['街の宝物', '全国には届かなかった。それでも、この街の行事には、いつもこの部の音がある。']; if (avg >= 45) return ['受け継がれる音', '卒業生の1人が、先生になって母校へ戻ってくる。音は、次の世代へ。']; return ['まだ、道の途中', '大きな結果は残せなかった。それでも、6人から始まった音は、今も鳴り続けている。'];
 }
 export const KADAI_ = KADAI;
