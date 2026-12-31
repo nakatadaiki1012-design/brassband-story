@@ -171,3 +171,6 @@ dialog .confetti{position:fixed}
 #cueTrack .cz.last{background:#ffb84d;box-shadow:0 0 0 3px #e0702e inset}
 #cueTrack .cz.ok{background:#7fd08a;box-shadow:0 0 0 3px #3a9a55 inset}#cueTrack .cz.ng{background:#e9a9a0;box-shadow:0 0 0 3px #c9584a inset}
 #cueZone[hidden]{display:none}
+/* 一覧の行:右の文字が長いときは、左の見出しをつぶさずに、次の行へ折り返す */
+.list li{flex-wrap:wrap}.list span:first-child{flex:0 1 auto;max-width:100%;overflow-wrap:break-word;word-break:keep-all}.list span:last-child{flex:0 1 auto;white-space:normal;text-align:right;margin-left:auto;max-width:100%}
+.list li{gap:2px 12px}
