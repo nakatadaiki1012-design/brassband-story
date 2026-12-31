@@ -28,6 +28,8 @@ export function week(S, style = 'good') {
     if (style === 'spam') c = T > 48 ? 'rest' : 'ens'; if (style === 'even') c = T > 48 ? 'rest' : 'even';
     if (good && !off('pro') && S.money - keep() > 60000 && w > 3 && c === 'part' && w % 2) { c = 'proPart'; o = own.sort((a, b) => (S.lesson[a] || 0) - (S.lesson[b] || 0))[0]; }
     if (!aide && S.money < 60000 && (c === 'ind' || w > 38 && w % 3 === 1)) c = 'bazaar';
+    if (good && !off('sponsor') && X.sponsorRate(S) === 1 && c === 'ind' && w < WHEN.concert - 4) c = 'sponsor'; /* 上手な人は、予約のあと1度、広告を集める */
+    if (aide && X.walled(S) >= 3 && S.money > 60000 && c === 'part' && X.proOk(S)) { c = 'proPart'; o = own.sort((a, b) => (S.lesson[a] || 0) - (S.lesson[b] || 0))[0]; }
     X.practice(S, c, o);
     { const now = S.y * 48 + w; if (good && S.seeAt !== Infinity && ['ind', 'part', 'ens', 'even'].includes(c) && now - (S.seeAt ?? -9) >= 5 && Math.random() < .3) { S.seeAt = now; const M = X.active(S), m = M[Math.random() * M.length | 0]; if (m) X.watch(S, m.id, [0, 1, 2, 3, 4].sort((a, b) => m.sk[a] - m.sk[b])[Math.random() * 2 | 0], 1.2); } } /* 練習を見てください */
   }
