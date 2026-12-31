@@ -196,7 +196,8 @@ export function buildBand(count, roster, { park = false, winter = false, aide = 
       }
       const tr = m.data ? m.data.tired : tired, md = m.data ? m.data.mood : mood, gloomy = md < 28;
       const on = !m.aide && (mode === 'ensemble' || mode === 'tone' || mode === 'solo' || (mode === 'part' && (walk || rooms || !focus || m.inst === CODE[focus] || m.inst === 'sticks' && focus === 'p')) || (mode === 'idle' && s < .55 && !m.roam && !m.back));
-      if (m.upLegs) { const up = !!(m.roam || m.back || lay === 'solo' && m.solo); m.sit.show = m.chairIt.show = !up; m.upLegs.show = m.seat.show = up; }
+      const joy = !m.aide && (mode === 'joy' || m.cheer > t); /* 喜んで、立ち上がってとびはねる */
+      if (m.upLegs) { const up = !!(m.roam || m.back || lay === 'solo' && m.solo || joy); m.sit.show = m.chairIt.show = !up; m.upLegs.show = m.seat.show = up; }
       m.play = lerp(m.play, on ? 1 : 0, Math.min(1, dt * 5));
       const slump = tr > 60 || gloomy ? .16 + s * .12 : 0, off = s * 1.1;
       let sx = 0, sz = 0, hop = 0, hx = 0, hy = 0;
@@ -212,9 +213,10 @@ export function buildBand(count, roster, { park = false, winter = false, aide = 
       else if (mode === 'part') { if (on) sx = Math.sin(beat / 2 + off) * .07; else hy = Math.sin(t * .6 + s * 9) * .35; }
       else if (mode === 'rest') { hy = (m.i % 2 ? .75 : -.75) + Math.sin(t + s * 9) * .15; hop = Math.max(0, Math.sin(t * 3 + s * 30)) * (s > .65 ? .09 : .015); }
       else { sx = Math.sin(t * 1.6 + s * 6) * .02; hy = on ? 0 : Math.sin(t * .5 + s * 12) * .5; }
+      if (joy) { sx = -.1; sz = Math.sin(t * 5 + s * 9) * .08; hx = -.2; hy = Math.sin(t * 2.5 + s * 12) * .35; hop = Math.abs(Math.sin(t * (5.2 + s * 1.6) + s * 20)) * (.2 + s * .12); }
       m.hip.rotation.set(sx * k + slump, 0, sz * k); m.hip.position.y = .46 + hop * k;
       m.head.rotation.set((hx - .15 + slump * 1.5 + (m.play < .5 && !isT ? .05 : 0)), hy * k, sz * .5 * k);
-      const blink = ((t * .31 + s * 5) % 1) < .035, f = gloomy ? 'sad' : tr > 60 ? 'tired' : mode === 'rest' || md >= 72 ? 'happy' : blink ? 'blink' : 'open';
+      const blink = ((t * .31 + s * 5) % 1) < .035, f = joy ? 'happy' : gloomy ? 'sad' : tr > 60 ? 'tired' : mode === 'rest' || md >= 72 ? 'happy' : blink ? 'blink' : 'open';
       m.drop.show = !!m.data && (gloomy || tr > 60); m.spark.show = !!m.data && !m.drop.show && md >= 80; if (m.drop.show) m.drop.node.position.y = .34 - ((t * .7 + s) % 1) * .16 * k; if (m.spark.show) { m.spark.node.rotation.y = t * 3 * k; m.spark.node.position.y = .66 + Math.sin(t * 4 + s * 9) * .04 * k; }
       for (const q in m.faces) m.faces[q].show = q === f;
       if (isT) {
@@ -230,6 +232,7 @@ export function buildBand(count, roster, { park = false, winter = false, aide = 
       rq.setFromEuler(e.set(...rr)); m.tool.quaternion.copy(pq.identity()).slerp(rq, 1 - p);
       if (m.inst === 'sticks') m.tool.rotation.x += Math.sin(beat + off) * .18 * p * k;
       I.hands.forEach((h, n) => reach(m.arms[n], b.set(...h).applyQuaternion(m.tool.quaternion).add(m.tool.position)));
+      if (joy && !still) reach(m.arms[s > .5 ? 0 : 1], b.set(s > .5 ? .34 : -.34, 1.02 + Math.sin(t * 9 + s * 30) * .06, .12)); /* 片手を高く上げる */
     }
     world.updateMatrixWorld(true);
     for (const p of Object.values(pools)) { p.list.forEach((it, n) => p.mesh.setMatrixAt(n, it.show ? it.node.matrixWorld : zero)); p.mesh.instanceMatrix.needsUpdate = true; }

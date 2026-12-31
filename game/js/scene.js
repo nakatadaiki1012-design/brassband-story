@@ -22,7 +22,8 @@ export function init(o) {
   const map = new T.CanvasTexture(c); for (let i = 0; i < 12; i++) { const s = new T.Sprite(new T.SpriteMaterial({ map, transparent: true, color: ['#e8503a', '#f5a623', '#3d8fc9'][i % 3], depthWrite: false })); s.scale.setScalar(.5); s.userData = { p: i / 12 }; scene.add(s); notes.push(s); }
   addEventListener('resize', fit);
 }
-function light() {
+function light() { light0(); hemiBase = hemi.intensity; auraK = 0; }
+function light0() {
   const k = room.air; if (k) { scene.background = new T.Color(k.bg); scene.fog = new T.Fog(k.fog, 62, 120); sun.color.set(k.sun); sun.intensity = k.s; hemi.color.set(k.sky); hemi.groundColor.set(k.land); hemi.intensity = k.h; return; }
   const e = evening;
   scene.background = new T.Color(e ? '#f8b98c' : '#cdebf7'); scene.fog = new T.Fog(scene.background, 62, 120);
@@ -69,6 +70,11 @@ function hallView(w, h, tall) {
   cam.position.set(...at(Math.sin(yaw) * Math.cos(p) * d, 2 + Math.sin(p) * d, z + Math.cos(yaw) * Math.cos(p) * d)); scene.fog.near = d + 40; scene.fog.far = d + 120; cam.far = 320; look(...at(0, 2, z)); cam.setViewOffset(w, h, 0, tall ? h * .06 : -h * .02, w, h); cam.updateProjectionMatrix();
 }
 export const clap = q => room.clap?.(q);
+/* 演奏の出来(0〜1)。良いほど、音符が増えて金色になり、舞台があたたかく光り、客席がゆれる */
+let shine = .5, auraK = 0, hemiBase = 1.5;
+export function setShine(q) { shine = Math.max(0, Math.min(1, q)); room.feel?.(shine); notes.forEach((n, i) => { n.material.color.set(shine > .72 ? ['#f4b733', '#ffe08a', '#f08a3a'][i % 3] : ['#e8503a', '#f5a623', '#3d8fc9'][i % 3]); n.scale.setScalar(.38 + shine * .3); }); }
+/* 1人だけ、しばらく喜ばせる */
+export const cheer = (id, sec = 2.6) => { const m = find(id); if (m) m.cheer = performance.now() / 1000 + sec; };
 export const zoomBy = k => { view.zoom = Math.max(.7, Math.min(2.6, view.zoom * k)); fit(); };
 export function screen(m, y) { m.head.getWorldPosition(P); P.y += y; P.project(cam); return [(P.x + 1) / 2 * innerWidth, (1 - P.y) / 2 * innerHeight]; }
 export function spot(c) { const id = c?.id, old = spotM; spotM = !c || !band ? null : id === 'teacher' ? (band.teacher.root.scale.x ? band.teacher : null) : id === 'hinata' ? band.hero : id === 'usami' ? band.members.find(m => m.aide) : /^m\d/.test(id) ? find(+id.slice(1)) : null; spotM ||= null; if (spotM && (!old || still)) spotM.root.getWorldPosition(SP); if (still) { sp = spotM ? 1 : 0; aim(); } }
@@ -94,10 +100,11 @@ export function run(getMood) {
   const loop = ms => {
     requestAnimationFrame(loop); const raw = (ms - last) / 1000, dt = Math.max(0, Math.min(.05, raw)), playing = ['ensemble', 'tone', 'sing', 'part', 'solo'].includes(mode) && !still; last = ms;
     band.update(ms / 1000, dt, { mode, focus, ...getMood(), still, hold: spotM });
-    for (const n of notes) { const u = n.userData; u.p += dt * .42; if (u.p > 1) { u.p -= 1; const l = band.members.filter(m => m.inst && m.play > .5); u.m = l[Math.random() * l.length | 0]; } n.visible = !!(playing && u.m && band.members.includes(u.m)); if (n.visible) { const r = u.m.root.position; n.position.set(r.x + Math.sin(u.p * 6 + u.m.seed * 9) * .22, r.y + 1.7 + u.p * 1.5, r.z); n.material.opacity = Math.min(1, u.p * 6) * (1 - u.p); } }
+    for (const n of notes) { const u = n.userData; u.p += dt * .42; if (u.p > 1) { u.p -= 1; const l = band.members.filter(m => m.inst && m.play > .5); u.m = l[Math.random() * l.length | 0]; } n.visible = !!(playing && u.m && band.members.includes(u.m)) && notes.indexOf(n) < 3 + shine * 9.5; if (n.visible) { const r = u.m.root.position; n.position.set(r.x + Math.sin(u.p * 6 + u.m.seed * 9) * .22, r.y + 1.7 + u.p * 1.5, r.z); n.material.opacity = Math.min(1, u.p * 6) * (1 - u.p); } }
     { if (!mark.parent) scene.add(mark, glow, ring, halo); mark.visible = ring.visible = halo.visible = !!spotM; glow.intensity = spotM ? 1.8 + (still ? 0 : Math.sin(ms / 300) * .4) : 0; if (spotM) { spotM.root.getWorldPosition(ring.position); ring.position.y += .04; halo.position.copy(ring.position); const k = still ? 1 : 1 + Math.sin(ms / 300) * .08; ring.scale.setScalar(k); spotM.head.getWorldPosition(glow.position); glow.position.y += .5; glow.position.x += .5; glow.position.z += .5; } if (spotM) { spotM.head.getWorldPosition(mark.position); mark.position.y += .78 + (still ? 0 : Math.abs(Math.sin(ms / 260)) * .12); mark.rotation.y = still ? 0 : ms / 500; }
       const goal = spotM ? 1 : 0; if (spotM) { spotM.root.getWorldPosition(SQ); if (SQ.distanceTo(SP) > .01) { SP.lerp(SQ, Math.min(1, dt * 5)); aim(); } } if (sp !== goal) { sp += Math.sign(goal - sp) * Math.min(Math.abs(goal - sp), dt * 1.8); aim(); } }
     if (push > 0 && room.hall) { push = Math.max(0, push - dt / 4.5); aim(); }
+    { const on = playing && mode === 'ensemble' && shine > .55, to = on ? (shine - .5) * .7 * (1 + Math.sin(ms / 420) * .1) : 0; if (auraK || to) { auraK += (to - auraK) * Math.min(1, dt * 2); if (Math.abs(auraK) < .002 && !to) auraK = 0; hemi.intensity = hemiBase * (1 + auraK); } } /* 良い演奏では、舞台が明るくなる(今ある光を強めるだけなので、重くならない) */
     room.update?.(ms / 1000, playing, still); renderer.render(scene, cam); onFrame();
     if (raw > 0 && raw < 1) { acc += raw; frames++; }
     if (acc > 1.5) { const f = frames / acc; onFps(f); acc = frames = 0; slow = f < 28 ? slow + 1 : 0; if (slow > 1) { slow = 0; if (ratio > 1) { ratio = 1; fit(); } else sun.castShadow = false; } }

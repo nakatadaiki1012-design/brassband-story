@@ -168,14 +168,14 @@ export function buildHall(id, o = {}) {
     const cols = o.deco >= 1 ? ['#ffc870', '#ff7fa0', '#7fc4ff', '#ffc870', '#a8e07f'] : id === 'harbor' ? ['#bfe4ff', '#fff0c8', '#fff0c8', '#fff0c8', '#bfe4ff'] : ['#fff0c0'];
     for (let i = 0; i < 5; i++) { const m = new T.MeshBasicMaterial({ map: t, color: cols[i % cols.length], transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, opacity: 0, fog: false }), e = new T.Mesh(geo, m); e.position.set(-7.4 + i * 3.7, Math.max(12, TOP - 1), -9); e.userData.x = (i - 2) * -.05; e.rotation.set(-.34, 0, e.userData.x); kill.push(m); shell.add(e); beams.push(e); }
   }
-  let low = 1, clap = 0, from = -1;
+  let low = 1, clap = 0, from = -1, fl = .5;
   return { group: g, hall: id, air: v.air, park: false,
     shot(s) { const h = s === 'house'; back.visible = h; shell.visible = !h; },
-    clap(q) { clap = q > 72 ? 2 : 1; from = -1; },
+    clap(q) { clap = q > 72 ? 2 : 1; from = -1; }, feel(q) { fl = q; }, /* fl:演奏の出来。良い演奏では、客席が音楽にのってゆれ、光が強くなる */
     update(t, playing, still) {
-      if (from < 0) from = t; low += ((playing ? v.dim : 1) - low) * (still ? 1 : .04); mat.color.setScalar(low); const f = (1 - low) / (1 - v.dim), k = (v.beam || .12) * (o.deco >= 1 ? 1.5 : 1);
+      if (from < 0) from = t; low += ((playing ? v.dim : 1) - low) * (still ? 1 : .04); mat.color.setScalar(low); const f = (1 - low) / (1 - v.dim), k = (v.beam || .12) * (o.deco >= 1 ? 1.5 : 1) * (playing ? .6 + fl * 1.1 : 1);
       beams.forEach((b, i) => { b.material.opacity = k * f; if (o.deco >= 1 && !still) b.rotation.z = b.userData.x + Math.sin(t * .5 + i * 1.7) * .16; });
-      crowd.forEach((c, i) => { const up = clap === 2 ? Math.min(.42, (t - from) * .5) : 0, y = clap && !playing ? up + (still ? 0 : Math.abs(Math.sin(t * 9 + i * Q)) * .09) : 0; c.forEach(e => e.position.y = y); });
+      crowd.forEach((c, i) => { const up = clap === 2 ? Math.min(.42, (t - from) * .5) : 0, y = clap && !playing ? up + (still ? 0 : Math.abs(Math.sin(t * 9 + i * Q)) * .09) : 0; const sway = playing && fl > .6 && !still ? Math.sin(t * 1.7 + i * .6) * .07 * (fl - .5) * 2 : 0; c.forEach(e => { e.position.y = y; e.position.x = sway; }); });
     },
     dispose() { kill.forEach(e => e.dispose()); } };
 }

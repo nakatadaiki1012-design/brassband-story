@@ -82,6 +82,8 @@ export function applause(q = 60) { // 出来がよいほど、長く大きな拍
   for (let i = 0; i < c; i++) { const x = Math.random() ** .9 * len; drum(ctx, tools, { drum: 'clap', v: (.25 + Math.random() * .5) * (1 - x / len * .8) }, t + x, g); }
 }
 export function cheer(big = true) { noise('bandpass', 950, .7, big ? 2.6 : 1.3, big ? .3 : .1, (g, t, l, v) => { g.linearRampToValueAtTime(v, t + .25); g.linearRampToValueAtTime(v * .6, t + l * .6); g.linearRampToValueAtTime(0, t + l); }); }
+/* 力が伸びたときの、小さなチャイム。n:音の数(1〜4) */
+export function chime(n = 2) { [76, 79, 84, 88].slice(0, n).forEach((m, i) => setTimeout(() => blip(m, .16), i * 85)); }
 /* 結果発表のドラムロール */
 export function roll(sec = 1.8) { if (!ready()) return; const t = ctx.currentTime; for (let x = 0; x < sec; x += .055) drum(ctx, tools, { drum: 'snare', v: .25 + .5 * x / sec }, t + x, master); drum(ctx, tools, { drum: 'cymbal', v: 1 }, t + sec, master); drum(ctx, tools, { drum: 'bass', v: 1.2 }, t + sec, master); }
 /* 喜びのファンファーレ。big:大きな喜び */

@@ -149,3 +149,9 @@ dialog form button{flex:none;white-space:nowrap}.row.hear{margin-top:10px}.row.h
 .big.silver{color:#7d8794}.big.bronze{color:#a8683a}
 @media (prefers-reduced-motion:reduce){.confetti{display:none}.big.pop,.big.gold{animation:none}}
 dialog .confetti{position:fixed}
+
+#powerCell{position:relative}
+.gain{position:absolute;right:6px;top:-6px;color:#1e8e5a;background:#fff;border-radius:10px;padding:1px 7px;font-size:14px;box-shadow:0 2px 6px #0003;pointer-events:none;animation:gain 1.6s ease-out forwards}
+@keyframes gain{0%{transform:translateY(8px) scale(.6);opacity:0}15%{transform:translateY(0) scale(1.15);opacity:1}70%{opacity:1}100%{transform:translateY(-16px);opacity:0}}
+#powerBar{transition:width .8s cubic-bezier(.2,.9,.3,1)}
+@media (prefers-reduced-motion:reduce){.gain{animation:none}}
