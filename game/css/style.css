@@ -128,3 +128,12 @@ dialog form button{flex:none;white-space:nowrap}.row.hear{margin-top:10px}.row.h
 #ask{width:70px;padding:4px 6px;font-size:13px;line-height:1.25}
 
 .cond{width:1.25em;height:1.25em;vertical-align:-.25em;margin-right:3px}
+
+/* できた瞬間にほめる。下の線が消えるまでに押す */
+#praise{position:absolute;left:50%;top:30%;transform:translateX(-50%);z-index:30;background:var(--ink);color:#fff;border-radius:16px;padding:14px 16px 16px;width:min(320px,calc(100% - 32px));text-align:center;box-shadow:0 8px 24px #0005;overflow:hidden}
+#praise[hidden]{display:none}
+#praiseText{margin:0 0 10px;font-weight:700;white-space:pre-line}
+#praiseGo{font:inherit;font-weight:800;font-size:1.05rem;border:0;border-radius:12px;padding:12px 18px;min-height:48px;width:100%;background:#f4b733;color:#2a2440;cursor:pointer}
+#praise i{position:absolute;left:0;bottom:0;height:5px;width:100%;background:#f4b733;transform-origin:left}
+#praise.run i{animation:praiseBar var(--ms,3400ms) linear forwards}
+@keyframes praiseBar{to{transform:scaleX(0)}}
