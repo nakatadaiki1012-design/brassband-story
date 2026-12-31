@@ -235,7 +235,7 @@ export function endWeek(S) {
 }
 export const keepChance = m => Math.round(clamp(35 + m.stage * 3 + (m.trait === 'calm' ? 15 : 0) - m.tired * .2, 10, 75));
 export function persuade(m, S) { if (S) key(S, 'stay' + m.id); const ok = R() * 100 < keepChance(m); if (ok) { m.mood = 45; m.worry = 0; m.tired = clamp(m.tired - 20); m.low = 0; } return ok; }
-export function quit(S, m) { S.culture = clamp(S.culture - 1.2); S.members = S.members.filter(x => x !== m); S.quits.push(m.name); S.image = clamp(S.image - 4); S.unity = clamp(S.unity - 3); S.members.forEach(x => feel(x, x.inst === m.inst ? -6 : -2)); }
+export function quit(S, m, soft) { /* soft:気持ちを尊重して送り出したとき。仲間や評判への影響が小さい */ S.culture = clamp(S.culture - (soft ? .4 : 1.2)); S.members = S.members.filter(x => x !== m); S.quits.push(m.name); S.image = clamp(S.image - (soft ? 1 : 4)); S.unity = clamp(S.unity - 3); S.members.forEach(x => feel(x, (x.inst === m.inst ? -6 : -2) * (soft ? .4 : 1))); }
 // ---- 物語の章:部が育つほど、新しい難しさが増える ----
 export const has = (S, k) => !!S.arc?.includes(k);
 export const events = S => EVENTS.filter(e => !e.arc || has(S, e.arc));
