@@ -23,7 +23,7 @@ export function pickPlayers(list) {
   return out;
 }
 // 部の力を、ずれ・にごり・雑音・表情に変えて、鳴らす音の一覧にする
-export function human(score, players, { finish = 60, unity = 40, tempo = 1 } = {}) {
+export function human(score, players, { finish = 60, unity = 40, tempo = 1, grand = false } = {}) {
   const F = clamp(finish / 90), U = clamp(unity / 75), avg = k => players.reduce((a, p) => a + p.sk[k], 0) / (players.length || 1), beat = 60 / (score.bpm * tempo * (.84 + .16 * clamp(avg(3) * .5 + F * .5))), loose = 1.25 - .75 * U;
   const me = players.map(p => { const [tone, rhy, pitch, tech, expr] = p.sk; return { ...p, tone, rhy, pitch, tech, expr, cents: G() * (3 + 46 * (1 - pitch) ** 1.2), lag: G() * .055 * (1 - rhy) * loose, wob: 5 + Math.random() * 3 }; });
   const ev = []; for (const e of score.ev) {
@@ -34,6 +34,8 @@ export function human(score, players, { finish = 60, unity = 40, tempo = 1 } = {
     if (e.m) { o.cents = p.cents + G() * 22 * (1 - p.pitch); o.scoop = -95 * (1 - p.tone) ** 2 * Math.random(); if (Math.random() < bad * .1) o.m += Math.random() < .5 ? -1 : 2; if (Math.random() < .09 * (1 - p.tone) * (1 - p.tech)) o.crack = 1; }
     ev.push(o);
   }
+  /* 仕上がった演奏の本番では、最後の音にシンバルとティンパニのロールが重なる */
+  const Q = clamp((avg(0) + avg(2) + avg(4)) / 3 * .6 + F * .4); if (grand && Q > .55 && ev.length) { const last = Math.max(...ev.filter(e => !e.drum).map(e => e.t)), k = (Q - .55) / .45; for (let x = 0; x < 9; x++) ev.push({ drum: 'bass', t: Math.max(0, last - .9 + x * .1), v: (.18 + .07 * x) * (.6 + .4 * k), many: 1 }); ev.push({ drum: 'cymbal', t: last, v: .6 + .4 * k, many: 1.2 }); }
   return { ev: ev.sort((a, b) => a.t - b.t), sec: score.beats * beat + .6 };
 }
 function drum(c, K, o, t, out) {
@@ -50,9 +52,13 @@ function note(c, K, o, t, out) {
   lp.type = 'lowpass'; const br = f * (2.2 + 4.6 * o.tone) + 350; lp.frequency.setValueAtTime(br * .5, t); lp.frequency.linearRampToValueAtTime(Math.min(11000, br), t + a * 2); lp.Q.value = .9 + 2.6 * (1 - o.tone);
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + a); if (o.d > .3) { const w = (1 - o.tone) * .3; for (let q = t + a + .1; q < end - .1; q += .11) g.gain.linearRampToValueAtTime(v * (1 + (Math.random() - .5) * w + o.expr * .16 * Math.sin(Math.PI * (q - t) / o.d)), q); } g.gain.setValueAtTime(v, Math.max(t + a, end - .05)); g.gain.linearRampToValueAtTime(0, end + .05);
   if (o.expr > .45 && o.d > .55 && k !== 'c') { const l = c.createOscillator(), h = c.createGain(); l.frequency.value = o.wob; h.gain.setValueAtTime(0, t); h.gain.linearRampToValueAtTime(15 * o.expr, t + .45); l.connect(h).connect(s.detune); l.start(t); l.stop(end + .06); }
-  s.connect(lp).connect(g).connect(out); s.start(t); s.stop(end + .06);
+  /* 上手な音は、舞台の左右に広がり、何人もの音が1つにとけ合って厚く鳴る */
+  let dst = out; if (c.createStereoPanner) { const pn = c.createStereoPanner(); pn.pan.value = PAN[k] ?? 0; pn.connect(out); dst = pn; }
+  s.connect(lp).connect(g).connect(dst); s.start(t); s.stop(end + .06);
+  if (o.tone > .5 && o.role !== 'voice' && o.d > .18) { const rich = (o.tone - .5) * 2; for (const dc of [7, -6]) { const s2 = c.createOscillator(), g2 = c.createGain(); s2.setPeriodicWave(K.wave[k]); s2.frequency.value = f; s2.detune.value = o.cents + dc * (1.2 - .5 * rich); g2.gain.value = .3 * rich; s2.connect(g2).connect(lp); s2.start(t); s2.stop(end + .06); } }
   if (o.tone < .6 && o.role !== 'voice') { const n = c.createBufferSource(), b = c.createBiquadFilter(), h = c.createGain(); n.buffer = K.noise; b.type = 'bandpass'; b.frequency.value = Math.min(6000, f * 3); b.Q.value = .8; h.gain.setValueAtTime(0, t); h.gain.linearRampToValueAtTime(v * .55 * (.6 - o.tone), t + .02); h.gain.linearRampToValueAtTime(0, end); n.connect(b).connect(h).connect(out); n.start(t, Math.random()); n.stop(end + .02); }
 }
+const PAN = { f: -.5, c: -.25, s: .15, h: .4, t: .55, b: .3, u: -.1, p: -.6, v: 0 };
 const level = players => 1.75 / Math.sqrt(Math.max(3, players.reduce((a, p) => a + p.many ** 2, 0))) * (1 + Math.min(.35, players.length * .012));
 function chain(c, to) { const m = c.createGain(), k = c.createDynamicsCompressor(); k.threshold.value = -14; k.ratio.value = 4; k.attack.value = .006; k.release.value = .2; m.connect(k).connect(to); return m; }
 
@@ -76,6 +82,11 @@ export function applause(q = 60) { // 出来がよいほど、長く大きな拍
   for (let i = 0; i < c; i++) { const x = Math.random() ** .9 * len; drum(ctx, tools, { drum: 'clap', v: (.25 + Math.random() * .5) * (1 - x / len * .8) }, t + x, g); }
 }
 export function cheer(big = true) { noise('bandpass', 950, .7, big ? 2.6 : 1.3, big ? .3 : .1, (g, t, l, v) => { g.linearRampToValueAtTime(v, t + .25); g.linearRampToValueAtTime(v * .6, t + l * .6); g.linearRampToValueAtTime(0, t + l); }); }
+/* 結果発表のドラムロール */
+export function roll(sec = 1.8) { if (!ready()) return; const t = ctx.currentTime; for (let x = 0; x < sec; x += .055) drum(ctx, tools, { drum: 'snare', v: .25 + .5 * x / sec }, t + x, master); drum(ctx, tools, { drum: 'cymbal', v: 1 }, t + sec, master); drum(ctx, tools, { drum: 'bass', v: 1.2 }, t + sec, master); }
+/* 喜びのファンファーレ。big:大きな喜び */
+export function fanfare(big = false, at = 0) { if (!ready()) return; const t = ctx.currentTime + at, tone = (m, a, d, v = .2) => { const g = ctx.createGain(), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; g.gain.setValueAtTime(0, t + a); g.gain.linearRampToValueAtTime(v, t + a + .03); g.gain.setValueAtTime(v, t + a + d - .08); g.gain.linearRampToValueAtTime(0, t + a + d); lp.connect(g).connect(master); for (const dc of [-5, 5]) { const s = ctx.createOscillator(); s.setPeriodicWave(tools.wave.t); s.frequency.value = 440 * 2 ** ((m - 69) / 12); s.detune.value = dc; s.connect(lp); s.start(t + a); s.stop(t + a + d + .05); } };
+  const L = big ? [[60, 0, .16], [60, .17, .08], [60, .26, .08], [64, .35, .2], [67, .56, .2], [72, .78, 1.3], [67, .78, 1.3], [64, .78, 1.3], [76, 1.0, 1.1]] : [[60, 0, .12], [64, .13, .12], [67, .26, .12], [72, .4, .7], [67, .4, .7]]; for (const [m, a, d] of L) tone(m, a, d, big ? .13 : .12); if (big) drum(ctx, tools, { drum: 'cymbal', v: 1.1 }, t + .78, master); }
 /* ミニゲームで鳴らす1つの音。止めるための関数を返す */
 export function blip(midi, len = .3, kind = 'tone') {
   if (!ready()) return () => {}; const t = ctx.currentTime; if (kind !== 'tone') { drum(ctx, tools, { drum: kind, v: midi || .8 }, t, master); return () => {}; }
