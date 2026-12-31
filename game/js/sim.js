@@ -74,6 +74,7 @@ export function contestScore(S, extra = 0) {
   const parts = [['出演者の力', f.ability * .45], ['まとまり', S.unity * .2], [kadai(S) ? '課題曲と自由曲の完成度' : '曲の完成度', finish(S) * .35], ['曲の難しさ', f.bonus], [f.match >= 0 ? '持ち味が曲に合った' : '曲に力が届かなかった', f.match]];
   if (f.thin < -.5) parts.push(['響きが薄かった', f.thin]); { const few = S.div === 'open' ? -Math.min(9, Math.max(0, 40 - M.length) * .5) : 0; if (few <= -.5) parts.push(['大編成の部としては人数が少なく、響きで負けた', few]); } /* 大編成の部は、人数の多い学校と響きをくらべられる */ if (f.mud) parts.push(['人数が多く、音が濁った', f.mud]); if (f.key) parts.push([`${PARTS[g.key]}がいなかった`, f.key]); if (f.dull) parts.push(['曲がやさしすぎた', f.dull]);
   { const sh = gearGap(S, M); if (sh > .15) parts.push(['楽器の響きで、強い学校に差をつけられた', -sh * 4]); }
+  if (S.div === 'open' && S.contests.length === 3 && S.champY === S.y - 1) parts.push(['去年の金賞校として、きびしく聴かれた', -1.5]);
   if (Math.abs(nerve) > .3) parts.push(['本番の度胸', nerve]); if (has(S, 'hope')) { const green = -M.filter(m => m.stage < 3).length / M.length * 5; if (green <= -.5) parts.push(['舞台に慣れていない部員が、期待の重さにのまれた', green]); } const t = (avgOf(S, 'mood') - 55) * .06 - Math.max(0, avgOf(S, 'tired') - 45) * .15; parts.push(['やる気と疲れ', t]); if (extra) parts.push(['本番の判断', extra]); if (S.hallPrep === S.y * 10 + S.contests.length) parts.push(['ホール練習の成果', 2]);
   return { score: clamp(sum(parts.map(p => p[1]))), parts, fit: f };
 }
@@ -84,7 +85,7 @@ export function judge(S, i, score) {
   const all = names.map((n, k) => ({ name: n + '高校', score: top ? (k < 2 ? clamp(95.6 + R() * 3) : clamp(90.5 + gauss() * 3.2)) : clamp(c.mean + gauss() * c.sd * 1 + (k < 2 ? 2 : 0)) })).concat({ name: 'わたしたち', me: true, score }).sort((a, b) => b.score - a.score);
   const rank = all.findIndex(x => x.me) + 1, gold = top ? 95 : c.mean + 2, medalOf = s => s >= gold ? '金賞' : s >= gold - 9 ? '銀賞' : '銅賞';
   all.forEach((x, k) => { x.medal = medalOf(x.score); x.go = i < L.length - 1 && k < c.pass && x.medal === '金賞'; }); // 代表になれるのは金賞の中から
-  const me = all[rank - 1]; S.contests.push({ i, score, medal: me.medal, go: me.go, rank }); if (me.medal === '金賞') { S.trophies++; } S.culture = clamp(S.culture + (me.go ? 2 : me.medal === '金賞' ? 1.2 : .4));
+  const me = all[rank - 1]; S.contests.push({ i, score, medal: me.medal, go: me.go, rank }); if (me.medal === '金賞') { S.trophies++; if (top) { S.champ = (S.champ || 0) + 1; S.champY = S.y; } } S.culture = clamp(S.culture + (me.go ? 2 : me.medal === '金賞' ? 1.2 : .4));
   const d = me.medal === '金賞' ? 9 : me.medal === '銀賞' ? 3 : -2; rise(S, 'rep', (d + (me.go ? 6 : 0)) * (S.div === 'small' ? .6 : 1)); S.members.forEach(m => { m.mood = clamp(m.mood + (me.go ? 8 : me.medal === '金賞' ? -2 : -5)); m.stage++; });
   return { all, rank, me };
 }
@@ -204,7 +205,7 @@ export function talkTo(S, m, how) {
 // ---- 行事 ----
 export function join(S, how) {
   key(S, 'join');
-  const rows = [['もともとの希望者', 2], [`演奏の評判 ${Math.round(S.rep)}`, Math.round(S.rep) * .06], [`部のイメージ ${Math.round(S.image)}`, Math.round(S.image) * .07], ['勧誘のがんばり', S.invite], ...(S.fee === 2000 ? [] : [['部費の負担', S.fee < 2000 ? 1 + S.members.length * .06 : -1.5 - S.members.length * .08]])], raw = Math.floor(sum(rows.map(r => r[1])) + 1e-9), n = Math.max(0, Math.min(raw, 60 - S.members.length)), add = []; if (n < raw) rows.push(['音楽室に入りきれない', n - raw]); // 部員は60人まで
+  const rows = [['もともとの希望者', 2], [`演奏の評判 ${Math.round(S.rep)}`, Math.round(S.rep) * .06], [`部のイメージ ${Math.round(S.image)}`, Math.round(S.image) * .07], ['勧誘のがんばり', S.invite], ...(S.champ ? [['全国金賞にあこがれて', S.champY === S.y - 1 ? 4 : 2]] : []), ...(S.fee === 2000 ? [] : [['部費の負担', S.fee < 2000 ? 1 + S.members.length * .06 : -1.5 - S.members.length * .08]])], raw = Math.floor(sum(rows.map(r => r[1])) + 1e-9), n = Math.max(0, Math.min(raw, 60 - S.members.length)), add = []; if (n < raw) rows.push(['音楽室に入りきれない', n - raw]); // 部員は60人まで
   const goal = S.members.length + n, want = { ...IDEAL }; for (const p of { wood: 'focgs', brass: 'thbe', base: 'ukp' }[how] || '') want[p] *= 1.5;
   for (let i = 0; i < n; i++) {
     const inst = Object.keys(want).map(p => [p, want[p] * goal - S.members.filter(m => m.inst === p).length]).sort((a, b) => b[1] - a[1])[0][0];
@@ -263,7 +264,7 @@ function enjoy(S, t, v, k, M = S.members) { let n = 0; for (const m of M) { cons
 // ---- 物語の章:部が育つほど、新しい難しさが増える ----
 export const has = (S, k) => !!S.arc?.includes(k);
 export const events = S => EVENTS.filter(e => !e.arc || has(S, e.arc));
-export function arcs(S) { const p = S.peak || 0, k = !has(S, 'junior') && S.y >= 2 ? 'junior' : !has(S, 'big') && S.members.length >= 28 ? 'big' : !has(S, 'hope') && p % 10 >= 2 ? 'hope' : !has(S, 'chased') && p === 13 ? 'chased' : null; if (k) (S.arc ||= []).push(k); return k; }
+export function arcs(S) { const p = S.peak || 0, k = !has(S, 'junior') && S.y >= 2 ? 'junior' : !has(S, 'big') && S.members.length >= 28 ? 'big' : !has(S, 'hope') && p % 10 >= 2 ? 'hope' : !has(S, 'chased') && p === 13 ? 'chased' : !has(S, 'crown') && S.champ ? 'crown' : null; if (k) (S.arc ||= []).push(k); return k; }
 /* その年の「リクエスト曲」。定番のない行事でも、2年目からは毎年ちがう曲を頼まれる */
 export const wish = (S, e) => e.best || (S.y < 2 ? null : (l => l[(S.y * 5 + EVENTS.indexOf(e) * 3) % l.length])(Object.keys(TUNES).filter(k => k !== 'school' && e.like.includes(TUNES[k].kind))));
 /* できるようになったことを、すかさずほめる:本人がしばらくよく伸び、同じパートにも広がり、部の文化が育つ */
@@ -336,8 +337,20 @@ export function nextYear(S) {
   if (S.debt) { const v = Math.min(S.debt, Math.max(0, S.money - 30000)); if (v) { pay(S, '募金の返済', -v); got.push(['募金の返済', -v]); } S.debt -= v; } // 緊急の募金は、次の年の予算から返す
   return { out, stay, got, worn, drop: b0 - mean(band(S)) };
 }
+/* 金賞のその先:全国金賞のあとに目指す、5つの目標。10年の終わりの評価にも入る */
+export function beyond(S) {
+  const h = S.history, G = x => x.i === 3 && x.div === 'open' && x.medal === '金賞', now = S.contests.some(c => c.i === 3 && c.medal === '金賞') && S.div === 'open';
+  return [
+    ['連覇', '全国大会の金賞を、2年続けて取る', h.some((x, k) => G(x) && (h[k + 1] ? G(h[k + 1]) : now))],
+    ['満員の大ホール', '定期演奏会に950人以上を集めて、満足度85以上', h.some(x => x.come >= 950 && x.sat >= 85)],
+    ['街の誇り', '地域の信頼を90以上にする', S.trust >= 90],
+    ['だれも置いていかない', '退部を1人も出さずに、全国大会の金賞を取る', h.some(x => G(x) && !x.quit) || now && !S.quits.length],
+    ['音をつなぐ', '笑顔で卒業した部員を、80人送り出す', S.alumni.filter(a => a[3]).length >= 80],
+  ].map(([name, text, ok]) => ({ name, text, ok: !!ok }));
+}
 export function ending(S) {
   const h = S.history, gold = h.filter(x => x.i === 3 && x.div === 'open' && x.medal === '金賞').length, nat = h.filter(x => x.i === 3 && x.div === 'open').length, last = h.at(-1), quits = sum(h.map(x => x.quit)), avg = mean(h.map(x => x.total));
+  if (gold && beyond(S).filter(g => g.ok).length >= 4) return ['永遠の響き', '金賞は、通過点だった。連覇、満員のホール、街の誇り、笑顔の卒業生たち。この部の音は、勝ち負けをこえて、人から人へ鳴り続けていく。'];
   if (gold && last.sat >= 75 && (last.full ?? 100) >= 90 && quits < 25) return ['伝説の10年', '全国大会の金賞と、満場の拍手。弱小と呼ばれた部の10年は、長く語りつがれていく。']; if (quits >= 40) return nat ? ['勝利の代償', '全国の舞台には立った。けれど、途中で去っていった部員たちの顔が、ふと浮かぶ。'] : ['去っていった音', '結果を急ぐうちに、多くの部員が音楽室を去っていった。残った部員たちと、もう一度、音を楽しむところから。'];
   if (nat) return ['全国の名門', '全国大会に名をきざみ、あこがれて入部する生徒が後を絶たない。']; if (S.trust >= 70) return ['街の宝物', '全国には届かなかった。それでも、この街の行事には、いつもこの部の音がある。']; if (avg >= 45) return ['受け継がれる音', '卒業生の1人が、先生になって母校へ戻ってくる。音は、次の世代へ。']; return ['まだ、道の途中', '大きな結果は残せなかった。それでも、6人から始まった音は、今も鳴り続けている。'];
 }
