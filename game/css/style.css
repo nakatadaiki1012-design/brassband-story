@@ -166,3 +166,8 @@ dialog .confetti{position:fixed}
 @keyframes annIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes annHit{0%{transform:scale(.9)}50%{transform:scale(1.06)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.ann li,.ann li.hit{animation:none}}
+
+#cueTrack .cz{position:absolute;top:0;bottom:0;background:#ffd34d;box-shadow:0 0 0 3px #f0a52e inset;border-radius:6px;transition:background .15s}
+#cueTrack .cz.last{background:#ffb84d;box-shadow:0 0 0 3px #e0702e inset}
+#cueTrack .cz.ok{background:#7fd08a;box-shadow:0 0 0 3px #3a9a55 inset}#cueTrack .cz.ng{background:#e9a9a0;box-shadow:0 0 0 3px #c9584a inset}
+#cueZone[hidden]{display:none}

@@ -335,11 +335,21 @@ function cue(name, p) {
   const n = cueN++, roll = () => X.roll(S, 'cue' + n) * 100 < p ? 'hit' : 'miss'; if (V.still) return Promise.resolve(roll());
   if (!demo) { const id = `${S.seed}/${S.y}/${S.w}/${n}`; let seen = []; try { seen = JSON.parse(localStorage.getItem(KEY + '-cue')) || []; } catch {} if (seen.includes(id)) { toast('やり直した週なので、\n合図は「おまかせ」になる', 2000 / speed); return wait(1200).then(roll); } try { localStorage.setItem(KEY + '-cue', JSON.stringify([...seen.filter(x => x.startsWith(`${S.seed}/${S.y}/${S.w}/`)), id])); } catch {} } // 読みこみ直しての取り直しを防ぐ
   return new Promise(r => {
-    const el = $('cue'), w = 4 + p * .3, T = (700 + p * 12) / Math.min(2, speed), t0 = performance.now(); let raf, x = 0, over = false;
-    $('cueName').textContent = name; $('cueSay').textContent = ''; Object.assign($('cueZone').style, { width: w + '%', left: 50 - w / 2 + '%' }); el.hidden = false;
-    const done = v => { if (over) return; over = true; cancelAnimationFrame(raf); $('cueSay').textContent = { hit: 'ぴったり!', near: 'おしい!', miss: 'ずれた……' }[v]; if (v === 'hit') A.chime?.(); setTimeout(() => { el.hidden = true; r(v); }, 750 / speed); };
-    const tick = now => { const u = (now - t0) / T % 2; x = u < 1 ? u : 2 - u; $('cueDot').style.left = x * 100 + '%'; if (now - t0 > T * 7) return done(roll()); raf = requestAnimationFrame(tick); };
-    $('cueTap').onclick = () => { const d = Math.abs(x - .5) * 100; done(d < w / 2 ? 'hit' : d < w / 2 + 5 ? 'near' : 'miss'); }; $('cueAuto').onclick = () => done(roll()); raf = requestAnimationFrame(tick); $('cueTap').focus({ preventScroll: true });
+    /* 合図のミニゲーム:玉が左から右へ1度だけ流れる。黄色い拍のところで、順にタップする。最後の拍が「合図」。
+       場面で形が変わる:ソロは2拍で速い / 静かな入りは3拍で、だんだんせまくなる / 山場は4拍で、玉がだんだん遅くなる(リタルダンド)。
+       部の状態(成功率 p)が良いほど、拍が広く、玉がゆっくりになる。全部ぴったりなら「かんぺき」で、点が少し多い */
+    const el = $('cue'), track = $('cueTrack'), kind = /ソロ/.test(name) ? 'solo' : /静か/.test(name) ? 'soft' : /山場|テンポ/.test(name) ? 'rit' : 'plain';
+    const pos = { solo: [38, 82], soft: [24, 54, 84], rit: [16, 40, 63, 86], plain: [26, 56, 86] }[kind], w0 = 6 + p * .13, ws = pos.map((_, k) => kind === 'soft' ? w0 * (1.25 - k * .3) : k === pos.length - 1 ? w0 * .9 : w0);
+    const T = (kind === 'solo' ? 1500 : kind === 'rit' ? 3400 : 2600) * (.8 + p / 250) / Math.min(1.6, speed), ease = u => kind === 'rit' ? 1 - (1 - u) ** 1.7 : u, lead = 900 / Math.min(1.6, speed);
+    track.querySelectorAll('.cz').forEach(e => e.remove()); $('cueZone').hidden = true; const zs = pos.map((x, k) => { const z = document.createElement('i'); z.className = 'cz' + (k === pos.length - 1 ? ' last' : ''); z.style.cssText = `left:${x - ws[k] / 2}%;width:${ws[k]}%`; track.insertBefore(z, $('cueDot')); return z; });
+    $('cueName').textContent = name; $('cueSay').textContent = { solo: '息を合わせて、2回', soft: 'だんだん、そっと。3回', rit: 'だんだん、ゆっくり。4回', plain: '拍に合わせて、3回' }[kind]; $('cueDot').style.left = '0%'; el.hidden = false; $('cueTap').textContent = 'タップ!';
+    let raf, x = 0, k = 0, over = false, good = 0, just = 0; const t0 = performance.now() + lead;
+    const done = v => { if (over) return; over = true; cancelAnimationFrame(raf); cue.great = v === 'great'; $('cueSay').textContent = { great: 'かんぺき!', hit: 'ぴったり!', near: 'おしい!', miss: 'ずれた……' }[v]; if (v === 'great') A.chime?.(4); else if (v === 'hit') A.chime?.(2); setTimeout(() => { el.hidden = true; $('cueTap').textContent = 'ここで合図!'; r(v === 'great' ? 'hit' : v); }, 850 / speed); };
+    const end = () => done(good === pos.length ? (just === pos.length ? 'great' : 'hit') : good >= pos.length - 1 ? 'near' : 'miss');
+    const mark = ok => { zs[k].classList.add(ok ? 'ok' : 'ng'); if (ok) A.chime?.(1); k++; if (k >= pos.length) setTimeout(end, 120); };
+    const tick = now => { const u = (now - t0) / T; x = u < 0 ? 0 : ease(Math.min(1, u)) * 100; $('cueDot').style.left = x + '%'; while (k < pos.length && x > pos[k] + ws[k] / 2 + 1.5) mark(false); if (over) return; if (u >= 1) return end(); raf = requestAnimationFrame(tick); };
+    $('cueTap').onclick = () => { if (over || k >= pos.length || performance.now() < t0) return; const d = Math.abs(x - pos[k]); if (d <= ws[k] / 2) { good++; if (d <= ws[k] / 4) just++; mark(true); } else if (d < ws[k] / 2 + 9) mark(false); /* 遠すぎるタップは数えない */ };
+    $('cueAuto').onclick = () => done(roll()); raf = requestAnimationFrame(tick); $('cueTap').focus({ preventScroll: true });
   });
 }
 let cueN = 0; const lim = v => Math.round(Math.max(15, Math.min(92, v))), cueGain = { hit: 3, near: 1, miss: -2 };
@@ -410,7 +420,7 @@ async function contest(c, i) {
   X.pay(S, `${c.name}の参加費と移動`, -trip); X.pay(S, 'トラック', -{ mid: big, share, small: 15000, beg: 15000 }[cart]); if (cart === 'share') S.members.forEach(m => m.tired = Math.min(100, m.tired + 8));
   let extra = cart === 'small' || cart === 'beg' ? -3 : 0; const g = X.song(S), f = X.fit(S, g), solo = M.filter(m => m.inst === g.key).sort((a, b) => X.skill(b) - X.skill(a))[0] || X.lead(S); const place = i === 3 && S.div === 'small' ? 'harbor' : STAGES[i]; stage(place, M, false, { fill: [.5, .68, .86, 1][i], who: 'rival', title: `吹奏楽コンクール ${c.name}` }); toast(`${c.name}の会場\n${VENUES[place].name}`, 2600 / speed); status(); await wait(2400); if (i && S.div === 'open' && !S.done.rival) { S.done.rival = 1; await talk([[CAST.rival, 'serious', `北嶺の氷室です。\n${S.y === 1 ? '見ない学校ですね。\n……でも、いい目をしている。' : '今年も、ここで会えましたね。\n負けるつもりはありません。'}`], [L(), 'serious', 'わたしたちも、\n自分たちの音を届けるだけです。']]); }
   const p1 = lim(30 + X.skill(solo) * .6 + solo.mood * .25 + (solo.trait === 'stage' ? 15 : solo.trait === 'shy' ? -15 + solo.stage * 2 : 0)), p2 = lim(25 + S.unity * .7), p3 = lim(20 + f.b[4] * .8 + S.piece * .2);
-  const res = (v, a, b, say) => { extra += v === 'hit' ? a : v === 'near' ? .5 : b; return [[SENSEI, v === 'hit' ? 'smile' : v === 'near' ? 'normal' : 'sad', v === 'hit' ? say : v === 'near' ? '(少しずれたけれど、\nなんとかまとまったわ)' : '(うまく伝わらなかった……。\n気持ちを切りかえよう)']]; };
+  const res = (v, a, b, say) => { extra += v === 'hit' ? a + (cue.great ? .7 : 0) : v === 'near' ? .5 : b; return [[SENSEI, v === 'hit' ? 'smile' : v === 'near' ? 'normal' : 'sad', v === 'hit' ? say : v === 'near' ? '(少しずれたけれど、\nなんとかまとまったわ)' : '(うまく伝わらなかった……。\n気持ちを切りかえよう)']]; };
   await talk([[person(solo), 'serious', `先生、もうすぐ出番です。\n${solo.trait === 'shy' ? '手が、少し震えます。' : '準備はできています。'}`],
     [SENSEI, 'serious', `(${mention(solo)}の見せ場が来る)`, [{ t: `思い切り吹かせる(成功 ${p1}%)`, do: async () => res(await cue('ソロへの合図', p1), 1.5, -1.5, '(いい音! 会場の空気が変わった)') }, { t: '落ち着いて、いつもどおりに', do: () => (extra += .5, [[SENSEI, 'normal', '(安定しているわね。このまま行きましょう)']]) }]],
     [SENSEI, 'serious', '(静かな場面ね。響きをどう作ろうかしら)', [{ t: `ぎりぎりまで音量を落とす(成功 ${p2}%)`, do: async () => res(await cue('静かな入りの合図', p2), 1.5, -1.5, '(全員の息がそろった……!)') }, { t: '無理のない音量で歌わせる', do: () => (extra += .5, [[SENSEI, 'normal', '(自然な響きね)']]) }]],
