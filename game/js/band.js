@@ -91,6 +91,7 @@ const cache = {}, geo = k => cache[k] ||= GEO[k]();
 
 // バンドが使う半径(野球場で、応援の生徒と重ならないようにする)
 export const depth = list => { const s = seats(list), n = s.slice(0, 5).filter(r => r.length).length; return s[5].length ? RADIUS[Math.max(1, n - 1)] + 1.4 : RADIUS[Math.max(0, n - 1)]; };
+const MG = { x: 0, y: 0, z: 0, f: 0, set(h, t) { const row = Math.round(h.z * 1.2) % 2 ? 1 : -1; this.x = h.x + Math.sin(t * .55) * .8 * row; this.y = h.y; this.z = h.z + Math.sin(t * .275) * .25; this.f = h.f; return this; } };
 export function buildBand(count, roster, { park = false, winter = false, aide = false, walk = false, rooms = false } = {}) { // rooms:4つの小さな教室に、パートごとに分かれて入る // walk:練習に合わせて、部屋の中を歩いて並びを変える(音楽室だけ)
   const group = new T.Group(), pools = {}, members = [], zero = new T.Matrix4().makeScale(0, 0, 0);
   const use = (key, node, color = W, mat = toon, g = key) => { const p = pools[key] ||= { list: [], mat, g }; const it = { node, color, show: true }; p.list.push(it); return it; };
@@ -195,13 +196,13 @@ export function buildBand(count, roster, { park = false, winter = false, aide = 
           if (there && !m.stay) m.stay = t + 4 + s * 5; if (m.stay && t > m.stay) { leave(m); m.back = true; m.chat = false; m.rt = t + 10 + Math.random() * 20; } }
       }
       const tr = m.data ? m.data.tired : tired, md = m.data ? m.data.mood : mood, gloomy = md < 28;
-      const on = !m.aide && (mode === 'ensemble' || mode === 'tone' || mode === 'solo' || (mode === 'part' && (walk || rooms || !focus || m.inst === CODE[focus] || m.inst === 'sticks' && focus === 'p')) || (mode === 'idle' && s < .55 && !m.roam && !m.back));
-      const joy = !m.aide && (mode === 'joy' || m.cheer > t); /* 喜んで、立ち上がってとびはねる */
-      if (m.upLegs) { const up = !!(m.roam || m.back || lay === 'solo' && m.solo || joy); m.sit.show = m.chairIt.show = !up; m.upLegs.show = m.seat.show = up; }
+      const on = !m.aide && (mode === 'ensemble' || mode === 'march' || mode === 'tone' || mode === 'solo' || (mode === 'part' && (walk || rooms || !focus || m.inst === CODE[focus] || m.inst === 'sticks' && focus === 'p')) || (mode === 'idle' && s < .55 && !m.roam && !m.back));
+      const joy = !m.aide && (mode === 'joy' || m.cheer > t), marching = mode === 'march' && !m.aide && !isT; /* マーチング:立って、列ごとに左右へ動きながら吹く */ /* 喜んで、立ち上がってとびはねる */
+      if (m.upLegs) { const up = !!(m.roam || m.back || lay === 'solo' && m.solo || joy || marching); m.sit.show = m.chairIt.show = !up; m.upLegs.show = m.seat.show = up; }
       m.play = lerp(m.play, on ? 1 : 0, Math.min(1, dt * 5));
       const slump = tr > 60 || gloomy ? .16 + s * .12 : 0, off = s * 1.1;
       let sx = 0, sz = 0, hop = 0, hx = 0, hy = 0;
-      { const g = m === teacher ? (fz && (rooms ? fz[0] !== ROOMS.wood[0] || fz[1] !== ROOMS.wood[1] : fz[0] !== CENTER[0]) ? { x: fz[0], y: floorY(fz[0], fz[1]), z: fz[1], f: m.home.f } : m.home) : m.roam || m[lay] || m.home, p = m.root.position, dx = g.x - p.x, dz = g.z - p.z, far = Math.hypot(dx, dz), w = still || far < .02 ? 1 : m.roam || m.back ? Math.min(1, dt * 1.5 / far) : Math.min(1, dt * 3.4 + dt * 1.2 / far); if (m.back && far < .05) m.back = false; /* 歩いて移動する */
+      { const g = m === teacher ? (fz && (rooms ? fz[0] !== ROOMS.wood[0] || fz[1] !== ROOMS.wood[1] : fz[0] !== CENTER[0]) ? { x: fz[0], y: floorY(fz[0], fz[1]), z: fz[1], f: m.home.f } : m.home) : marching && !still ? MG.set(m.home, t) : m.roam || m[lay] || m.home, p = m.root.position, dx = g.x - p.x, dz = g.z - p.z, far = Math.hypot(dx, dz), w = still || far < .02 ? 1 : m.roam || m.back ? Math.min(1, dt * 1.5 / far) : Math.min(1, dt * 3.4 + dt * 1.2 / far); if (m.back && far < .05) m.back = false; /* 歩いて移動する */
         let vx = dx, vz = dz; /* うろうろ中は、ほかの人をよけて回りこむ。しばらく進めないときだけ、すり抜ける */
         if ((m.roam || m.back) && far > .3 && !still) { const ux = dx / far, uz = dz / far; let ax = 0, az = 0; if (!m.chk || t > m.chk) { if (m.chk && m.was - far < .25) m.ghost = t + 1.6; m.chk = t + 1.2; m.was = far; }
           if (!(t < m.ghost)) for (const o of members) { if (o === m || !o.root.scale.x) continue; const q = o.root.position, ox = q.x - p.x, oz = q.z - p.z, d = Math.hypot(ox, oz); if (d > .95 || d < .001 || d > far || ox * ux + oz * uz < -.15) continue; const k = (.95 - d) / .95, c = ux * oz - uz * ox, sd = c > .02 ? 1 : c < -.02 ? -1 : s > .5 ? 1 : -1; ax += -ox / d * k * 1.3 + uz * sd * k * 1.5; az += -oz / d * k * 1.3 - ux * sd * k * 1.5; }
@@ -213,6 +214,7 @@ export function buildBand(count, roster, { park = false, winter = false, aide = 
       else if (mode === 'part') { if (on) sx = Math.sin(beat / 2 + off) * .07; else hy = Math.sin(t * .6 + s * 9) * .35; }
       else if (mode === 'rest') { hy = (m.i % 2 ? .75 : -.75) + Math.sin(t + s * 9) * .15; hop = Math.max(0, Math.sin(t * 3 + s * 30)) * (s > .65 ? .09 : .015); }
       else { sx = Math.sin(t * 1.6 + s * 6) * .02; hy = on ? 0 : Math.sin(t * .5 + s * 12) * .5; }
+      if (marching) { sx = 0; sz = 0; hop = Math.abs(Math.sin(beat / 2 + Math.PI / 2)) * .06; }
       if (joy) { sx = -.1; sz = Math.sin(t * 5 + s * 9) * .08; hx = -.2; hy = Math.sin(t * 2.5 + s * 12) * .35; hop = Math.abs(Math.sin(t * (5.2 + s * 1.6) + s * 20)) * (.2 + s * .12); }
       m.hip.rotation.set(sx * k + slump, 0, sz * k); m.hip.position.y = .46 + hop * k;
       m.head.rotation.set((hx - .15 + slump * 1.5 + (m.play < .5 && !isT ? .05 : 0)), hy * k, sz * .5 * k);

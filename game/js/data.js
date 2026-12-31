@@ -37,7 +37,9 @@ export const TUNES = {
   takara: { name: '宝の地図', kind: 'ポップ' }, ramen: { name: 'サインズ・オブ・ラブ', kind: 'ポップ' }, sanpo: { name: 'おさんぽ', kind: '子ども向け' },
 };
 const at = (m, w) => ((m + 8) % 12) * 4 + w - 1;
-export const WHEN = { join: at(4, 3), song: at(5, 1), team: at(6, 4), camp: at(7, 3), leader: at(11, 1), plan: at(11, 1), ens: at(11, 3), concert: at(3, 3) };
+export const WHEN = { join: at(4, 3), song: at(5, 1), team: at(6, 4), camp: at(7, 3), leader: at(11, 1), plan: at(11, 1), ens: at(11, 3), concert: at(3, 3), fall: at(9, 1), autumn: at(10, 1) };
+// マーチングコンテスト:部員30人から出られる。県大会で金賞なら、全国大会へ
+export const MARCH = [{ w: at(9, 4), name: 'マーチング県大会', line: 60, cost: 15000, ride: 500 }, { w: at(11, 3), name: 'マーチング全国大会', line: 84, cost: 60000, ride: 3000 }];
 export const YEARS = 10;
 export const EXAMS = [at(5, 4), at(12, 1), at(2, 4)]; // 定期テストの週。部活は短くなる
 export const CONTESTS = [
@@ -89,7 +91,7 @@ export const TEAMS = [
   { id: 'mix3', name: '管楽三重奏', need: { f: 1, c: 1, s: 1 } }, { id: 'cl3', name: 'クラリネット三重奏', need: { c: 3 } }, { id: 'fl3', name: 'フルート三重奏', need: { f: 3 } }, { id: 'sax4', name: 'サックス四重奏', need: { s: 4 } },
   { id: 'wood5', name: '木管五重奏', need: { f: 1, c: 2, s: 1, h: 1 } }, { id: 'brass5', name: '金管五重奏', need: { t: 2, h: 1, b: 1, u: 1 } }, { id: 'low4', name: 'ユーフォニアム・チューバ四重奏', need: { e: 2, u: 2 } }, { id: 'perc4', name: '打楽器四重奏', need: { p: 4 } }, { id: 'brass8', name: '金管八重奏', need: { t: 3, h: 1, b: 3, u: 1 } },
 ];
-export const ENS = [{ w: at(1, 2), name: 'アンサンブル県大会', mean: 48, sd: 7, pass: 3 }, { w: at(2, 3), name: 'アンサンブル支部大会', mean: 72, sd: 6, pass: 2 }, { w: at(3, 2), name: 'アンサンブル全国大会', mean: 81, sd: 4, pass: 0 }];
+export const ENS = [{ w: at(1, 2), name: 'アンサンブル県大会', mean: 48, sd: 7, pass: 3 }, { w: at(2, 3), name: 'アンサンブル支部大会', mean: 72, sd: 6, pass: 2 }, { w: at(3, 2), name: 'アンサンブル全国大会', mean: 77, sd: 4, pass: 0 }];
 export const GEAR = { f: 150000, o: 300000, c: 150000, g: 450000, s: 250000, h: 350000, t: 200000, b: 250000, e: 400000, u: 600000, k: 400000, p: 500000 };
 export const GEARS = ['古い楽器', '整備した中古', '新しい楽器', '最高級の楽器'], GEARX = [0, .5, 1, 1.8];
 export const CAMPS = [null, { name: '学校に泊まる合宿', yen: 2000, k: .6, text: '体育館で寝泊まりする手作りの合宿。' }, { name: '高原の合宿所', yen: 6000, k: 1, text: '涼しい高原で、朝から晩まで音楽づけ。' }];
