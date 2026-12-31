@@ -74,7 +74,8 @@ export function contestScore(S, extra = 0) {
 export function judge(S, i, score) {
   key(S, 'judge' + i); S.peak = Math.max(S.peak || 0, i + (S.div === 'open' ? 10 : 0)); const L = contests(S), c = L[i], top = i === 3 && S.div === 'open', gauss = () => (R() + R() + R() + R() - 2) * 1.7;
   const names = top ? ['北嶺', '白鳥台', '港南第一', '桜ヶ岡', '青雲', '東雲', '緑が原', '清流'] : ['緑が原', '東雲', '北川台', '港南第一', '桜ヶ岡', '清流', '西山', '白鳥台'];
-  const all = names.map((n, k) => ({ name: n + '高校', score: clamp(c.mean + gauss() * c.sd * 1 + (k < 2 ? 2 : 0)) })).concat({ name: 'わたしたち', me: true, score }).sort((a, b) => b.score - a.score);
+  /* 全国大会は、強い学校がそろう。金賞の点(95)をこえる学校がかならず2校はいるので、1位なのに銀賞、とはならない */
+  const all = names.map((n, k) => ({ name: n + '高校', score: top ? (k < 2 ? clamp(95.6 + R() * 3) : clamp(90.5 + gauss() * 3.2)) : clamp(c.mean + gauss() * c.sd * 1 + (k < 2 ? 2 : 0)) })).concat({ name: 'わたしたち', me: true, score }).sort((a, b) => b.score - a.score);
   const rank = all.findIndex(x => x.me) + 1, gold = top ? 95 : c.mean + 2, medalOf = s => s >= gold ? '金賞' : s >= gold - 9 ? '銀賞' : '銅賞';
   all.forEach((x, k) => { x.medal = medalOf(x.score); x.go = i < L.length - 1 && k < c.pass && x.medal === '金賞'; }); // 代表になれるのは金賞の中から
   const me = all[rank - 1]; S.contests.push({ i, score, medal: me.medal, go: me.go, rank }); if (me.medal === '金賞') { S.trophies++; } S.culture = clamp(S.culture + (me.go ? 2 : me.medal === '金賞' ? 1.2 : .4));
