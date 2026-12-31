@@ -17,6 +17,8 @@ export const weekName = w => `${(Math.floor(w / 4) + 3) % 12 + 1}月${w % 4 + 1}
 export const skill = m => mean(m.sk);
 export const song = S => SONGS.find(s => s.id === S.song);
 export const kadai = S => KADAI.find(s => s.id === S.kadai);
+/* その年の課題曲4曲。毎年入れかわり、3年でひと回りする */
+export const kadaiYear = S => KADAI.filter(g => (g.set || 0) === (S.y - 1) % 3);
 export const finish = S => kadai(S) ? S.piece * .6 + (S.set || 0) * .4 : S.piece; // 課題曲4割、自由曲6割
 export const active = S => S.members.filter(m => !m.away); // 引退した3年生をのぞく
 // パートリーダー(学年が上で、腕前の高い人)と学生指揮者(リズム感と音程のよい2年生)
