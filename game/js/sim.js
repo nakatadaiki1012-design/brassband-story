@@ -76,7 +76,7 @@ export function judge(S, i, score) {
   const names = top ? ['北嶺', '白鳥台', '港南第一', '桜ヶ岡', '青雲', '東雲', '緑が原', '清流'] : ['緑が原', '東雲', '北川台', '港南第一', '桜ヶ岡', '清流', '西山', '白鳥台'];
   /* 全国大会は、強い学校がそろう。金賞の点(95)をこえる学校がかならず2校はいるので、1位なのに銀賞、とはならない */
   const all = names.map((n, k) => ({ name: n + '高校', score: top ? (k < 2 ? clamp(95.6 + R() * 3) : clamp(90.5 + gauss() * 3.2)) : clamp(c.mean + gauss() * c.sd * 1 + (k < 2 ? 2 : 0)) })).concat({ name: 'わたしたち', me: true, score }).sort((a, b) => b.score - a.score);
-  const rank = all.findIndex(x => x.me) + 1, gold = top ? 95 : c.mean + 2, medalOf = s => s >= gold ? '金賞' : s >= gold - 9 ? '銀賞' : '銅賞';
+  const rank = all.findIndex(x => x.me) + 1, gold = top ? 94.5 : c.mean + 2, medalOf = s => s >= gold ? '金賞' : s >= gold - 9 ? '銀賞' : '銅賞';
   all.forEach((x, k) => { x.medal = medalOf(x.score); x.go = i < L.length - 1 && k < c.pass && x.medal === '金賞'; }); // 代表になれるのは金賞の中から
   const me = all[rank - 1]; S.contests.push({ i, score, medal: me.medal, go: me.go, rank }); if (me.medal === '金賞') { S.trophies++; } S.culture = clamp(S.culture + (me.go ? 2 : me.medal === '金賞' ? 1.2 : .4));
   const d = me.medal === '金賞' ? 9 : me.medal === '銀賞' ? 3 : -2; rise(S, 'rep', (d + (me.go ? 6 : 0)) * (S.div === 'small' ? .6 : 1)); S.members.forEach(m => { m.mood = clamp(m.mood + (me.go ? 8 : me.medal === '金賞' ? -2 : -5)); m.stage++; });
@@ -201,19 +201,19 @@ export function join(S, how) {
   S.unity = clamp(S.unity - 4); return { n, rows, pro: add.filter(m => m.pro).length };
 }
 export function show(S, e, tune, bonus = 0) { // 小さな演奏会。bonus:本番の合図の出来
-  const t = TUNES[tune], best = wish(S, e), ok = best === tune || e.like.includes(t.kind), U = S.used ||= {}, again = tune === 'school' ? 0 : Math.max(0, (U[tune] || 0) - 1), q = clamp(mean(band(S)) * .5 + S.unity * .15 + (S.tunes[tune] || 0) * .4 + (ok ? 8 : -12) + (best === tune ? 8 : 0) - again * 7 + bonus), /* 同じ年に同じ曲を3回以上使うと、「またこの曲」と反応が下がる */ k = clamp((q - 25) / 35, -.5, 1.5), got = [];
+  const t = TUNES[tune], best = wish(S, e), ok = best === tune || e.like.includes(t.kind), U = S.used ||= {}, again = tune === 'school' ? 0 : Math.max(0, (U[tune] || 0) - 1), fin = S.tunes[tune] || 0, top = 25 + fin * .75, q0 = clamp(mean(band(S)) * .5 + S.unity * .15 + fin * .4 + (ok ? 8 : -12) + (best === tune ? 8 : 0) - again * 7 + bonus), q = Math.min(q0, top), raw = q0 > top + 3, /* 仕上がっていない曲は、部の力が高くても出来に上限がある(仕上がり47で、やっと大成功に届く) */ /* 同じ年に同じ曲を3回以上使うと、「またこの曲」と反応が下がる */ k = clamp((q - 25) / 35, -.5, 1.5), got = [];
   const up = (key, name, v) => { if (!v) return; const old = S[key]; rise(S, key, v * k * (S.budget === 'town' ? 1.6 : 1)); got.push([name, Math.round(S[key] - old)]); };
   up('rep', '演奏の評判', e.rep); up('image', '部のイメージ', e.image); up('trust', '地域の信頼', e.trust);
   S.members.forEach(m => { feel(m, (e.mood || 0) + (q > 45 ? 3 : q > 25 ? 1 : -3)); tire(m, 4 + (e.tired || 0)); m.stage++; if (e.skill) grow(S, m, 4, e.skill); });
   if (e.pay) pay(S, `${e.name}の謝礼`, e.pay * (S.budget === 'town' ? 2 : 1)); if (e.car) pay(S, `${e.name}の運搬`, -e.car); S.keep = tune; S.shows = (S.shows || 0) + 1; U[tune] = (U[tune] || 0) + 1; const glad = enjoy(S, tune, 5, 1);
-  return { q, ok, got, again, hit: best === tune, glad };
+  return { q, ok, got, again, hit: best === tune, glad, raw };
 }
 export function decline(S) { S.trust = clamp(S.trust - 3); }
 export function crowd(S, c) { const base = S.members.length * 3 + S.trust * 4 + S.rep * 1.5 + c.ad + S.ads + S.alumni.length * (S.y === YEARS ? 3 : 1); return Math.round(base * ({ 0: 1, 500: .8, 1000: .55 }[c.hall === 3 ? 0 : c.price])); }
 export const PROGRAM = [4, 5, 6, 3]; /* 会場ごとの、ちょうどよい曲数(公民館、市民会館、芸術劇場、体育館) */
 export function concert(S, list, bonus = 0) { // list:演奏する曲
   const c = S.concert; if (c.hall === 3) c.price = 0; /* 学校の体育館では入場料を取れない */ const want = crowd(S, c), seats = HALLS[c.hall][0], come = Math.min(want, seats), full = come / seats * 100;
-  const fin = mean(list.map(t => t === 'song' ? S.piece : S.tunes[t] || 0)), play = clamp(mean(band(S)) * .45 + S.unity * .2 + fin * .45 + bonus), kinds = new Set(list.map(t => t === 'song' ? '本格' : TUNES[t].kind));
+  const fin = mean(list.map(t => t === 'song' ? S.piece : S.tunes[t] || 0)), play = Math.min(clamp(mean(band(S)) * .45 + S.unity * .2 + fin * .45 + bonus), 30 + fin * .75), /* 曲が仕上がっていないと、演奏の出来に上限がある */ kinds = new Set(list.map(t => t === 'song' ? '本格' : TUNES[t].kind));
   const need = PROGRAM[c.hall], old = list.filter(t => (S.lastProg || []).includes(t === 'song' ? S.song : t)).length, prog = clamp(kinds.size * 13 + Math.min(1, list.length / need) * 30 + fin * .3 - old * 6), /* 大きな会場ほど、たくさんの曲が要る。去年と同じ曲は、常連のお客さんが飽きる */ stage = [35, 65, 90][c.deco], sat = play * .4 + prog * .3 + stage * .15 + full * .15 - c.price / 125 + [0, 2, 5, -8][c.hall]; /* 体育館は響きが悪く、良いホールは音がよく届く */ // 入場料を取ると、お客さんの目はきびしくなる
   if (c.due) { pay(S, '会場代の残りとトラック', -c.due); c.due = 0; } const income = c.price ? come * c.price : come * Math.round(120 + sat * 3.4); /* 寄付は、満足したお客さんほど多い */ pay(S, c.price ? '演奏会の入場料' : '演奏会の寄付', income);
   Object.assign(c, { want, come, seats, sat, play, prog, stage, full, list, need, old }); rise(S, 'trust', (sat - 45) * .25 * (.4 + come / 500)); rise(S, 'rep', (play - 35) * .12 * (.6 + come / 800)); rise(S, 'image', (sat - 50) * .12 * (.4 + come / 400)); S.members.forEach(m => { feel(m, sat > 55 ? 10 : 4); m.stage++; }); c.glad = sum(list.map(t => enjoy(S, t, 5, .5))); return c;
