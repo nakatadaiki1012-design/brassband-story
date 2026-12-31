@@ -157,3 +157,12 @@ dialog .confetti{position:fixed}
 @media (prefers-reduced-motion:reduce){.gain{animation:none}}
 
 .freebox{background:#eef7ee;border:2px solid #4f9d69;border-radius:12px;padding:8px 12px;margin:6px 0}.tag.warn{background:#fde2d8;color:#b23b1e}
+
+.ann{list-style:none;margin:8px 0;padding:0;max-height:46vh;overflow:auto}
+.ann li{display:flex;justify-content:space-between;gap:8px;padding:7px 10px;border-bottom:1px solid #0001;animation:annIn .35s ease-out}
+.ann li.me{background:#fff3c4;border-radius:10px;font-weight:700}
+.ann li.hit{animation:annHit .7s ease-out;box-shadow:0 0 0 3px #f4b733}
+.ann b.gold{color:#b07a00}.ann b.silver{color:#6b7480}.ann b.bronze{color:#9a5a2c}
+@keyframes annIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes annHit{0%{transform:scale(.9)}50%{transform:scale(1.06)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.ann li,.ann li.hit{animation:none}}
