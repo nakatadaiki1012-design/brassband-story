@@ -102,7 +102,7 @@ export const volume = S => mean(active(S).map(amount));
 export const amountWord = v => v < .88 ? '少なめ' : v < 1.05 ? 'ふつう' : v < 1.2 ? '多め' : 'たっぷり';
 function grow(S, m, k, v) {
   const t = m.trait === 'hard' ? 1.15 : m.trait === 'rival' && S.members.filter(x => x.inst === m.inst).length > 1 ? 1.12 : 1;
-  m.sk[k] = clamp(m.sk[k] + v * t * amount(m) * quality(m) * Math.max(.05, 1.37 - m.sk[k] / ceil(S, m)) * (m.sk[k] > WALL && S.pro !== S.y ? .5 : 1) * (S.lesson[m.inst] > S.w ? 1.3 : 1) * (S.budget === 'teach' ? 1.06 : 1) * (m.glad > S.y * 48 + S.w ? 1.3 : 1) * (m.grade === 3 && S.w >= STUDY ? .6 : 1) * (S.retired && m.grade < 3 ? 1.1 : 1) * (1 + gear(S, m.inst) * (k === 0 || k === 2 ? .18 : .1))); // 良い楽器は、練習の身につき方も上げる
+  m.sk[k] = clamp(m.sk[k] + v * t * amount(m) * quality(m) * Math.max(.05, 1.37 - m.sk[k] / ceil(S, m)) * (S.spur > S.y * 48 + S.w ? 1.25 : 1) * (m.sk[k] > WALL && S.pro !== S.y ? .5 : 1) * (S.lesson[m.inst] > S.w ? 1.3 : 1) * (S.budget === 'teach' ? 1.06 : 1) * (m.glad > S.y * 48 + S.w ? 1.3 : 1) * (m.grade === 3 && S.w >= STUDY ? .6 : 1) * (S.retired && m.grade < 3 ? 1.1 : 1) * (1 + gear(S, m.inst) * (k === 0 || k === 2 ? .18 : .1))); // 良い楽器は、練習の身につき方も上げる
 }
 export const STUDY = 28; // 11月から、3年生は受験勉強で練習がゆるやかになる
 const feel = (m, v) => m.mood = clamp(m.mood + v * (m.trait === 'calm' ? .5 : 1), m.hero || m.lead ? 25 : 0);
@@ -279,6 +279,9 @@ export const free = S => Math.max(0, Math.min(S.money, forecast(S).total));
 export const kept = S => forecast(S).rows.filter(r => r[1] < 0 && !r[0].includes('手入れ'));
 /* 卒業生の寄付:笑顔で卒業した人だけが寄付をくれる。力をつけて卒業した人ほど多い(1人600〜2,400円) */
 export const alumniGift = S => Math.round(sum(S.alumni.filter(a => a[3]).slice(-80).map(a => 400 + (a[4] ?? 40) * 20)) / 1000) * 1000;
+/* 合同練習:疲れるが、やる気が上がり、そのあと3週間は練習の効果が1.25倍になる */
+export function joint(S) { S.members.forEach(m => { tire(m, 14); feel(m, 7); m.stage += .5; }); S.spur = S.y * 48 + S.w + 3; }
+export const spur = S => Math.max(0, (S.spur || 0) - (S.y * 48 + S.w));
 export function report(S) {
   const last = S.contests.at(-1), c = S.concert || {}, D = DIVS[S.div], contest = !last ? 0 : last.i === 3 && S.div === 'open' && last.medal === '金賞' ? 35 : D.pts[last.i] + (last.medal === '金賞' ? 2 : 0), ens = S.ens?.results?.at(-1), up = mean(S.members.map(m => skill(m) - m.start));
   const rows = [['コンクール', contest, 35, last ? `${D.name} ${contests(S)[last.i].name} ${last.medal}` : '出場なし'], ['演奏会の集客', clamp((c.come || 0) / 1000 * 15, 0, 15), 15, `${c.come || 0}人`], ['演奏会の満足度', (c.sat || 0) * .15, 15, `${Math.round(c.sat || 0)}点`],
