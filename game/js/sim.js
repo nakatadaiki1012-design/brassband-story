@@ -262,6 +262,10 @@ export function forecast(S) { // 3月末の残高の見込みと、その内わ�
   if (S.w <= WHEN.camp && S.camp && !S.done.camped) rows.push([CAMPS[S.camp].name, -CAMPS[S.camp].yen * n]); if (on && L[i] && S.w <= L[i].w) rows.push([L[i].name, -tripCost(S, L[i])]); if (!S.concert) rows.push(['定期演奏会(300席の場合)', -120000 - truck(n)]);
   return { rows, total: Math.round(sum(rows.map(r => r[1]))) };
 }
+/* 自由に使えるお金:大会と定期演奏会の分を取っておいた残り(3月の見込みと、今あるお金の、少ないほう) */
+export const free = S => Math.max(0, Math.min(S.money, forecast(S).total));
+/* 取っておく分の内わけ */
+export const kept = S => forecast(S).rows.filter(r => r[1] < 0 && !r[0].includes('手入れ'));
 export function report(S) {
   const last = S.contests.at(-1), c = S.concert || {}, D = DIVS[S.div], contest = !last ? 0 : last.i === 3 && S.div === 'open' && last.medal === '金賞' ? 35 : D.pts[last.i] + (last.medal === '金賞' ? 2 : 0), ens = S.ens?.results?.at(-1), up = mean(S.members.map(m => skill(m) - m.start));
   const rows = [['コンクール', contest, 35, last ? `${D.name} ${contests(S)[last.i].name} ${last.medal}` : '出場なし'], ['演奏会の集客', clamp((c.come || 0) / 1000 * 15, 0, 15), 15, `${c.come || 0}人`], ['演奏会の満足度', (c.sat || 0) * .15, 15, `${Math.round(c.sat || 0)}点`],
