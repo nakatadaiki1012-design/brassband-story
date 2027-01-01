@@ -246,7 +246,7 @@ const ETCSUB = { marchP: 'マーチングが仕上がる', invite: '新入生が
 /* 小さなタイル:名前、今の出来(数字とメーター)、ひとこと、目じるし1つ */
 const tile = (c, attr, on, off) => `<button type="button" ${attr} aria-pressed="${!!on}" ${off ? 'disabled' : ''}><b>${c.name}</b><em>${c.num ?? ''}</em>${c.val == null ? '' : `<s><i style="width:${Math.max(2, Math.min(100, c.val))}%"></i></s>`}${c.sub || c.tags.length ? `<small>${c.sub || ''}${c.tags.slice(0, 1).map(([x, k]) => `<u class="${k}">${x}</u>`).join('')}</small>` : ''}</button>`;
 const QUESTION = { ind: '個人練習は、どれに重点をおきますか', part: 'パート練習は、どれに重点をおきますか', ens: '合奏は、どれに重点をおきますか', etc: '何をしますか' };
-const FOCUS = [['ind', '個人を重点的に', '一人一人の力を伸ばす'], ['part', 'パート練習を重点的に', 'パートの音をそろえる'], ['ens', '合奏を重点的に', '曲を仕上げる'], ['even', 'まんべんなく', '3つを同じだけ']];
+const FOCUS = [['ind', '個人を重点的に', '一人一人の力を伸ばす'], ['part', 'パート練習を<wbr>重点的に', 'パートの音をそろえる'], ['ens', '合奏を重点的に', '曲を仕上げる'], ['even', 'まんべんなく', '3つを同じだけ']];
 const fxOf = id => { const f = X.flow(S, id); return !f.text ? [] : f.bad ? [[f.k > .8 ? '効果 少しダウン' : `効果${Math.round((1 - f.k) * 10)}割ダウン`, 'warn']] : [[`効果${Math.round((f.k - 1) * 10)}割アップ`, 'good']]; };
 function drawPlan() {
   if (step === 'focus') { /* どれを重点的に練習するか */
