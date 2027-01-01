@@ -271,3 +271,8 @@ body:not(.dev) .devonly{display:none!important}.devhead{background:var(--ink);co
 #sheetBtns button.waiting{background:#efe6d3;color:#6b5a66;font-size:14px}
 #sheetBody img.pic{float:right;width:34%;max-width:130px;margin:-6px -4px 4px 10px;border-radius:14px;background:linear-gradient(#fff1c9,#ffd9c2);border:3px solid var(--ink)}
 #sheetBody img.wide{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;border:3px solid var(--ink);margin:4px 0 8px}
+/* タイトルの集合絵。上は題名、下はボタンが読めるように、白くぼかす */
+#title{padding-top:max(16px,3.5vh);background:linear-gradient(#eaf6fdf2 0%,#eaf6fdd9 24%,#eaf6fd00 44%,#fff6e000 70%,#fff6e0e6 90%),url(../art/title.webp) center bottom/cover no-repeat #cdebf7}
+#title .logo p{display:inline-block;background:#fffaf2e6;border-radius:12px;padding:2px 12px;margin-top:2px}
+#title h1{margin:12px auto 8px}#title h1 .l1,#title h1 .l2{font-size:clamp(40px,13vw,66px)}
+@media (min-aspect-ratio:3/4){#title{background:linear-gradient(#eaf6fdf2 0%,#eaf6fdd9 24%,#eaf6fd00 44%,#fff6e000 70%,#fff6e0e6 90%),url(../art/title.webp) center bottom/auto 100% no-repeat,linear-gradient(#cdebf7,#fff1d6)}}
