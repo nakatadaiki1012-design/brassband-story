@@ -91,8 +91,19 @@ const cache = {}, geo = k => cache[k] ||= GEO[k]();
 
 // バンドが使う半径(野球場で、応援の生徒と重ならないようにする)
 export const depth = list => { const s = seats(list), n = s.slice(0, 5).filter(r => r.length).length; return s[5].length ? RADIUS[Math.max(1, n - 1)] + 1.4 : RADIUS[Math.max(0, n - 1)]; };
-/* マーチングの動き:四角い隊形のまま前後に進み、ときどき横に広がり、列が1つおきにずれる */
-const MG = { x: 0, y: 0, z: 0, f: 0, set(m, t) { const g = m.g; if (!g) { this.x = m.home.x; this.y = m.home.y; this.z = m.home.z; this.f = m.home.f; return this; } const open = Math.max(0, Math.sin(t * .28)) ** 2, u = g.u * (1 + open * .45) + (g.row % 2 ? 1 : -1) * Math.sin(t * .56) * .6 * (1 - open), v = g.v + Math.sin(t * .4) * 1.5 - g.row * open * .25; this.x = CENTER[0] + (u + v) * Math.SQRT1_2; this.z = CENTER[1] + (-u + v) * Math.SQRT1_2; this.y = 0; this.f = Math.PI / 4; return this; } };
+/* マーチングの動き:四角い隊形 → 円 → 「V」の字 → ハート → 星、と4秒ごとに形を変える。形は線でかき、その上に全員が等しい間隔で並ぶ */
+const SHAPES = (() => { const C = [0, -6.2], ring = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n * Math.PI * 2));
+  return [null,
+    ring(40, a => [C[0] + Math.sin(a) * 4.6, C[1] + Math.cos(a) * 4.6]),
+    [[-5.4, -10.6], [0, -1.8], [5.4, -10.6]],
+    ring(48, a => [C[0] + 16 * Math.sin(a) ** 3 * .3, C[1] - .6 - (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * .3]),
+    ring(10, a => { const k = Math.round(a / (Math.PI * 2) * 10), r = k % 2 ? 2.3 : 5.4; return [C[0] + Math.sin(a) * r, C[1] - Math.cos(a) * r]; })]; })();
+const along = (line, n) => { const seg = line.slice(1).map((p, i) => Math.hypot(p[0] - line[i][0], p[1] - line[i][1])), total = seg.reduce((a, c) => a + c, 0), shut = Math.hypot(line[0][0] - line.at(-1)[0], line[0][1] - line.at(-1)[1]) < .01; return Array.from({ length: n }, (_, k) => { let d = (shut ? k / n : n > 1 ? k / (n - 1) : .5) * total, i = 0; while (i < seg.length - 1 && d > seg[i]) d -= seg[i++]; const f = seg[i] ? Math.min(1, d / seg[i]) : 0; return [line[i][0] + (line[i + 1][0] - line[i][0]) * f, line[i][1] + (line[i + 1][1] - line[i][1]) * f]; }); };
+const MG = { x: 0, y: 0, z: 0, f: 0, n: 0, t0: 0, last: -9, cache: {}, set(m, t) { const g = m.g; if (!g) { this.x = m.home.x; this.y = m.home.y; this.z = m.home.z; this.f = m.home.f; return this; }
+  if (t - this.last > 1.5) this.t0 = t; this.last = t; const T0 = t - this.t0, k = Math.floor(T0 / 4) % SHAPES.length, line = SHAPES[k]; let u, v;
+  if (!line) { u = g.u + (g.row % 2 ? 1 : -1) * Math.sin(T0 * 1.57) * .6; v = g.v + Math.sin(T0 * .785) * 1.2; }
+  else { const P = this.cache[k + '-' + this.n] ||= along(line, this.n), p = P[g.n % P.length]; u = p[0]; v = p[1]; }
+  this.x = CENTER[0] + (u + v) * Math.SQRT1_2; this.z = CENTER[1] + (-u + v) * Math.SQRT1_2; this.y = 0; this.f = Math.PI / 4; return this; } };
 export function buildBand(count, roster, { park = false, winter = false, aide = false, walk = false, rooms = false, march = false } = {}) { // march:マーチング。全員が立ち、四角い隊形に並ぶ。椅子も譜面台もない // rooms:4つの小さな教室に、パートごとに分かれて入る // walk:練習に合わせて、部屋の中を歩いて並びを変える(音楽室だけ)
   const group = new T.Group(), pools = {}, members = [], zero = new T.Matrix4().makeScale(0, 0, 0);
   const use = (key, node, color = W, mat = toon, g = key) => { const p = pools[key] ||= { list: [], mat, g }; const it = { node, color, show: true }; p.list.push(it); return it; };
@@ -117,7 +128,7 @@ export function buildBand(count, roster, { park = false, winter = false, aide = 
 
   const toC = (x, z) => Math.atan2(CENTER[0] - x, CENTER[1] - z), toC0 = toC, W_ROOM = -7.5;
   const few = !!roster, spec = few ? seats(roster) : SEATS[count]; let i = 0, hero = null;
-  const MN = few ? roster.length : count, MC = Math.max(4, Math.ceil(Math.sqrt(MN) * 1.3)), grid = n => { const row = n / MC | 0, inRow = Math.min(MC, MN - row * MC), u = (n % MC - (inRow - 1) / 2) * 1.2, v = -2.6 - row * 1.25; return { u, v, row, x: CENTER[0] + (u + v) * Math.SQRT1_2, z: CENTER[1] + (-u + v) * Math.SQRT1_2 }; };
+  const MN = few ? roster.length : count, MC = Math.max(4, Math.ceil(Math.sqrt(MN) * 1.3)), grid = n => { const row = n / MC | 0, inRow = Math.min(MC, MN - row * MC), u = (n % MC - (inRow - 1) / 2) * 1.2, v = -2.6 - row * 1.25; MG.n = MN; return { u, v, row, n, x: CENTER[0] + (u + v) * Math.SQRT1_2, z: CENTER[1] + (-u + v) * Math.SQRT1_2 }; };
   // 一人ずつのちがい:背の高さ、目の形、めがねや髪かざり、上着
   const extra = (id, girl, grade) => { const h = rnd(id, 1), c = rnd(id, 2), w = rnd(id, 3);
     return { eyes: girl ? [2, 0, 1][id % 3] : [0, 1, 1][id % 3], scale: .93 + (grade || 1 + id % 3) * .028 + rnd(id, 4) * .07, wear: h < .13 ? ['glasses', ['#3a3340', '#8a3d3d', '#3d5a80'][id % 3]] : girl && h < .3 ? ['pin', ['#ffd34d', '#f59ab5', '#7fc4e8'][id % 3]] : girl && h < .38 ? ['hband', ['#e8503a', '#fffaf2', '#3d8fc9'][id % 3]] : null,
