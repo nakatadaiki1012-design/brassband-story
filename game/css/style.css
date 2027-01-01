@@ -302,3 +302,8 @@ body:not(.dev) .devonly{display:none!important}.devhead{background:var(--ink);co
 #credits .fin{text-shadow:0 2px 0 #1b1730,0 0 14px #1b1730,0 0 26px #1b1730}
 @media (min-aspect-ratio:1/1){#credits .full{background:linear-gradient(90deg,#1b173000 30%,#1b1730cc 62%,#1b1730e6 100%),url(../art/title.webp) 12% bottom/auto 100% no-repeat #1b1730}}
 @media (min-aspect-ratio:1/1){#credits .fin h2{font-size:min(3.5vw,38px)}#credits .fin p{white-space:nowrap}}
+/* 結末ごとのクレジットの色あい */
+#credits.rB h2,#credits.rB h3,#credits.rB .cap,#credits.rB .yr b{color:#cfd8ea}#credits.rB .wipe img,#credits.rB #x,#credits.rB .full{filter:saturate(.55) brightness(.92)}
+#credits.rC h2,#credits.rC h3,#credits.rC .cap,#credits.rC .yr b{color:#ffb978}
+#credits.rD h2,#credits.rD h3,#credits.rD .cap,#credits.rD .yr b{color:#b9e6a4}
+#credits.rE h2,#credits.rE h3,#credits.rE .cap,#credits.rE .yr b{color:#f1dcb4}#credits.rE .full{filter:sepia(.3)}

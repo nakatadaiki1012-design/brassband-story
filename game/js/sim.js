@@ -405,3 +405,18 @@ export function cd(S) { const ks = cdTunes(S), q = mean(ks.map(k => S.tunes[k]))
 export const clinicCost = S => Math.round(lessonCost(S, 52000 + 4000 * S.members.length) / 1000) * 1000;
 export function clinic(S) { const b0 = band(S); pay(S, 'プロ楽団の合同レッスン会', -clinicCost(S)); S.pro = S.y; for (const m of S.members) S.lesson[m.inst] = S.w + 5;
   S.members.forEach(m => { for (let k = 0; k < 5; k++) grow(S, m, k, 4); feel(m, 6); m.tired = clamp(m.tired + 7); }); S.unity = clamp(S.unity + 1.5); S.clinics = (S.clinics || 0) + 1; const b1 = band(S); return { up: b1.map((v, i) => v - b0[i]) }; }
+
+/* 10年の結末の分かれ道。強さだけでなく、何を大切にしてきたかで5つに分かれる */
+export const ROUTES = {
+  A: { name: '頂点の音', hint: '全国の金賞と、部員の笑顔。その両方を。', last: ['10年間、', 'ありがとうございました。'] },
+  B: { name: '金色の孤独', hint: '金賞は取った。けれど、去っていった顔が多い。', last: ['次の10年は、', 'みんなで笑って吹こう。'] },
+  C: { name: '街の宝物', hint: '金賞には届かなくても、街と歩めば……', last: ['この街に、', '音楽があってよかった。'] },
+  D: { name: '受け継がれる音', hint: '笑って卒業した部員たちが、次の音をつなぐ。', last: ['音は、', '人から人へ。'] },
+  E: { name: '6人の音楽室', hint: '小さな部のまま、10年を守りぬく。', last: ['小さくても、', 'ここには音楽があった。'] },
+};
+export function route(S) {
+  const h = S.history, gold = h.some(x => x.i === 3 && x.div === 'open' && x.medal === '金賞'), al = S.alumni || [], glad = al.length ? al.filter(a => a[3]).length / al.length : 1, quits = sum(h.map(x => x.quit || 0)), n = S.members.length;
+  if (gold) return glad >= .7 && quits < 15 ? 'A' : 'B'; if (S.trust >= 60) return 'C'; if (n <= 25 && mean(h.map(x => x.total)) < 55) return 'E'; return 'D';
+}
+/* 7年目の見通し。金賞はまだでも、全国に出ていれば「取れそう」とみなす */
+export function outlook(S) { const h = S.history, top = h.some(x => x.i === 3 && x.div === 'open'), al = S.alumni || [], glad = al.length ? al.filter(a => a[3]).length / al.length : 1, quits = sum(h.map(x => x.quit || 0)); if (top) return glad >= .7 && quits < 11 ? 'A' : 'B'; if (S.trust >= 45) return 'C'; if (S.members.length <= 25) return 'E'; return 'D'; }
