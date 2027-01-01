@@ -83,7 +83,7 @@ export function judge(S, i, score) {
   key(S, 'judge' + i); S.peak = Math.max(S.peak || 0, i + (S.div === 'open' ? 10 : 0)); const L = contests(S), c = L[i], top = i === 3 && S.div === 'open', gauss = () => (R() + R() + R() + R() - 2) * 1.7;
   const names = top ? ['北嶺', '白鳥台', '港南第一', '桜ヶ岡', '青雲', '東雲', '緑が原', '清流'] : ['緑が原', '東雲', '北川台', '港南第一', '桜ヶ岡', '清流', '西山', '白鳥台'];
   /* 全国大会は、強い学校がそろう。金賞の点(GOLD)をこえる学校がかならず2校はいるので、1位なのに銀賞、とはならない */
-  const all = names.map((n, k) => ({ name: n + '高校', score: top ? (k < 2 ? clamp(GOLD + .6 + R() * 3) : clamp(GOLD - 4.5 + gauss() * 3.2)) : clamp(c.mean + gauss() * c.sd * 1 + (k < 2 ? 2 : 0)) })).concat({ name: 'わたしたち', me: true, score }).sort((a, b) => b.score - a.score);
+  const all = names.map((n, k) => ({ name: n + '高校', score: top ? (k < 2 ? clamp(GOLD + .6 + R() * 3) : clamp(GOLD - 4.5 + gauss() * 3.2)) : clamp(c.mean + gauss() * c.sd * 1 + (k < 2 ? 2 : 0)) })).concat({ name: 'ひだまり高校', me: true, score }).sort((a, b) => b.score - a.score);
   const rank = all.findIndex(x => x.me) + 1, gold = top ? GOLD : c.mean + 2, medalOf = s => s >= gold ? '金賞' : s >= gold - 9 ? '銀賞' : '銅賞';
   all.forEach((x, k) => { x.medal = medalOf(x.score); x.go = i < L.length - 1 && k < c.pass && x.medal === '金賞'; }); // 代表になれるのは金賞の中から
   const me = all[rank - 1]; S.contests.push({ i, score, medal: me.medal, go: me.go, rank }); if (me.medal === '金賞') { S.trophies++; if (top) { S.champ = (S.champ || 0) + 1; S.champY = S.y; } } S.culture = clamp(S.culture + (me.go ? 2 : me.medal === '金賞' ? 1.2 : .4));
@@ -326,7 +326,7 @@ export function comeBack(S) { const l = S.members.filter(m => m.away); l.forEach
 export function ensNext(S) { if (!S.ens || ensMembers(S).length < 3) return null; const r = S.ens.results; return r.length && !r.at(-1).go ? null : ENS[r.length] || null; }
 export function ensPlay(S, extra = 0) {
   key(S, 'ens'); const l = ensMembers(S), i = S.ens.results.length, c = ENS[i], b = band(S, l), full = l.length / S.ens.ids.length, score = clamp(mean(b) * .7 + S.ens.prep * .3 + extra - (1 - full) * 20 + mean(l.map(m => m.trait === 'stage' ? 4 : m.trait === 'shy' ? Math.min(0, m.stage - 5) : 0)));
-  const all = ['白鳥台', '桜ヶ岡', '清流', '港南第一', '東雲', '西山', '青雲'].map(n => ({ name: n + '高校', score: clamp(c.mean + (R() + R() + R() + R() - 2) * 1.7 * c.sd) })).concat({ name: 'わたしたち', me: true, score }).sort((a, b) => b.score - a.score);
+  const all = ['白鳥台', '桜ヶ岡', '清流', '港南第一', '東雲', '西山', '青雲'].map(n => ({ name: n + '高校', score: clamp(c.mean + (R() + R() + R() + R() - 2) * 1.7 * c.sd) })).concat({ name: 'ひだまり高校', me: true, score }).sort((a, b) => b.score - a.score);
   const medal = v => v >= c.mean + 3 ? '金賞' : v >= c.mean - 6 ? '銀賞' : '銅賞'; all.forEach((x, k) => { x.medal = medal(x.score); x.go = k < c.pass && x.medal === '金賞'; }); const rank = all.findIndex(x => x.me) + 1, me = all[rank - 1];
   S.ens.results.push({ i, score, medal: me.medal, go: me.go }); if (me.medal === '金賞') S.trophies++; rise(S, 'rep', (me.medal === '金賞' ? 4 : 1) + (me.go ? 2 : 0)); l.forEach(m => { m.stage += 2; feel(m, me.go ? 10 : me.medal === '金賞' ? 4 : 0); m.sk.forEach((_, k) => grow(S, m, k, 1.5)); }); return { all, rank, me };
 }
