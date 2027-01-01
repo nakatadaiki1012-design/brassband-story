@@ -266,4 +266,4 @@ body:not(.dev) .devonly{display:none!important}.devhead{background:var(--ink);co
 #opts u{overflow:visible;text-overflow:clip;white-space:nowrap;flex:none}
 #opts.focus button small{grid-row:auto}
 #opts:not(.ens):not(.focus) button{padding:5px 6px}#opts:not(.ens):not(.focus) button b{font-size:13px;letter-spacing:-.04em}
-#opts.focus button b{font-size:15px}#planHead{font-size:clamp(14px,4.2vw,19px);white-space:nowrap;letter-spacing:-.02em}
+#opts.focus button b{font-size:15px}#planHead{font-size:clamp(13px,3.9vw,19px);white-space:nowrap;letter-spacing:-.02em}
