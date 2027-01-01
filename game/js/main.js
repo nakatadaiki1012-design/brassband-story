@@ -31,7 +31,7 @@ function sheet(html, buttons, ready) {
 $('sheet').addEventListener('cancel', e => e.preventDefault());
 const list = rows => `<ul class="list">${rows.map(([a, b, c]) => `<li class="${c || ''}"><span>${a}</span><span>${b}</span></li>`).join('')}</ul>`;
 const info = (title, html) => { $('infoTitle').textContent = title; $('infoBody').innerHTML = html; if (!$('info').open) $('info').showModal(); $('info').scrollTop = 0; };
-function toast(t, ms = 2600) { (document.querySelector('dialog[open]') || $('game')).append($('toast')); $('toast').textContent = t; $('toast').className = 'on'; clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').className = '', ms); }
+function toast(t, ms = 2600) { (document.querySelector('dialog[open]') || $('game')).append($('toast')); $('toast').textContent = t; $('toast').className = t ? 'on' : ''; clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').className = '', ms); }
 
 // ---- いつも見える数字 ----
 const nextContest = () => S.contests.length && !S.contests.at(-1).go ? null : X.contests(S)[S.contests.length] || null;
@@ -203,7 +203,8 @@ let cur = null, tab = 'ind', act = 0, picked = false; // 重点、中身を選�
 const acts = () => [...(S.w < WHEN.join ? [['invite']] : []), ...(S.concert && S.w <= WHEN.concert ? [['ads']] : []), ...(X.sponsorRate(S) && S.w <= WHEN.concert ? [['sponsor']] : []), ...(X.marchNext(S) ? [['marchP']] : []), ...(X.bazaarRate(S) ? [['bazaar']] : []), ...(S.song && nextContest() && nextContest().w - S.w <= 3 && S.hallPrep !== S.y * 10 + S.contests.length ? [['hall']] : []), ...(X.proOk(S) ? [['proBand'], ...own().map(p => ['proPart', p])] : [])];
 const inside = { ind: () => Object.keys(IND), part: () => ['hot', ...(X.ensNext(S) ? ['ens'] : []), 'section', ...own()], ens: () => [...(S.song ? ['song'] : []), ...(X.kadai(S) ? ['kadai'] : []), 'basic', ...Object.keys(TUNES)] };
 const nameOf = (k, v) => k === 'ind' ? IND[v][0] : k === 'ens' ? (v === 'song' ? X.song(S).name : v === 'kadai' ? '課題曲' : v === 'basic' ? '基礎合奏' : TUNES[v].name) : v === 'hot' ? `${PARTS[S.hot]}(好調)` : v === 'section' ? '分奏' : v === 'ens' ? 'アンサンブル' : PARTS[v];
-const textOf = (k, v) => k === 'ind' ? IND[v][1] : k === 'ens' ? (v === 'song' ? `大会の自由曲を仕上げる。まとまりも育つ。今の仕上がり ${Math.round(S.piece)}。` : v === 'kadai' ? `${X.kadai(S).name}を仕上げる。大会の点の4割は課題曲。今の仕上がり ${Math.round(S.set || 0)}。` : v === 'basic' ? '全員で長い音やハーモニーを合わせる。音色・音程・まとまりが伸びる。曲は仕上がらない。' : `行事や演奏会で使う「${TUNES[v].kind}」の曲。今の仕上がり ${Math.round(S.tunes[v] || 0)}。${S.tunes[v] == null ? '楽譜代5,000円。' : ''}${X.fans(S, v) ? `この曲をやりたい部員が${X.fans(S, v)}人いる。` : ''}`)
+const learnText = v => { const l = X.learn(S, v); return l ? ` とくに伸びる力:${l.top.map(x => SKILLS[x]).join('、')}。${l.n < 3 ? '新しい曲なので、学びが多い(1.3倍)。' : l.k < 1 ? `今年${Math.round(l.n)}週ぶん合奏した。この曲から学べることが減ってきた(${Math.round(l.k * 100)}%)。ほかの曲や基礎合奏もまぜよう。` : ''}` : ''; };
+const textOf = (k, v) => k === 'ind' ? IND[v][1] : k === 'ens' ? (v === 'song' ? `大会の自由曲を仕上げる。まとまりも育つ。今の仕上がり ${Math.round(S.piece)}。` : v === 'kadai' ? `${X.kadai(S).name}を仕上げる。大会の点の4割は課題曲。今の仕上がり ${Math.round(S.set || 0)}。` : v === 'basic' ? '全員で長い音やハーモニーを合わせる。音色・音程・まとまりが伸びる。曲は仕上がらない。' : `行事や演奏会で使う「${TUNES[v].kind}」の曲。今の仕上がり ${Math.round(S.tunes[v] || 0)}。${S.tunes[v] == null ? '楽譜代5,000円。' : ''}${X.fans(S, v) ? `この曲をやりたい部員が${X.fans(S, v)}人いる。` : ''}`) + learnText(v)
   : v === 'hot' ? '先生は、その週に好調なパートを見て回る。見たパートはとくによく伸びる。' : v === 'section' ? '木管、金管などに分かれて合わせる。まとまりと曲が進む。' : v === 'ens' ? '大会に出る少人数のチームを、先生が見る。' : `先生が${PARTS[v]}を見る。苦手な力が大きく伸びる。`;
 const label = ([k, o]) => k === 'proPart' ? `${PARTS[o]}のレッスン` : ETC[k][0];
 $('cmds').innerHTML = MENU.map(c => `<button type="button" data-c="${c.id}" aria-pressed="false">${c.name}<small>${c.sub}</small></button>`).join('');
@@ -237,9 +238,11 @@ $('planGo').onclick = async () => {
   } else { V.setMode('rest'); if (k !== 'rest') practiceSound('ind', 'listen'); toast(`${X.weekName(w)} ${k === 'rest' ? '休み' : label([k, o])}`, 1500 / speed); await wait(2200); }
   if (at !== 'room') { stage(); V.setMode('idle'); }
   const pw0 = X.power(S); for (let x = 0; x < 5; x++) (S.mile ||= [])[x] = Math.max(S.mile[x] ?? 0, Math.floor(b0[x] / 10));
-  const r = X.practice(S, k, o), d = X.band(S).map((v, i) => [SKILLS[i], v - b0[i]]).filter(x => x[1] >= .15).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n, v]) => `${n} +${v.toFixed(1)}`); if (r.dp > .5) d.push(`完成度 +${Math.round(r.dp)}`); if (r.du > .8) d.push(`まとまり +${Math.round(r.du)}`); if (TUNES[P.ens] && S.tunes[P.ens] - t0 > .5) d.push(`${TUNES[P.ens].name} +${Math.round(S.tunes[P.ens] - t0)}`);
+  const u0 = S.unity, p0 = S.piece, s0 = S.set || 0, m0 = S.march?.prep || 0, r = X.practice(S, k, o), b1 = X.band(S);
+  /* 伸びた力のメーター:練習の前(こい色)と、今回伸びたぶん(明るい色)を並べて見せる */
+  const rows = SKILLS.map((n, i) => [n, b0[i], b1[i]]).concat([['まとまり', u0, S.unity], ['自由曲', p0, S.piece], ...(X.kadai(S) ? [['課題曲', s0, S.set || 0]] : []), ...(TUNES[P.ens] ? [[TUNES[P.ens].name, t0 || 0, S.tunes[P.ens] || 0]] : []), ...(S.march ? [['マーチング', m0, S.march.prep]] : [])]).filter((x, i) => i < 5 || x[2] - x[1] >= .15); growMeter(rows);
   const air = r.idle >= Math.max(2, S.members.length / 6) ? `${r.idle}人は、練習に身が入っていないようだ` : r.eager >= Math.max(2, S.members.length / 5) ? `やる気の高い${r.eager}人は、残って自主練もした` : '';
-  toast([r.bad ? '疲れで集中が切れ、効果は半分だった' : '', d.join(' '), ...r.notes, air].filter(Boolean).join('\n') || 'ひと息ついた', 3200 / speed); status(); { const up = X.power(S) - pw0; if (up >= .5 && !r.bad) { gainPop(up); A.chime(up > S.members.length * 1.2 ? 4 : up > S.members.length * .6 ? 3 : 2); } } await wait(r.notes.length || r.bad || air ? 2800 : 1700); A.stop(.7); V.setMode('idle');
+  toast([r.bad ? '疲れで集中が切れ、効果は半分だった' : '', ...r.notes, air].filter(Boolean).join('\n') || (rows.some(x => x[2] - x[1] >= .15) ? '' : 'ひと息ついた'), 3200 / speed); status(); { const up = X.power(S) - pw0; if (up >= .5 && !r.bad) { gainPop(up); A.chime(up > S.members.length * 1.2 ? 4 : up > S.members.length * .6 ? 3 : 2); } } await wait(r.notes.length || r.bad || air ? 3000 : 2300); $('grown').classList.remove('on'); A.stop(.7); V.setMode('idle');
   { const b1 = X.band(S), x = [0, 1, 2, 3, 4].find(x => Math.floor(b1[x] / 10) > S.mile[x] && b1[x] >= 30); if (x != null) { const lv = Math.floor(b1[x] / 10); S.mile[x] = lv; V.setMode('joy'); celebrate(1); toast(`部の${SKILLS[x]}が ${lv * 10} をこえた!\n${['音が、まとまってきた', '聴いていて、心地よい音になった', '地区では、目立つ音だ', '県でも通用する音だ', '支部大会の響きだ', '全国の舞台の音だ', '語りつがれる響きだ'][lv - 3]}`, 3200); await wait(2600); V.setMode('idle'); } }
   await feats(); await memo(k); await seeMe(k);
   await weekend(); await endOfWeek(); await begin();
@@ -362,6 +365,11 @@ async function perform(where, id, finish, max = 8, hall, ask) { const grand = ma
 // ホールでは、途中で舞台の奥から客席を見せる
 async function show(sec) { const t = V.hall() && sec >= 5 ? [['house', .45], ['front', .78]].map(([s, k]) => setTimeout(() => V.setShot(s), sec * k * 1000 / speed)) : []; if (V.hall() && sec >= 6 && (shineNow > .74 || shineNow < .3)) t.push(setTimeout(() => toast(shineNow > .74 ? ['客席が、息をのんでいる', '会場じゅうが、音に引きこまれている', '音が、ホールいっぱいに広がっていく'][S.w % 3] : '音が、少しばらついている', 2200), sec * 300 / speed)); await listen(sec); t.forEach(clearTimeout); }
 /* 総合力が伸びた分を、数字でぽんと出す */
+function growMeter(rows) {
+  const e = $('grown'), any = rows.some(x => x[2] - x[1] >= .15); if (!any) return e.classList.remove('on');
+  e.innerHTML = `<h4>今週、伸びた力</h4>` + rows.map(([n, a, b]) => { const d = b - a, up = d >= .15; return `<div class="gr ${up ? '' : 'flat'}"><span>${n}</span><i><b style="width:${Math.min(a, b)}%"></b><u style="left:${Math.min(a, b)}%" data-w="${Math.max(0, d)}"></u></i><em>${up ? '+' + (d < 10 ? d.toFixed(1) : Math.round(d)) : d <= -.15 ? d.toFixed(1) : '―'}</em></div>`; }).join('');
+  e.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => e.querySelectorAll('u').forEach(u => u.style.width = Math.max(+u.dataset.w, +u.dataset.w >= .15 ? 2.5 : 0) + '%')));
+}
 function gainPop(v) { const e = document.createElement('b'); e.className = 'gain'; e.textContent = `+${v < 10 ? v.toFixed(1) : Math.round(v)}`; $('powerCell').append(e); setTimeout(() => e.remove(), 1700); }
 /* 結果発表の式:演奏順に1校ずつ賞が読み上げられ、わたしたちの番でドラムロール。続けて代表校が1校ずつ呼ばれる。ボタンを押せば、いつでも先へ進める */
 async function ceremony(c, i, J, sc, lastStage) {

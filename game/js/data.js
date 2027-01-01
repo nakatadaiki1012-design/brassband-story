@@ -31,10 +31,11 @@ export const SONGS = [
   { id: 'mage', name: 'マルコ・ポーロの未知なる東方への旅', lv: 5, need: [76, 74, 74, 78, 74], w: [2, 2, 2, 3, 2], power: 2600, size: [35, 55], key: 'h', cost: 20000, text: '冒険映画のような大曲。ホルンの雄たけびが聴きどころ。' },
 ];
 // 持ち曲(行事と定期演奏会で使う)
+// up:その曲を合奏すると、とくに伸びる力2つ(0音色 1リズム感 2音程 3技術 4表現力)
 export const TUNES = {
-  school: { name: '校歌', kind: '式典' }, sail: { name: '行進曲「ラ・マルセイエーズ」(フランス国歌)', kind: '本格' }, shop: { name: '荒城の月(滝廉太郎)', kind: '懐かしい' },
-  rocket: { name: 'リパブリック讃歌(アメリカの歌)', kind: 'ポップ' }, saints: { name: '聖者の行進', kind: 'ポップ' }, jingle: { name: 'ジングルベル', kind: 'ポップ' }, furusato: { name: 'ふるさと', kind: '懐かしい' }, hotaru: { name: '蛍の光', kind: '式典' }, kirakira: { name: 'きらきら星', kind: '子ども向け' }, forest: { name: 'アルプス一万尺(ヤンキー・ドゥードゥル)', kind: '子ども向け' }, star: { name: 'エンターテイナー(ジョプリン)', kind: 'ポップ' },
-  takara: { name: '宝の地図', kind: 'ポップ' }, ramen: { name: 'サインズ・オブ・ラブ', kind: 'ポップ' }, sanpo: { name: 'おさんぽ', kind: '子ども向け' },
+  school: { name: '校歌', kind: '式典', up: [2, 0] }, sail: { name: '行進曲「ラ・マルセイエーズ」(フランス国歌)', kind: '本格', up: [1, 3] }, shop: { name: '荒城の月(滝廉太郎)', kind: '懐かしい', up: [0, 4] },
+  rocket: { name: 'リパブリック讃歌(アメリカの歌)', kind: 'ポップ', up: [1, 4] }, saints: { name: '聖者の行進', kind: 'ポップ', up: [1, 3] }, jingle: { name: 'ジングルベル', kind: 'ポップ', up: [1, 2] }, furusato: { name: 'ふるさと', kind: '懐かしい', up: [0, 2] }, hotaru: { name: '蛍の光', kind: '式典', up: [2, 0] }, kirakira: { name: 'きらきら星', kind: '子ども向け', up: [2, 1] }, forest: { name: 'アルプス一万尺(ヤンキー・ドゥードゥル)', kind: '子ども向け', up: [3, 1] }, star: { name: 'エンターテイナー(ジョプリン)', kind: 'ポップ', up: [1, 3] },
+  takara: { name: '宝の地図', kind: 'ポップ', up: [3, 4] }, ramen: { name: 'サインズ・オブ・ラブ', kind: 'ポップ', up: [4, 1] }, sanpo: { name: 'おさんぽ', kind: '子ども向け', up: [1, 0] },
 };
 const at = (m, w) => ((m + 8) % 12) * 4 + w - 1;
 export const WHEN = { join: at(4, 3), song: at(5, 1), team: at(6, 4), camp: at(7, 3), leader: at(11, 1), plan: at(11, 1), ens: at(11, 3), concert: at(3, 3), fall: at(9, 1), autumn: at(10, 1) };
