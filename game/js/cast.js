@@ -8,6 +8,7 @@ export const CAST = {
   momoi: { id: 'momoi', name: '小中学校の先生 桃井 まどか', hair: '#7b4b3a', style: 'pony', eye: '#7a4f3a', top: '#f2c14e', tie: '#fffaf2', ribbon: '#e98a7a' },
   pro: { id: 'pro', name: 'プロ奏者 神崎 玲', hair: '#2f2b38', style: 'long', eye: '#6b5a8c', top: '#2f2b38', tie: '#c9a24a' },
   rival: { id: 'rival', name: '北嶺高校の部長 氷室 透', hair: '#4b5a78', style: 'short', front: 'side', eye: '#4f7a9c', top: '#38436b', tie: '#c9ced9', man: true },
+  board: { id: 'board', name: '教育長 朝倉 澄江', hair: '#4a4a50', style: 'bob', eye: '#6b4a3a', top: '#38436b', tie: '#fffaf2' },
   captain: { id: 'captain', name: '野球部の主将 大河内 剛', hair: '#2f2a2a', style: 'short', eye: '#5b3f2e', top: '#fffaf2', tie: '#38436b', man: true },
 };
 // 依頼主のせりふ。ask:依頼 yes:引き受けた no:断った good/bad:本番のあと
