@@ -219,3 +219,4 @@ dialog .confetti{position:fixed}
 #sum button s{grid-column:2/-1}#sum button q{grid-column:3;grid-row:1;quotes:none;font-size:12px;font-weight:700;color:var(--red);white-space:nowrap}
 #split button{min-height:38px!important;padding:3px 4px!important}#split b{font-size:13px!important}
 #cmds .again{grid-column:1/-1;min-height:40px;font-size:15px;display:flex;justify-content:center;align-items:baseline;gap:8px;background:#fff3c9}#cmds .again small{display:inline}
+#cmds u{display:block;text-decoration:none;font-size:11.5px;font-weight:900;border-radius:8px;margin:2px 2px 0;padding:1px 2px;line-height:1.25}#cmds u.good{background:#2f8f5a;color:#fff}#cmds u.warn{background:#fbdcd4;color:#b3311c}

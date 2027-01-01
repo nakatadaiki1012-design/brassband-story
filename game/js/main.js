@@ -212,7 +212,8 @@ const label = ([k, o]) => k === 'proPart' ? `${PARTS[o]}のレッスン` : ETC[k
 function drawCmds() {
   if (!S) return; const tired = Math.round(S.members.reduce((a, m) => a + m.tired, 0) / (S.members.length || 1)), b = X.band(S), low = b.indexOf(Math.min(...b)), n = acts().length;
   const sub = { ind: '一人一人を伸ばす', part: 'パートをそろえる', ens: '曲を仕上げる', even: '3つを同じだけ', rest: `今の疲れ ${tired}`, etc: n ? 'お金と人' : '今はできない' };
-  $('cmds').innerHTML = MENU.map(c => `<button type="button" data-c="${c.id}" aria-pressed="${c.id === cur}" ${c.id === 'etc' && !n ? 'disabled' : ''}>${c.name}<small>${sub[c.id]}</small></button>`).join('') + (S.lastCmd ? `<button type="button" data-c="again" class="again">先週と同じ練習で進める<small>${MENU.find(c => c.id === S.lastCmd).name}</small></button>` : '');
+  const fx = id => { const f = X.flow(S, id); return !f.text ? '' : f.bad ? `<u class="warn">効果${Math.round((1 - f.k) * 10)}割ダウン</u>` : `<u class="good">効果${Math.round((f.k - 1) * 10)}割アップ</u>`; };
+  $('cmds').innerHTML = MENU.map(c => `<button type="button" data-c="${c.id}" aria-pressed="${c.id === cur}" ${c.id === 'etc' && !n ? 'disabled' : ''}>${c.name}<small>${sub[c.id]}</small>${fx(c.id)}</button>`).join('') + (S.lastCmd ? `<button type="button" data-c="again" class="again">先週と同じ練習で進める<small>${MENU.find(c => c.id === S.lastCmd).name}</small></button>` : '');
 }
 function open(id, quick) { cur = id; act = 0; edit = false; si = quick ? seq().length : 0; step = si < seq().length ? 'pick' : 'ok'; if (step === 'pick' && cur !== 'etc') tab = seq()[si]; $('plan').hidden = !id; $('issue').hidden = !!id; document.body.classList.toggle('planning', !!id); document.querySelectorAll('#cmds button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === id)); if (id) drawPlan(); }
 const job = () => cur === 'etc' ? acts()[act] : [cur];
@@ -553,8 +554,8 @@ async function planMarch() {
   if (go) { X.marchEnter(S); toast('マーチングコンテストに出場する\n「その他」にマーチング練習が出た', 3200); }
 }
 async function marchContest() {
-  const c = X.marchNext(S), i = S.march.results.length, place = i ? 'harbor' : 'gym', p = lim(25 + S.march.prep * .45 + S.unity * .3); let extra = 0;
-  stage(place, X.active(S), false, { fill: i ? .9 : .6, who: 'rival', title: c.name }); toast(`${c.name}の会場\n${i ? '全国の強豪が集まるアリーナ' : '県の体育館'}`, 2600 / speed); V.setMode('rest'); await wait(2200);
+  const c = X.marchNext(S), i = S.march.results.length, place = 'arena', p = lim(25 + S.march.prep * .45 + S.unity * .3); let extra = 0;
+  stage(place, X.active(S), false, { fill: i ? .92 : .6, big: !!i }); toast(`${c.name}の会場\n${i ? '全国の強豪が集まるアリーナ' : '県の体育館'}`, 2600 / speed); V.setMode('rest'); await wait(2200);
   await talk([[L(), 'serious', `先生、いよいよです。\n${S.march.prep < 50 ? '隊形、まだ不安なところがあります……。' : '足も音も、そろえてきます。'}`], [SENSEI, 'serious', '(見せ場は、隊形が大きく変わるところ)', [{ t: `大きく動いて、見せ場を作る(成功 ${p}%)`, do: async () => { const v = await cue('隊形変換の合図', p); extra = v === 'hit' ? 3 + (cue.great ? 1 : 0) : v === 'near' ? 1 : -3; return [[SENSEI, v === 'miss' ? 'sad' : 'smile', v === 'hit' ? '(列が、1本の線みたいにそろった!)' : v === 'near' ? '(少し乱れたけれど、立て直したわ)' : '(列がくずれた……。音で取り返して)']]; } }, { t: '安全な動きで、音を大切に', do: () => (extra = 1, [[SENSEI, 'normal', '(落ち着いているわ。音がよく出ている)']]) }]]]);
   V.setMode('march'); toast(`演技中\n${c.name}`, 2400 / speed); await show(fitSec(sound('k1', place, S.march.prep, undefined, 1, true), 12)); A.stop(1.2); V.setMode('rest');
   const sc = X.marchScore(S, extra); await ovation(sc.score >= c.line ? 80 : sc.score); A.roll(1.9); toast(`${c.name} 結果発表\nわたしたちの演技は……`, 2100); await wait(2100 * Math.min(1, speed));

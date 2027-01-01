@@ -2,7 +2,7 @@
 import * as T from '../vendor/three.module.min.js';
 import { buildRoom, stand } from './room.js';
 import { buildPark } from './park.js';
-import { buildYard, buildCamp, buildRooms } from './stage.js';
+import { buildYard, buildCamp, buildRooms, buildArena } from './stage.js';
 import { buildHall, isHall } from './hall.js';
 import { buildBand, depth } from './band.js';
 export const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -36,10 +36,10 @@ export const getTime = () => evening;
 export function setScene(where, roster, o = {}) {
   spotM = null; sp = 0; mark.visible = ring.visible = halo.visible = false; glow.intensity = 0;
   if (Array.isArray(roster)) roster = roster.slice(0, 56); shot = 'front'; room?.shot?.(shot); const far = where === 'park' ? depth(roster) : 0; if (far) stand();
-  const key = where === 'room' ? 'room' + (Array.isArray(roster) ? (roster.length > 34 ? 2 : roster.length > 20 ? 1 : 0) + '-' + Math.min(12, o.trophies || 0) + '-' + Math.min(9, o.grow || 0) : '2-6-0') : where + (far || '') + (isHall(where) ? JSON.stringify(o.hall || 0) + (roster.length > 13) : '');
-  if (key !== place) { if (room) { scene.remove(room.group); room.dispose(); } place = key; room = isHall(where) ? buildHall(where, { n: roster.length, ...o.hall }) : where === 'park' ? buildPark(far) : YARDS.includes(where) ? buildYard(where) : where === 'camp' ? buildCamp() : where === 'rooms' ? buildRooms() : buildRoom(+key[4], +key.split('-')[1], +key.split('-')[2]); scene.add(room.group); push = room.hall && !still ? 1 : 0; light(); }
+  const key = where === 'room' ? 'room' + (Array.isArray(roster) ? (roster.length > 34 ? 2 : roster.length > 20 ? 1 : 0) + '-' + Math.min(12, o.trophies || 0) + '-' + Math.min(9, o.grow || 0) : '2-6-0') : where + (far || '') + (where === 'arena' && o.hall?.big ? 'big' : '') + (isHall(where) ? JSON.stringify(o.hall || 0) + (roster.length > 13) : '');
+  if (key !== place) { if (room) { scene.remove(room.group); room.dispose(); } place = key; room = isHall(where) ? buildHall(where, { n: roster.length, ...o.hall }) : where === 'park' ? buildPark(far) : where === 'arena' ? buildArena(o.hall) : YARDS.includes(where) ? buildYard(where) : where === 'camp' ? buildCamp() : where === 'rooms' ? buildRooms() : buildRoom(+key[4], +key.split('-')[1], +key.split('-')[2]); scene.add(room.group); push = room.hall && !still ? 1 : 0; light(); }
   if (band) { scene.remove(band.group); band.dispose(); }
-  const how = { park: where === 'park', winter: !!o.winter, aide: where === 'room' && !o.solo, walk: where === 'room', rooms: where === 'rooms' }; band = Array.isArray(roster) ? buildBand(roster.length, roster, how) : buildBand(roster, null, how); size = Array.isArray(roster) ? roster.length : roster; scene.add(band.group); if (o.solo) band.teacher.root.scale.setScalar(0); fit();
+  const how = { park: where === 'park', winter: !!o.winter, aide: where === 'room' && !o.solo, walk: where === 'room', rooms: where === 'rooms', march: where === 'arena' }; band = Array.isArray(roster) ? buildBand(roster.length, roster, how) : buildBand(roster, null, how); size = Array.isArray(roster) ? roster.length : roster; scene.add(band.group); if (o.solo) band.teacher.root.scale.setScalar(0); fit();
 }
 export const setShot = s => { shot = s; if (room.hall && !still) push = .5; room.shot?.(s); fit(); }; // front:部員を正面から field:部員の後ろからグラウンドを見る
 export const park = () => room.park ? room : null;
@@ -56,7 +56,7 @@ function aim() {
 function aim0() {
   const w = innerWidth, h = innerHeight; cam.aspect = w / h; const tall = h > w * 1.2, field = room?.park && shot === 'field'; cam.fov = field ? (tall ? 42 : 36) : 26; const t = Math.tan(cam.fov * Math.PI / 360);
   if (room?.hall) return hallView(w, h, tall);
-  const wide = size < 12 ? 9.6 : size < 22 ? 11 : size < 41 ? 12.6 : 14.5, c = size < 12 ? .9 : size < 22 ? .4 : size < 41 ? -.6 : -1.4, d = Math.max(14 / (2 * t), wide / (2 * t * cam.aspect)) / view.zoom, yaw = Math.PI / 4 + view.yaw, pitch = room?.park ? (tall ? .5 : .44) : tall ? .76 : .68;
+  const wide = room?.arena ? 19 : size < 12 ? 9.6 : size < 22 ? 11 : size < 41 ? 12.6 : 14.5, c = room?.arena ? -.6 : size < 12 ? .9 : size < 22 ? .4 : size < 41 ? -.6 : -1.4, d = Math.max(14 / (2 * t), wide / (2 * t * cam.aspect)) / view.zoom, yaw = Math.PI / 4 + view.yaw, pitch = room?.park ? (tall ? .5 : .44) : tall ? .76 : .68;
   if (field) { const back = tall ? 25 : 19, q = back / Math.SQRT2; cam.position.set(c - q + view.yaw * 14, tall ? 20 : 15.5, c - q - view.yaw * 14); look(c + 15, tall ? 0 : -1, c + 15); scene.fog.near = 90; scene.fog.far = 190; cam.setViewOffset(w, h, 0, 0, w, h); return cam.updateProjectionMatrix(); }
   const z = sp * sp * (3 - 2 * sp), cx = c + (SP.x - c) * z, cz = c + (SP.z - c) * z, D = d / (1 + 1.7 * z);
   cam.position.set(cx + Math.sin(yaw) * Math.cos(pitch) * D, .4 + Math.sin(pitch) * D, cz + Math.cos(yaw) * Math.cos(pitch) * D); scene.fog.near = D + 18; scene.fog.far = D + 70;

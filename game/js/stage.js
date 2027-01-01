@@ -123,3 +123,24 @@ export function buildYard(kind = 'spring') {
   const air = { summer: { bg: '#1c2450', fog: '#1c2450', sun: '#ffd9a8', s: 1.55, sky: '#b9c4ff', land: '#8a6a5a', h: 1.05 }, xmas: { bg: '#1a2444', fog: '#1a2444', sun: '#ffe6c4', s: 1.5, sky: '#c4d4ff', land: '#8a90a8', h: 1.15 } }[kind];
   return { group: g, air, update(t, playing, still) { crowd.groups.forEach((e, i) => e.position.y = playing && !still ? Math.abs(Math.sin(t * 5 + i * Q)) * .07 : 0); }, dispose() { kill.forEach(e => e.dispose()); } };
 }
+
+/* マーチングの会場:広い板の床と、奥の2辺の観客席。big:全国大会(席が多く、横断幕が金色) */
+export function buildArena(o = {}) {
+  flat(); const a = [], add = (...x) => a.push(x), g = new T.Group(), kill = [], big = o.big, C = CENTER[0], R = Q / 2, lo = C - 15.5;
+  add(box(60, .1, 60), '#8a8f9c', [C, -.3, C]); add(box(33, .16, 33), '#e2b878', [C - 1, -.1, C - 1]);
+  for (let i = 0; i < 16; i++) add(box(33, .012, .05), '#d2a566', [C - 1, -.015, lo + 1 + i * 2.05]);
+  /* 床の線:隊形と同じ向き(ななめ)の長方形と、まん中の線 */
+  const F = [Math.SQRT1_2, Math.SQRT1_2], A = [Math.SQRT1_2, -Math.SQRT1_2], at = (u, v) => [C + u * A[0] + v * F[0], -.012, C + u * A[1] + v * F[1]];
+  for (const v of [-11.5, 1.5]) add(box(19, .02, .1), '#fffaf0', at(0, v), [0, R, 0]); for (const u of [-9.5, 9.5]) add(box(.1, .02, 13), '#fffaf0', at(u, -5), [0, R, 0]); add(box(.08, .02, 13), '#f3e3c2', at(0, -5), [0, R, 0]);
+  for (const u of [-4.75, 4.75]) for (const v of [-8.5, -1.5]) add(cyl(.12, .12, .02, 10), '#c4544a', at(u, v));
+  /* 観客席:奥の2辺に、段になって並ぶ */
+  const folk = [], rows = big ? 6 : 4, fill = o.fill ?? .7;
+  for (const side of [0, 1]) { for (let r = 0; r < rows; r++) { const d = lo - 1.2 - r * 1.05, y = .35 + r * .55, p = side ? [C - 1, y / 2 - .2, d] : [d, y / 2 - .2, C - 1]; add(box(side ? 33 : 1.05, y, side ? 1.05 : 33), r % 2 ? '#c9ccd6' : '#b8bcc8', p);
+      for (let i = 0; i < 26; i++) { const n = side * 1000 + r * 40 + i; if (rnd(n, 31) > fill) continue; const q = lo + 1.2 + i * 1.22 + rnd(n, 32) * .2, x = side ? q : d, z = side ? d : q; folk.push({ x, y: y - .2, z, r: side ? 0 : Q, pose: 'stand', ...guest(n, 'town') }); } }
+    const d = lo - 1.5 - rows * 1.05, h = big ? 9 : 7; add(box(side ? 35 : .4, h, side ? .4 : 35), big ? '#2f3a5c' : '#dfe6ea', side ? [C - 1, h / 2, d] : [d, h / 2, C - 1]);
+    for (let i = 0; i < 5; i++) { const q = lo + 3.5 + i * 6.5, col = big ? ['#e8b84a', '#fffaf0'][i % 2] : ['#e8503a', '#3d8fc9', '#58a55c', '#f0b429', '#8a6a9a'][i]; add(box(side ? 4.6 : .08, 1.1, side ? .08 : 4.6), col, side ? [q, h - 1.6, d + .26] : [d + .26, h - 1.6, q]); } }
+  folk.shadow = false; const crowd = buildCrowd(folk, toon); crowd.groups.forEach(e => g.add(e)); kill.push(crowd);
+  const m = new T.Mesh(merge(a), toon); m.castShadow = m.receiveShadow = true; g.add(m); kill.push(m.geometry);
+  const air = big ? { bg: '#1b2238', fog: '#1b2238', sun: '#fff0d6', s: 2.1, sky: '#e6ecff', land: '#8a7a6a', h: 1.2 } : { bg: '#d9e8ee', fog: '#d9e8ee', sun: '#fff3d8', s: 1.9, sky: '#ffffff', land: '#e2c39a', h: 1.45 };
+  return { group: g, air, arena: true, update(t, playing, still) { crowd.groups.forEach((e, i) => e.position.y = playing && !still ? Math.abs(Math.sin(t * 5 + i * Q)) * .05 : 0); }, dispose() { kill.forEach(e => e.dispose()); } };
+}

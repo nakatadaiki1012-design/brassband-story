@@ -91,8 +91,9 @@ const cache = {}, geo = k => cache[k] ||= GEO[k]();
 
 // バンドが使う半径(野球場で、応援の生徒と重ならないようにする)
 export const depth = list => { const s = seats(list), n = s.slice(0, 5).filter(r => r.length).length; return s[5].length ? RADIUS[Math.max(1, n - 1)] + 1.4 : RADIUS[Math.max(0, n - 1)]; };
-const MG = { x: 0, y: 0, z: 0, f: 0, set(h, t) { const row = Math.round(h.z * 1.2) % 2 ? 1 : -1; this.x = h.x + Math.sin(t * .55) * .8 * row; this.y = h.y; this.z = h.z + Math.sin(t * .275) * .25; this.f = h.f; return this; } };
-export function buildBand(count, roster, { park = false, winter = false, aide = false, walk = false, rooms = false } = {}) { // rooms:4つの小さな教室に、パートごとに分かれて入る // walk:練習に合わせて、部屋の中を歩いて並びを変える(音楽室だけ)
+/* マーチングの動き:四角い隊形のまま前後に進み、ときどき横に広がり、列が1つおきにずれる */
+const MG = { x: 0, y: 0, z: 0, f: 0, set(m, t) { const g = m.g; if (!g) { this.x = m.home.x; this.y = m.home.y; this.z = m.home.z; this.f = m.home.f; return this; } const open = Math.max(0, Math.sin(t * .28)) ** 2, u = g.u * (1 + open * .45) + (g.row % 2 ? 1 : -1) * Math.sin(t * .56) * .6 * (1 - open), v = g.v + Math.sin(t * .4) * 1.5 - g.row * open * .25; this.x = CENTER[0] + (u + v) * Math.SQRT1_2; this.z = CENTER[1] + (-u + v) * Math.SQRT1_2; this.y = 0; this.f = Math.PI / 4; return this; } };
+export function buildBand(count, roster, { park = false, winter = false, aide = false, walk = false, rooms = false, march = false } = {}) { // march:マーチング。全員が立ち、四角い隊形に並ぶ。椅子も譜面台もない // rooms:4つの小さな教室に、パートごとに分かれて入る // walk:練習に合わせて、部屋の中を歩いて並びを変える(音楽室だけ)
   const group = new T.Group(), pools = {}, members = [], zero = new T.Matrix4().makeScale(0, 0, 0);
   const use = (key, node, color = W, mat = toon, g = key) => { const p = pools[key] ||= { list: [], mat, g }; const it = { node, color, show: true }; p.list.push(it); return it; };
   const node = (parent, p = [0, 0, 0]) => { const n = new T.Object3D(); n.position.set(...p); parent?.add(n); return n; };
@@ -116,6 +117,7 @@ export function buildBand(count, roster, { park = false, winter = false, aide = 
 
   const toC = (x, z) => Math.atan2(CENTER[0] - x, CENTER[1] - z), toC0 = toC, W_ROOM = -7.5;
   const few = !!roster, spec = few ? seats(roster) : SEATS[count]; let i = 0, hero = null;
+  const MN = few ? roster.length : count, MC = Math.max(4, Math.ceil(Math.sqrt(MN) * 1.3)), grid = n => { const row = n / MC | 0, inRow = Math.min(MC, MN - row * MC), u = (n % MC - (inRow - 1) / 2) * 1.2, v = -2.6 - row * 1.25; return { u, v, row, x: CENTER[0] + (u + v) * Math.SQRT1_2, z: CENTER[1] + (-u + v) * Math.SQRT1_2 }; };
   // 一人ずつのちがい:背の高さ、目の形、めがねや髪かざり、上着
   const extra = (id, girl, grade) => { const h = rnd(id, 1), c = rnd(id, 2), w = rnd(id, 3);
     return { eyes: girl ? [2, 0, 1][id % 3] : [0, 1, 1][id % 3], scale: .93 + (grade || 1 + id % 3) * .028 + rnd(id, 4) * .07, wear: h < .13 ? ['glasses', ['#3a3340', '#8a3d3d', '#3d5a80'][id % 3]] : girl && h < .3 ? ['pin', ['#ffd34d', '#f59ab5', '#7fc4e8'][id % 3]] : girl && h < .38 ? ['hband', ['#e8503a', '#fffaf2', '#3d8fc9'][id % 3]] : null,
@@ -127,21 +129,22 @@ export function buildBand(count, roster, { park = false, winter = false, aide = 
     const n = row.length, rad = RADIUS[r], sp = Math.min(SPAN, (n - 1) * 1.32 / rad / 2), th = Math.PI * 1.25 - sp + (n > 1 ? k * 2 * sp / (n - 1) : 0); // 客席から見て左(下手)から右(上手)へ並ぶ。チューバは右の端
     const pv = -(k - (n - 1) / 2) * Math.min(1.15, 16 / Math.max(1, n - 1)), x = park ? CENTER[0] + (-rad - pv) * Math.SQRT1_2 : CENTER[0] + Math.cos(th) * rad, z = park ? CENTER[1] + (-rad + pv) * Math.SQRT1_2 : CENTER[1] + Math.sin(th) * rad, inst = CODE[ch]; /* 野球場は、まっすぐな段に横一列で並ぶ */ let look = who ? lookFor(who) : lookOf(id);
     const isHero = who ? who.hero : !hero && inst === 'trumpet'; if (isHero) look = { ...look, hair: '#b5623a', style: 'pony', skirt: true, tie: '#e8503a', ribbon: '#ffd34d', name: '水野 ひなた', id: 'hinata', eyes: 2, wear: null };
-    const m = person({ x, z, y: RISER(rad), face: park ? Math.PI / 4 : toC(x, z), inst, i: i++, look, standing: inst === 'cbass' }); m.data = who; if (isHero) hero = m;
-    const s = node(world, [x + Math.sin(m.face) * .82, RISER(rad - .82), z + Math.cos(m.face) * .82]); s.rotation.y = m.face; if (!park && !rooms) use('music', s);
+    const G = march ? grid(i) : null, m = person(G ? { x: G.x, z: G.z, y: 0, face: Math.PI / 4, inst, i: i++, look, standing: true } : { x, z, y: RISER(rad), face: park ? Math.PI / 4 : toC(x, z), inst, i: i++, look, standing: inst === 'cbass' }); m.data = who; m.g = G; if (isHero) hero = m;
+    const s = node(world, [x + Math.sin(m.face) * .82, RISER(rad - .82), z + Math.cos(m.face) * .82]); s.rotation.y = m.face; if (!park && !rooms && !march) use('music', s);
   }));
   const pr = few ? RADIUS[Math.max(1, spec.slice(0, 5).filter(r => r.length).length - 1)] + 1.4 : count === 24 ? 6.7 : count === 40 ? 8 : 9.1, pn = few ? spec[5].length : spec[5], kit = few ? ['snare', 'bass', 'timpani', 'marimba', 'snare', 'timpani', 'marimba', 'bass'] : ['timpani', 'timpani', 'snare', 'bass', 'marimba', 'timpani', 'snare', 'bass'];
   for (let k = 0; k < pn; k++) {
     const sp = Math.min(.62, (pn - 1) * 1.45 / pr / 2), th = Math.PI * 1.25 - (pn < 7 ? .36 : .2) - sp + (pn > 1 ? k * 2 * sp / (pn - 1) : 0), x = rooms ? ROOMS.low[0] + (k - (pn - 1) / 2) * Math.min(1.15, 5.4 / pn) : park ? CENTER[0] + (-pr - (2.5 - (k - (pn - 1) / 2) * 1.4)) * Math.SQRT1_2 : CENTER[0] + Math.cos(th) * pr, z = rooms ? W_ROOM + 1.15 : park ? CENTER[1] + (-pr + (2.5 - (k - (pn - 1) / 2) * 1.4)) * Math.SQRT1_2 : CENTER[1] + Math.sin(th) * pr, toC = rooms ? () => 0 : park ? () => Math.PI / 4 : toC0;
+    if (march) { const G = grid(i), m = person({ x: G.x, z: G.z, y: 0, face: Math.PI / 4, inst: 'sticks', i: i++, look: { ...(few ? lookFor(spec[5][k][1]) : lookOf(i)), skirt: false }, standing: true }); m.data = few ? spec[5][k][1] : null; m.g = G; continue; }
     person({ x, z, y: RISER(pr - .5), face: toC(x, z), inst: 'sticks', i: i++, look: { ...(few ? lookFor(spec[5][k][1]) : lookOf(i)), skirt: false }, standing: true }).data = few ? spec[5][k][1] : null;
     const d = node(world, [x + Math.sin(toC(x, z)) * .74, RISER(pr - .74), z + Math.cos(toC(x, z)) * .74]); d.rotation.y = toC(x, z) + (kit[k] === 'bass' ? .4 : 0); d.scale.setScalar(.85); use('d_' + kit[k % 8], d);
   }
   // 弱小のうちは、使われていない椅子がならぶ
-  if (few && !park && !rooms && roster.length < 13) for (const a of [.42, .6, .78, .96]) { const th = Math.PI * 1.25 + a, r = pr, x = CENTER[0] + Math.cos(th) * r, z = CENTER[1] + Math.sin(th) * r, n = node(world, [x, 0, z]); n.rotation.y = toC(x, z) + a; use('chair', n); }
+  if (few && !park && !rooms && !march && roster.length < 13) for (const a of [.42, .6, .78, .96]) { const th = Math.PI * 1.25 + a, r = pr, x = CENTER[0] + Math.cos(th) * r, z = CENTER[1] + Math.sin(th) * r, n = node(world, [x, 0, z]); n.rotation.y = toC(x, z) + a; use('chair', n); }
   // 顧問
-  const teacher = person({ x: CENTER[0], z: CENTER[1], y: .24, face: -Math.PI * .75, inst: null, i: 99, standing: true, look: { hair: '#a8764f', style: 'bob', top: '#e98585', bottom: '#4a4050', tie: '#fffaf2', scale: 1.2, eyes: 2, name: '宇佐美先生', id: 'teacher' } });
+  const teacher = person({ x: CENTER[0], z: CENTER[1], y: march ? 0 : .24, face: -Math.PI * .75, inst: null, i: 99, standing: true, look: { hair: '#a8764f', style: 'bob', top: '#e98585', bottom: '#4a4050', tie: '#fffaf2', scale: 1.2, eyes: 2, name: '宇佐美先生', id: 'teacher' } });
   teacher.part = '顧問'; teacher.baton = node(teacher.hip); use('baton', teacher.baton);
-  { const s = node(world, [CENTER[0] - .62, 0, CENTER[1] - .62]); s.rotation.y = -Math.PI * .75; s.scale.setScalar(1.15); if (!park && !rooms) use('music', s); }
+  { const s = node(world, [CENTER[0] - .62, 0, CENTER[1] - .62]); s.rotation.y = -Math.PI * .75; s.scale.setScalar(1.15); if (!park && !rooms && !march) use('music', s); }
 
   // 副顧問は、ピアノのそばで見守る
   if (aide) { const m = person({ x: 2.3, z: -6.2, face: toC(2.3, -6.2), inst: null, i: 98, standing: true, look: { hair: '#2b2a33', style: 'short', top: '#8e9aab', bottom: '#6b7686', tie: '#e0a52e', scale: 1.2, eyes: 1, wear: ['glasses', '#3a3340'], name: '桐島先生', id: 'usami' } }); m.aide = true; m.part = '副顧問'; }
@@ -202,12 +205,12 @@ export function buildBand(count, roster, { park = false, winter = false, aide = 
       m.play = lerp(m.play, on ? 1 : 0, Math.min(1, dt * 5));
       const slump = tr > 60 || gloomy ? .16 + s * .12 : 0, off = s * 1.1;
       let sx = 0, sz = 0, hop = 0, hx = 0, hy = 0;
-      { const g = m === teacher ? (fz && (rooms ? fz[0] !== ROOMS.wood[0] || fz[1] !== ROOMS.wood[1] : fz[0] !== CENTER[0]) ? { x: fz[0], y: floorY(fz[0], fz[1]), z: fz[1], f: m.home.f } : m.home) : marching && !still ? MG.set(m.home, t) : m.roam || m[lay] || m.home, p = m.root.position, dx = g.x - p.x, dz = g.z - p.z, far = Math.hypot(dx, dz), w = still || far < .02 ? 1 : m.roam || m.back ? Math.min(1, dt * 1.5 / far) : Math.min(1, dt * 3.4 + dt * 1.2 / far); if (m.back && far < .05) m.back = false; /* 歩いて移動する */
+      { const g = m === teacher ? (fz && (rooms ? fz[0] !== ROOMS.wood[0] || fz[1] !== ROOMS.wood[1] : fz[0] !== CENTER[0]) ? { x: fz[0], y: floorY(fz[0], fz[1]), z: fz[1], f: m.home.f } : m.home) : marching && !still ? MG.set(m, t) : m.roam || m[lay] || m.home, p = m.root.position, dx = g.x - p.x, dz = g.z - p.z, far = Math.hypot(dx, dz), w = still || far < .02 ? 1 : m.roam || m.back ? Math.min(1, dt * 1.5 / far) : Math.min(1, dt * 3.4 + dt * 1.2 / far); if (m.back && far < .05) m.back = false; /* 歩いて移動する */
         let vx = dx, vz = dz; /* うろうろ中は、ほかの人をよけて回りこむ。しばらく進めないときだけ、すり抜ける */
         if ((m.roam || m.back) && far > .3 && !still) { const ux = dx / far, uz = dz / far; let ax = 0, az = 0; if (!m.chk || t > m.chk) { if (m.chk && m.was - far < .25) m.ghost = t + 1.6; m.chk = t + 1.2; m.was = far; }
           if (!(t < m.ghost)) for (const o of members) { if (o === m || !o.root.scale.x) continue; const q = o.root.position, ox = q.x - p.x, oz = q.z - p.z, d = Math.hypot(ox, oz); if (d > .95 || d < .001 || d > far || ox * ux + oz * uz < -.15) continue; const k = (.95 - d) / .95, c = ux * oz - uz * ox, sd = c > .02 ? 1 : c < -.02 ? -1 : s > .5 ? 1 : -1; ax += -ox / d * k * 1.3 + uz * sd * k * 1.5; az += -oz / d * k * 1.3 - ux * sd * k * 1.5; }
           const nx = ux + ax, nz = uz + az, n = Math.hypot(nx, nz) || 1, step = Math.min(far, dt * 1.5); vx = nx / n; vz = nz / n; p.x += vx * step; p.z += vz * step; p.y += (floorY(p.x, p.z) - p.y) * Math.min(1, dt * 8); }
-        else if (far > .0005 || Math.abs(g.y - p.y) > .0005) { p.x += dx * w; p.z += dz * w; p.y += (g.y - p.y) * w; } const want = far > .25 ? Math.atan2(vx, vz) : g.f; let da = want - m.root.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); m.root.rotation.y += da * (still ? 1 : Math.min(1, dt * 7)); if (far > .25) hop = Math.abs(Math.sin(t * 9 + s * 20)) * .07; else if (m.chat) hop = Math.max(0, Math.sin(t * 5 + s * 30)) * .04; /* おしゃべり中は小さくはずむ */ }
+        else if (far > .0005 || Math.abs(g.y - p.y) > .0005) { p.x += dx * w; p.z += dz * w; p.y += (g.y - p.y) * w; } const want = far > .25 && !marching ? Math.atan2(vx, vz) : g.f; let da = want - m.root.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); m.root.rotation.y += da * (still ? 1 : Math.min(1, dt * 7)); if (far > .25) hop = Math.abs(Math.sin(t * 9 + s * 20)) * .07; else if (m.chat) hop = Math.max(0, Math.sin(t * 5 + s * 30)) * .04; /* おしゃべり中は小さくはずむ */ }
       if (mode === 'ensemble') { sx = Math.sin(beat / 2 + off) * .06; sz = Math.sin(beat / 4 + off) * .07; }
       else if (mode === 'tone') sx = Math.sin(t * 1.5) * .045; else if (mode === 'solo') sx = Math.sin(t * 1.4 + off * 5) * .05;
       else if (mode === 'sing') { sz = Math.sin(t * 2.4 + off * .5) * .1; hx = -.12; }
