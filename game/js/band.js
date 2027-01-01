@@ -99,11 +99,12 @@ const SHAPES = (() => { const C = [0, -6.2], ring = (n, f) => Array.from({ lengt
     ring(48, a => [C[0] + 16 * Math.sin(a) ** 3 * .3, C[1] - .6 - (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * .3]),
     ring(10, a => { const k = Math.round(a / (Math.PI * 2) * 10), r = k % 2 ? 2.3 : 5.4; return [C[0] + Math.sin(a) * r, C[1] - Math.cos(a) * r]; })]; })();
 const along = (line, n) => { const seg = line.slice(1).map((p, i) => Math.hypot(p[0] - line[i][0], p[1] - line[i][1])), total = seg.reduce((a, c) => a + c, 0), shut = Math.hypot(line[0][0] - line.at(-1)[0], line[0][1] - line.at(-1)[1]) < .01; return Array.from({ length: n }, (_, k) => { let d = (shut ? k / n : n > 1 ? k / (n - 1) : .5) * total, i = 0; while (i < seg.length - 1 && d > seg[i]) d -= seg[i++]; const f = seg[i] ? Math.min(1, d / seg[i]) : 0; return [line[i][0] + (line[i + 1][0] - line[i][0]) * f, line[i][1] + (line[i + 1][1] - line[i][1]) * f]; }); };
-const MG = { x: 0, y: 0, z: 0, f: 0, n: 0, t0: 0, last: -9, cache: {}, set(m, t) { const g = m.g; if (!g) { this.x = m.home.x; this.y = m.home.y; this.z = m.home.z; this.f = m.home.f; return this; }
+const MG = { x: 0, y: 0, z: 0, f: 0, n: 0, t0: 0, last: -9, cache: {}, mess: 0, /* mess:仕上がりが低いほど大きい。列からはみ出し、ふらつく */ set(m, t) { const g = m.g; if (!g) { this.x = m.home.x; this.y = m.home.y; this.z = m.home.z; this.f = m.home.f; return this; }
   if (t - this.last > 1.5) this.t0 = t; this.last = t; const T0 = t - this.t0, k = Math.floor(T0 / 4) % SHAPES.length, line = SHAPES[k]; let u, v;
   if (!line) { u = g.u + (g.row % 2 ? 1 : -1) * Math.sin(T0 * 1.57) * .6; v = g.v + Math.sin(T0 * .785) * 1.2; }
   else { const P = this.cache[k + '-' + this.n] ||= along(line, this.n), p = P[g.n % P.length]; u = p[0]; v = p[1]; }
-  this.x = CENTER[0] + (u + v) * Math.SQRT1_2; this.z = CENTER[1] + (-u + v) * Math.SQRT1_2; this.y = 0; this.f = Math.PI / 4; return this; } };
+  if (this.mess > 0) { const s = m.seed, q = (m.i * 37 % 11) / 11, k = this.mess * (s > .55 || this.mess > .6 ? 1 : .35); u += k * ((q - .5) * 1.5 + Math.sin(t * 1.1 + s * 40) * .55); v += k * ((s - .5) * 1.5 + Math.cos(t * .8 + q * 23) * .55); }
+  this.x = CENTER[0] + (u + v) * Math.SQRT1_2; this.z = CENTER[1] + (-u + v) * Math.SQRT1_2; this.y = 0; this.f = Math.PI / 4 + (this.mess > 0 ? this.mess * Math.sin(t * 1.3 + m.seed * 30) * .5 : 0); return this; } };
 export function buildBand(count, roster, { park = false, winter = false, aide = false, walk = false, rooms = false, march = false } = {}) { // march:マーチング。全員が立ち、四角い隊形に並ぶ。椅子も譜面台もない // rooms:4つの小さな教室に、パートごとに分かれて入る // walk:練習に合わせて、部屋の中を歩いて並びを変える(音楽室だけ)
   const group = new T.Group(), pools = {}, members = [], zero = new T.Matrix4().makeScale(0, 0, 0);
   const use = (key, node, color = W, mat = toon, g = key) => { const p = pools[key] ||= { list: [], mat, g }; const it = { node, color, show: true }; p.list.push(it); return it; };
@@ -199,6 +200,7 @@ export function buildBand(count, roster, { park = false, winter = false, aide = 
 
   // mode: ensemble(合奏) tone(基礎) part(パート練習) sing(歌う) rest(休み) idle
   function update(t, dt, { mode, tired, mood, still, focus, hold }) {
+    if (mode === 'march') { MG.mess = typeof focus === 'number' ? Math.max(0, Math.min(1, (85 - focus) / 70)) : 0; focus = null; }
     const k = still ? 0 : 1, beat = t * Math.PI * 2 * 1.6, lay = rooms ? (mode === 'solo' ? 'solo' : 'home') : !walk ? 'home' : mode === 'solo' ? 'solo' : mode === 'part' ? 'split' : 'home', fz = (lay === 'split' || rooms && mode === 'part') && focus && members.find(x => (x.inst === CODE[focus] || focus === 'p' && x.inst === 'sticks') && x.zone)?.zone;
     const roamOK = walk && mode === 'idle' && !still && ROAM.length, cap = Math.min(5, Math.max(2, members.length / 6 | 0));
     for (const m of members) {

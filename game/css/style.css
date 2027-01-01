@@ -257,3 +257,4 @@ body:not(.dev) .devonly{display:none!important}.devhead{background:var(--ink);co
 .cert h2{font-size:30px;letter-spacing:.4em;margin:0 0 10px;padding-left:.4em;color:#8a6a1c}.cert .to{margin:0 0 8px;font-size:14px}.cert .to b{font-size:20px}
 .cert .rank{margin:6px 0;font-size:30px;font-weight:900;color:var(--red)}.cert .rank small{display:block;font-size:14px;color:var(--ink)}
 .cert .say{font-size:14px;text-align:left;margin:8px 0}.cert .list{text-align:left;font-size:14px}.cert .sign{text-align:right;font-size:13px;font-weight:700;margin:10px 0 0}.cert .note{font-size:12px;color:#8a7a82;margin:6px 0 0}
+#cmds button[hidden]{display:none}#cmds button{min-height:58px}#opts.focus{grid-template-columns:1fr 1fr}#opts.focus button{min-height:64px;padding:8px 10px}#opts.focus button b{font-size:16px;white-space:normal}
