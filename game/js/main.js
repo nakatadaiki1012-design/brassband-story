@@ -75,6 +75,7 @@ const TIPS = [
   ['save', () => !S.concert && S.w >= WHEN.plan - 8 && S.w < WHEN.plan && S.money < 100000 + truck(S.members.length), () => [`11月に、定期演奏会の予約があるよ。\n公民館なら、予約と当日で\n合わせて約${Math.round((100000 + truck(S.members.length)) / 10000)}万円かかるんだ。`, '今のお金だと、少し足りない。\n上の「お金」で、自由に使える分を\n確かめておこう。']],
   ['gearwall', () => S.song && nextContest() && nextContest().w - S.w <= 8 && X.gearGap(S) > .3, () => [`${nextContest().name}では、\n楽器そのものの響きも聴かれるよ。\n今の楽器だと、少し差がつきそうだ。`, '上の「お金」で、\n人数の多いパートから\n楽器を買いかえていこう。']],
   ['prowall', () => X.walled(S) >= 3 && S.w > WHEN.join + 2, () => ['力のある部員が増えてきたね。\nここから先は、先生だけの指導だと\n伸びが半分になってしまうんだ。', '「その他」でプロの講師を呼ぶか、\n夏の合宿をすると、\nその年はまた伸びるようになるよ。']],
+  ['camp', () => !S.camp && S.w >= WHEN.team - 3 && S.w < WHEN.team && S.money >= 2000 * S.members.length, () => [`もうすぐ、夏の合宿の計画だよ。\n学校に泊まる合宿なら、\n${Math.round(2000 * S.members.length / 1000) / 10}万円でできるんだ。`, '安い合宿でも、曲の仕上がりは\n大きく上がるよ。\n毎年つづけたいね。']],
   ['money', () => S.money < 60000 && !S.slack, () => ['部のお金が心細いね。\n「その他」のバザーを1週だけ。\n続けると練習不足になるよ。', '大会のトラック代は\n大きな出費なんだ。\n上の「お金」で確かめてね。']],
   ['unity', () => S.unity < 35 && S.w > WHEN.join + 3, () => ['音のまとまりが、\nもう一歩だね。', '「パート」の中の分奏か、\n「合奏」の基礎合奏で\n音をそろえよう。']],
   ['ens', () => X.ensNext(S) && S.ens.prep < 60, () => ['アンサンブルは、\n指揮者のいない少人数だよ。', '「パート」の中身を\n「アンサンブル」にすると、\n仕上がりが伸びるんだ。']],
@@ -543,7 +544,7 @@ async function chooseTeam() {
   const out = X.setTeam(S, how), m = out.sort((a, b) => b.grade - a.grade)[0]; if (m) await talk([[person(m), 'sad', '名前、呼ばれませんでした……。'], [SENSEI, 'normal', 'あなたの音が必要な場所は、ほかにもあります。\n秋の演奏会、中心をお願いできるかしら。'], [person(m), 'serious', '……はい。次は、必ず。']]);
 }
 async function planCamp() {
-  const n = S.members.length; S.camp = await sheet(`<h2>夏の合宿を計画する</h2><p>7月3週に合宿ができます。大きく伸びますが、疲れもたまります。地区大会はその翌週です。</p>${list([['部のお金', yen(S.money)], ['自由に使えるお金(大会と定期演奏会の分をのぞく)', yen(Math.round(X.free(S) / 1000) * 1000)]])}`, [...CAMPS.map((c, i) => c && { t: c.name, sub: `${c.text} ${yen(c.yen * n)}${c.yen * n > X.free(S) && c.yen * n <= S.money ? '。定期演奏会や大会の分に食いこむ' : ''}`, v: i, off: c.yen * n > S.money }).filter(Boolean).reverse(), { t: '合宿はしない', sub: 'いつもどおり学校で練習', v: 0 }]);
+  const n = S.members.length; S.camp = await sheet(`<h2>夏の合宿を計画する</h2><p>7月3週に合宿ができます。大きく伸びますが、疲れもたまります。地区大会はその翌週です。</p><p><b>学校に泊まる合宿でも、曲の仕上がりは大きく上がります。</b>毎年つづけると、大会で差がつきます。</p>${list([['部のお金', yen(S.money)], ['自由に使えるお金(大会と定期演奏会の分をのぞく)', yen(Math.round(X.free(S) / 1000) * 1000)]])}`, [...CAMPS.map((c, i) => c && { t: c.name, sub: `${c.text} ${yen(c.yen * n)}${c.yen * n > X.free(S) && c.yen * n <= S.money ? '。定期演奏会や大会の分に食いこむ' : ''}`, v: i, off: c.yen * n > S.money }).filter(Boolean).reverse(), { t: '合宿はしない', sub: 'いつもどおり学校で練習', v: 0 }]);
 }
 async function enterEns() {
   const l = X.ensTeams(S); if (!l.length || S.money < 15000) return;
