@@ -293,6 +293,7 @@ body:not(.dev) .devonly{display:none!important}.devhead{background:var(--ink);co
 #credits .yr{margin-bottom:14px}#credits .yr b{display:inline-block;margin-right:.6em;color:#ffd98a}
 #credits .names{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:12px 8px;font-size:clamp(14px,4vw,18px)}
 #credits .list{text-align:left}#credits .list li{border-color:#fff3;color:inherit}#credits .who{margin-bottom:14px}
-#credits .fin{margin-bottom:0;padding:10px 0}#credits .fin p{font-size:clamp(17px,5vw,24px);line-height:1.8}
+#credits .fin{margin-bottom:0;margin-top:34vh;padding:10px 0}#credits .fin p{font-size:clamp(17px,5vw,24px);line-height:1.8}
 #credits .skip{position:absolute;right:10px;bottom:10px;background:#0000;border:2px solid #fff6;color:#fff9;border-radius:999px;padding:6px 14px;font:inherit;font-size:12px;box-shadow:none}
-@media (min-aspect-ratio:1/1){#credits{--wx:4vw;--wy:14vh;--ww:46vw;--wh:64vh}.credits #view{transform:translateX(-23vw) translateY(-4vh)}#credits .cap{top:calc(var(--wy) + var(--wh) + 12px);right:50vw;left:4vw}#credits .roll{left:52vw;top:0}}
+@media (min-aspect-ratio:1/1){#credits{--wx:4vw;--wy:14vh;--ww:46vw;--wh:64vh}.credits #view{transform:translateX(-23vw) translateY(-4vh)}#credits .cap{top:calc(var(--wy) + var(--wh) + 12px);right:50vw;left:4vw}#credits .roll{left:52vw;top:0}#credits .fin{margin-top:56vh}}
+#credits .fin h2{white-space:nowrap;font-size:clamp(20px,min(7.4vw,3.6vw + 10px),38px)}
