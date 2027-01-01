@@ -856,9 +856,13 @@ const playedIn = d => !!d && (d.w > 0 || d.y > 1 || !!d.done?.story), played = (
 const slotLine = d => `${d.y}年目 ${X.weekName(Math.min(47, d.w))}`, slotSub = d => `部員${d.members.length}人 お金${yen(d.money)}${d.over ? ' 賞状あり' : ''}${d.cheat ? ' 実験' : ''}`;
 function title() {
   const el = $('title'), all = () => [1, 2, 3].map(n => [n, n === slot && played() ? S : readSlot(n)]), used = () => all().filter(x => playedIn(x[1])); el.hidden = false; document.body.classList.add('titled'); let taps = 0;
+  /* オープニングの曲。ブラウザは、画面に触れる前の音を止めることがあるので、そのときは最初のタップで鳴らす */
+  const bgm = new Audio('audio/opening.mp3'), tap = () => bgm.play().catch(() => {}), v0 = A.getVolume() * .8; bgm.loop = true; bgm.volume = v0; let bgmOff = false;
+  if (v0) { bgm.play().catch(() => {}); addEventListener('pointerdown', tap); }
+  const endBgm = () => { if (bgmOff) return; bgmOff = true; removeEventListener('pointerdown', tap); let k = 1; const t = setInterval(() => { k -= .08; if (k <= 0) { clearInterval(t); bgm.pause(); bgm.src = ''; } else bgm.volume = v0 * k; }, 80); };
   const draw = () => { const u = used(), last = u.find(x => x[0] === slot) || u[0]; $('titleGo').hidden = !u.length; $('titleAt').textContent = !u.length ? '' : u.length > 1 ? `記録が${u.length}つあります` : `記録${last[0]} ${slotLine(last[1])}`; $('titleNew').className = u.length ? '' : 'go'; }; draw();
   return new Promise(res => {
-    const close = () => { el.hidden = true; document.body.classList.remove('titled'); res(); }, fresh = rich => { S = X.newGame(); if (rich) { S.cheat = 1; X.pay(S, '実験:はじめの資金', 10000000); } save(); stage(); V.setMode('idle'); open(null); begin().catch(fail); };
+    const close = () => { endBgm(); el.hidden = true; document.body.classList.remove('titled'); res(); }, fresh = rich => { S = X.newGame(); if (rich) { S.cheat = 1; X.pay(S, '実験:はじめの資金', 10000000); } save(); stage(); V.setMode('idle'); open(null); begin().catch(fail); };
     const load = (n, d) => { slot = n; S = X.migrate(d) || S; try { localStorage.setItem(KEY + '-slot', n); } catch {} close(); stage(); V.setMode('idle'); open(null); toast(`記録${n} ${slotLine(S)}の続きから`); begin().catch(fail); };
     /* はじめから:どの記録に入れるかを選ぶ。使っている記録は、消してよいか確かめる */
     const pickNew = async rich => { const a = all(); let n = a.find(x => !playedIn(x[1]))?.[0];
