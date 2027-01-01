@@ -13,8 +13,8 @@ const SEATS = { 24: ['ffocc', 'cssshhh', 'ttttbbeu', '', '', 4], 40: ['ffffo', '
 function seats(list) {
   const pick = q => [...q].flatMap(k => list.filter(m => m.inst === k).map(m => [k, m])), wood = pick('foc'), mid = pick('hsg'), low = pick('tbeuk'), rows = [];
   if (wood.length + mid.length + low.length <= 14) rows.push(wood, [...mid, ...low]); else rows.push(wood.slice(0, 6), [...wood.slice(6), ...mid], low);
-  const out = [], cap = [5, 8, 10, 12, 13]; for (const r of rows) { let q = r; while (q.length) { const c = cap[Math.min(4, out.length)]; out.push(q.slice(0, c)); q = q.slice(c); } }
-  while (out.length < 5) out.push([]); return [...out.slice(0, 5), pick('p')];
+  const big = wood.length + mid.length + low.length > 48, out = [], cap = big ? [6, 9, 11, 14, 17, 7] : [5, 8, 10, 12, 13]; /* 大所帯は少しつめて座り、あふれた人は打楽器の横(6列目)へ */ for (const r of rows) { let q = r; while (q.length) { const c = cap[Math.min(cap.length - 1, out.length)]; out.push(q.slice(0, c)); q = q.slice(c); } }
+  while (out.length < 5) out.push([]); return [...out.slice(0, 5), pick('p'), big ? out.slice(5).flat().slice(0, 7) : []];
 }
 const RADIUS = [2.5, 3.8, 5.1, 6.4, 7.7], SPAN = .98;
 const SURNAME = '青木 石田 上野 大西 風間 北川 久保 小松 坂口 白石 杉本 高瀬 千葉 辻 遠山 中原 西田 野口 浜田 平野 藤井 星野 松永 三浦 村上 森下 矢野 横山 吉岡 和田'.split(' ');
@@ -136,13 +136,13 @@ export function buildBand(count, roster, { park = false, winter = false, aide = 
       top: winter ? (c < .2 ? '#f0dcb4' : c < .3 ? '#c3c8d8' : '#3f4d86') : c < .16 ? '#f8e6b8' : c < .24 ? '#d3e6f6' : '#fffaf2', bottom: winter ? '#66709a' : '#44528c', w }; };
   const boy = k => [2, 4].includes(k), lookOf = n => { const k = (n * 7 + (n >> 2)) % 6; return { hair: hairOf({ id: n, style: k }), style: STYLE[k] + (n % 2 ? '2' : ''), skirt: !boy(k), tie: ['#f0604e', '#4f9fdc', '#62b869'][n % 3], name: SURNAME[n % 30] + 'さん', ...extra(n + 3, !boy(k)) }; };
   const lookFor = m => ({ hair: hairOf(m), style: STYLE[m.style] + (faceOf(m).endsWith('2') ? '2' : ''), skirt: !boy(m.style), tie: { 1: '#62b869', 2: '#f0604e', 3: '#4f9fdc' }[m.grade], name: m.name, ...extra(m.id, !boy(m.style), m.grade) });
-  spec.slice(0, 5).forEach((row, r) => [...row].forEach((seat, k) => {
+  [...spec.slice(0, 5), ...(few && spec[6].length ? [spec[6]] : [])].forEach((row, r) => [...row].forEach((seat, k) => {
     const [ch, who] = few ? seat : [seat, null], id = who ? who.id : i;
-    const n = row.length, rad = RADIUS[r], sp = Math.min(SPAN, (n - 1) * 1.32 / rad / 2), th = Math.PI * 1.25 - sp + (n > 1 ? k * 2 * sp / (n - 1) : 0); // 客席から見て左(下手)から右(上手)へ並ぶ。チューバは右の端
+    const n = row.length, rad = RADIUS[r] || 8.85, sp = Math.min(SPAN, (n - 1) * 1.32 / rad / 2), th = r > 4 ? Math.PI * 1.25 + .99 - k * .093 : Math.PI * 1.25 - sp + (n > 1 ? k * 2 * sp / (n - 1) : 0); // 客席から見て左(下手)から右(上手)へ並ぶ。チューバは右の端
     const pv = -(k - (n - 1) / 2) * Math.min(1.15, 16 / Math.max(1, n - 1)), x = park ? CENTER[0] + (-rad - pv) * Math.SQRT1_2 : CENTER[0] + Math.cos(th) * rad, z = park ? CENTER[1] + (-rad + pv) * Math.SQRT1_2 : CENTER[1] + Math.sin(th) * rad, inst = CODE[ch]; /* 野球場は、まっすぐな段に横一列で並ぶ */ let look = who ? lookFor(who) : lookOf(id);
     const isHero = who ? who.hero : !hero && inst === 'trumpet'; if (isHero) look = { ...look, hair: '#b5623a', style: 'pony', skirt: true, tie: '#f0604e', ribbon: '#ffd34d', name: '水野 ひなた', id: 'hinata', eyes: 2, wear: null };
     const G = march ? grid(i) : null, m = person(G ? { x: G.x, z: G.z, y: 0, face: Math.PI / 4, inst, i: i++, look, standing: true } : { x, z, y: RISER(rad), face: park ? Math.PI / 4 : toC(x, z), inst, i: i++, look, standing: inst === 'cbass' }); m.data = who; m.g = G; if (isHero) hero = m;
-    const s = node(world, [x + Math.sin(m.face) * .82, RISER(rad - .82), z + Math.cos(m.face) * .82]); s.rotation.y = m.face; if (!park && !rooms && !march) use('music', s);
+    const s = node(world, [x + Math.sin(m.face) * .82, RISER(rad - .82), z + Math.cos(m.face) * .82]); s.rotation.y = m.face; if (!park && !rooms && !march && r < 5) use('music', s);
   }));
   const pr = few ? RADIUS[Math.max(1, spec.slice(0, 5).filter(r => r.length).length - 1)] + 1.4 : count === 24 ? 6.7 : count === 40 ? 8 : 9.1, pn = few ? spec[5].length : spec[5], kit = few ? ['snare', 'bass', 'timpani', 'marimba', 'snare', 'timpani', 'marimba', 'bass'] : ['timpani', 'timpani', 'snare', 'bass', 'marimba', 'timpani', 'snare', 'bass'];
   for (let k = 0; k < pn; k++) {
@@ -159,7 +159,7 @@ export function buildBand(count, roster, { park = false, winter = false, aide = 
   { const s = node(world, [CENTER[0] - .62, 0, CENTER[1] - .62]); s.rotation.y = -Math.PI * .75; s.scale.setScalar(1.15); if (!park && !rooms && !march) use('music', s); }
 
   // 副顧問は、ピアノのそばで見守る
-  if (aide) { const m = person({ x: 2.3, z: -6.2, face: toC(2.3, -6.2), inst: null, i: 98, standing: true, look: { hair: '#2b2a33', style: 'short', top: '#8e9aab', bottom: '#6b7686', tie: '#e0a52e', scale: 1.2, eyes: 1, wear: ['glasses', '#3a3340'], name: '桐島先生', id: 'usami' } }); m.aide = true; m.part = '副顧問'; }
+  if (aide) { const m = person({ x: 2.3, z: -6.2, y: park || march ? 0 : RISER(9.6), face: toC(2.3, -6.2), inst: null, i: 98, standing: true, look: { hair: '#2b2a33', style: 'short', top: '#8e9aab', bottom: '#6b7686', tie: '#e0a52e', scale: 1.2, eyes: 1, wear: ['glasses', '#3a3340'], name: '桐島先生', id: 'usami' } }); m.aide = true; m.part = '副顧問'; }
 
   // 並び方:home(いつもの席) solo(壁に向かって個人練習) split(パートごとに部屋のすみに分かれて輪になる)。打楽器は楽器を動かせないので、その場に残る
   const floorY = (x, z) => { const dx = x - CENTER[0], dz = z - CENTER[1], r = Math.hypot(dx, dz); let a = Math.atan2(dz, dx) - Math.PI * 1.25; a = Math.atan2(Math.sin(a), Math.cos(a)); return r < 9.75 && Math.abs(a) < 1.03 ? RISER(r) : 0; };

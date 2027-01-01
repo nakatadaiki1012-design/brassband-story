@@ -215,7 +215,7 @@ export function talkTo(S, m, how) {
 // ---- 行事 ----
 export function join(S, how) {
   key(S, 'join');
-  const rows = [['もともとの希望者', 2], [`演奏の評判 ${Math.round(S.rep)}`, Math.round(S.rep) * .06], [`部のイメージ ${Math.round(S.image)}`, Math.round(S.image) * .07], ['勧誘のがんばり', S.invite], ...(S.champ ? [['全国金賞にあこがれて', S.champY === S.y - 1 ? 4 : 2]] : []), ...(S.fee === 2000 ? [] : [['部費の負担', S.fee < 2000 ? 1 + S.members.length * .06 : -1.5 - S.members.length * .08]])], raw = Math.floor(sum(rows.map(r => r[1])) + 1e-9), n = Math.max(0, Math.min(raw, 60 - S.members.length)), add = []; if (n < raw) rows.push(['音楽室に入りきれない', n - raw]); // 部員は60人まで
+  const rows = [['もともとの希望者', 2], [`演奏の評判 ${Math.round(S.rep)}`, Math.round(S.rep) * .06], [`部のイメージ ${Math.round(S.image)}`, Math.round(S.image) * .07], ...(S.trust >= 20 ? [[`地域の信頼 ${Math.round(S.trust)}`, Math.round(S.trust) * .04]] : []), ['勧誘のがんばり', S.invite], ...(S.champ ? [['全国金賞にあこがれて', S.champY === S.y - 1 ? 4 : 2]] : []), ...(S.fee === 2000 ? [] : [['部費の負担', S.fee < 2000 ? 1 + S.members.length * .06 : -1.5 - S.members.length * .08]])], raw = Math.floor(sum(rows.map(r => r[1])) + 1e-9), n = Math.max(0, Math.min(raw, 70 - S.members.length)), add = []; if (n < raw) rows.push(['音楽室に入りきれない', n - raw]); // 部員は70人まで
   const goal = S.members.length + n, want = { ...IDEAL }; for (const p of { wood: 'focgs', brass: 'thbe', base: 'ukp' }[how] || '') want[p] *= 1.5;
   for (let i = 0; i < n; i++) {
     const inst = Object.keys(want).map(p => [p, want[p] * goal - S.members.filter(m => m.inst === p).length]).sort((a, b) => b[1] - a[1])[0][0];
