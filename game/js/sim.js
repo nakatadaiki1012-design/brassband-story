@@ -96,7 +96,7 @@ export const FAIL = S => { const t = avgOf(S, 'tired'); return t >= 70 ? 30 : t 
 // 伸びの限界は、部の文化と学年で上がる。長く育てた部ほど、上のほうまで伸びる
 /* お金の壁2:力が62をこえると、先生だけの指導では伸びが半分になる。その年にプロのレッスンか合宿をすると、もとの速さで伸びる */
 export const WALL = 62; export const walled = S => S.pro !== S.y && S.members.filter(m => Math.max(...m.sk) > WALL).length;
-const ceil = (S, m) => 42 + S.culture * .24 + m.grade * 2.5;
+const ceil = (S, m) => 44 + S.culture * .24 + m.grade * 2.5;
 // 評判や信頼は、高くなるほど上がりにくい
 const rise = (S, key, v) => S[key] = clamp(S[key] + (v > 0 ? v * Math.max(.08, 1.1 - S[key] / 90) * .8 : v));
 // やる気が高いほど、たくさん練習し(練習量)、同じ練習でもよく身につく(身につき方)。やる気50で1倍
@@ -104,7 +104,7 @@ export const amount = m => (.6 + m.mood / 125) * (m.tired > 70 ? .5 : m.tired > 
 const quality = m => .7 + m.mood / 167;
 export const volume = S => mean(active(S).map(amount));
 export const amountWord = v => v < .88 ? '少なめ' : v < 1.05 ? 'ふつう' : v < 1.2 ? '多め' : 'たっぷり';
-function grow(S, m, k, v) {
+function grow(S, m, k, v) { v *= 1.04;
   const t = m.trait === 'hard' ? 1.15 : m.trait === 'rival' && S.members.filter(x => x.inst === m.inst).length > 1 ? 1.12 : 1;
   m.sk[k] = clamp(m.sk[k] + v * t * amount(m) * quality(m) * Math.max(.05, 1.37 - m.sk[k] / ceil(S, m)) * (S.spur > S.y * 48 + S.w ? 1.25 : 1) * (m.sk[k] > WALL && S.pro !== S.y ? .5 : 1) * (S.lesson[m.inst] > S.w ? 1.3 : 1) * (S.budget === 'teach' ? 1.06 : 1) * (m.glad > S.y * 48 + S.w ? 1.3 : 1) * (m.grade === 3 && S.w >= STUDY ? .6 : 1) * (S.retired && m.grade < 3 ? 1.1 : 1) * (1 + gear(S, m.inst) * (k === 0 || k === 2 ? .18 : .1))); // 良い楽器は、練習の身につき方も上げる
 }
@@ -404,4 +404,4 @@ export function cd(S) { const ks = cdTunes(S), q = mean(ks.map(k => S.tunes[k]))
 // プロ楽団の合同レッスン会。近くの学校が集まり、楽団員が全パートを一日教える。お金はかかるが、全員が伸び、その後の練習も身につきやすくなる
 export const clinicCost = S => Math.round(lessonCost(S, 52000 + 4000 * S.members.length) / 1000) * 1000;
 export function clinic(S) { const b0 = band(S); pay(S, 'プロ楽団の合同レッスン会', -clinicCost(S)); S.pro = S.y; for (const m of S.members) S.lesson[m.inst] = S.w + 5;
-  S.members.forEach(m => { for (let k = 0; k < 5; k++) grow(S, m, k, 1.3); feel(m, 6); m.tired = clamp(m.tired + 7); }); S.unity = clamp(S.unity + 1.5); S.clinics = (S.clinics || 0) + 1; const b1 = band(S); return { up: b1.map((v, i) => v - b0[i]) }; }
+  S.members.forEach(m => { for (let k = 0; k < 5; k++) grow(S, m, k, 4); feel(m, 6); m.tired = clamp(m.tired + 7); }); S.unity = clamp(S.unity + 1.5); S.clinics = (S.clinics || 0) + 1; const b1 = band(S); return { up: b1.map((v, i) => v - b0[i]) }; }
