@@ -220,3 +220,13 @@ dialog .confetti{position:fixed}
 #split button{min-height:38px!important;padding:3px 4px!important}#split b{font-size:13px!important}
 #cmds .again{grid-column:1/-1;min-height:40px;font-size:15px;display:flex;justify-content:center;align-items:baseline;gap:8px;background:#fff3c9}#cmds .again small{display:inline}
 #cmds u{display:block;text-decoration:none;font-size:11.5px;font-weight:900;border-radius:8px;margin:2px 2px 0;padding:1px 2px;line-height:1.25}#cmds u.good{background:#2f8f5a;color:#fff}#cmds u.warn{background:#fbdcd4;color:#b3311c}
+/* 文の折り返し:言葉のとちゅうで折らず、文節で折る。短い文は行の長さをそろえる */
+body{word-break:auto-phrase;line-break:strict;overflow-wrap:anywhere}
+h2,h3,h4,#toast,#planHead,#cmdHint,.big,#words,#sheetBody p,#planText,#risk,#issueText,#planLead{text-wrap:pretty}
+#toast,h2,#cmdHint,.big{text-wrap:balance}
+/* 余白と折り返しの手入れ */
+#issue{display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;padding:7px 12px!important;align-items:center}#issue b{grid-column:1;font-size:12px;line-height:1.2;margin:0}#issueText{grid-column:1;line-height:1.4}#ask{grid-column:2;grid-row:1/span 2}
+#cmdHint{font-size:13.5px!important;padding:3px 8px!important}#cmdHint small{display:block;font-size:11.5px;color:#6b5a66}
+.people button{grid-template-columns:minmax(0,1fr) auto auto!important;gap:1px 10px!important;padding:6px 12px!important}.people small{grid-column:1/-1!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.people b{display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden}.people b .tag{font-size:11px;flex:none}
+.list>*>:last-child:not(:first-child){font-size:.92em}
+#cmds small{white-space:nowrap}
