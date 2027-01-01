@@ -198,7 +198,8 @@ export function practice(S, id, opt) {
   if (main) S.focus = { k: main, n: S.focus?.k === main ? S.focus.n + 1 : 1 }; else S.focus = null;
   if (id === 'invite') { S.invite = Math.min(4, S.invite + 2); rise(S, 'image', 5); }
   if (id === 'ads') S.ads = Math.min(100, S.ads + 35);
-  if (id === 'marchP' && S.march) { const hi = mean(ALL.map(m => m.mood)), v = 15 * (.6 + hi / 200) * (bad ? .4 : 1); S.march.prep = clamp(S.march.prep + v); ALL.forEach(m => grow(S, m, 1, 1.4)); S.unity = clamp(S.unity + 1.4); notes.push(`歩きながら吹く練習をした。マーチングの仕上がり +${Math.round(v)}`); }
+  if (id === 'marchP' && S.march) { const hi = mean(ALL.map(m => m.mood)), v = 15 * (.6 + hi / 200) * (bad ? .4 : 1); S.march.prep = clamp(S.march.prep + v); /* 歩きながら吹くと、リズム感がよく伸び、息の支え(音色)と見せる力(表現力)もつく */ ALL.forEach(m => { grow(S, m, 1, 2.6); grow(S, m, 0, .8); grow(S, m, 4, .8); }); S.unity = clamp(S.unity + 2.2); notes.push(`歩きながら吹く練習をした。マーチングの仕上がり +${Math.round(v)}。リズム感とまとまりも伸びた`); }
+  else if (S.march && marchNext(S) && ['ind', 'part', 'ens', 'even'].includes(id)) S.march.prep = clamp(S.march.prep + 2.5 * (bad ? .4 : 1)); /* ふだんの練習でも、朝の行進で少しずつ仕上がる */
   if (id === 'sponsor') { const v = sponsorYen(S), b = S.spo?.y === S.y ? S.spo : S.spo = { y: S.y, n: 0 }; pay(S, 'プログラムの広告料', v); b.n++; rise(S, 'trust', 1); notes.push(`商店街を回って、プログラムの広告を集めた(${v.toLocaleString()}円)`); }
   if (id === 'bazaar') { const b = S.baz?.y === S.y ? S.baz : S.baz = { y: S.y, n: 0 }; pay(S, 'バザーの売り上げ', (18000 + S.trust * 300) * bazaarRate(S)); b.n++; } // 同じ年にくり返すと、売り上げは減る
   if (pro || band_) { S.proAt = S.y * 100 + S.w; S.pro = S.y; } // 講師を呼べるのは2週に1度
@@ -370,7 +371,7 @@ export const marchNext = S => { const r = S.march?.results; return !r ? null : !
 export function marchEnter(S) { S.march = { prep: 0, results: [] }; pay(S, 'マーチングの衣装と小道具', -30000); S.members.forEach(m => feel(m, 4)); }
 export const marchCost = (S, c) => c.cost + c.ride * S.members.length;
 export function marchScore(S, extra = 0) { const b = band(S), t = (avgOf(S, 'mood') - 55) * .06 - Math.max(0, avgOf(S, 'tired') - 45) * .15; const parts = [['リズム感', b[1] * .3], ['まとまり', S.unity * .25], ['マーチングの仕上がり', S.march.prep * .35], ['音色', b[0] * .1], ['やる気と疲れ', t]]; if (extra) parts.push(['本番の判断', extra]); return { score: clamp(sum(parts.map(p => p[1]))), parts }; }
-export function marchJudge(S, score) { const i = S.march.results.length, c = MARCH[i], medal = score >= c.line ? '金賞' : score >= c.line - 9 ? '銀賞' : '銅賞', go = i === 0 && medal === '金賞', r = { i, score, medal, go }; S.march.results.push(r); pay(S, `${c.name}の参加費と移動`, -marchCost(S, c)); if (medal === '金賞') S.trophies++; rise(S, 'rep', (medal === '金賞' ? 5 : medal === '銀賞' ? 2 : 0) + (i ? 4 : 0)); rise(S, 'image', medal === '金賞' ? 4 : 1); S.culture = clamp(S.culture + (medal === '金賞' ? 1 : .3)); S.members.forEach(m => { feel(m, medal === '金賞' ? 7 : medal === '銀賞' ? 1 : -4); tire(m, 10); m.stage++; }); return r; }
+export function marchJudge(S, score) { const i = S.march.results.length, c = MARCH[i], medal = score >= c.line ? '金賞' : score >= c.line - 9 ? '銀賞' : '銅賞', go = i === 0 && medal === '金賞', r = { i, score, medal, go }; S.march.results.push(r); /* 本番を歩ききった経験は、座って吹く演奏にも生きる */ S.members.forEach(m => { grow(S, m, 1, 2.5); grow(S, m, 4, 2); }); S.unity = clamp(S.unity + (medal === '金賞' ? 4 : 2.5)); pay(S, `${c.name}の参加費と移動`, -marchCost(S, c)); if (medal === '金賞') S.trophies++; rise(S, 'rep', (medal === '金賞' ? 5 : medal === '銀賞' ? 2 : 0) + (i ? 4 : 0)); rise(S, 'image', medal === '金賞' ? 4 : 1); S.culture = clamp(S.culture + (medal === '金賞' ? 1 : .3)); S.members.forEach(m => { feel(m, medal === '金賞' ? 7 : medal === '銀賞' ? 1 : -4); tire(m, 10); m.stage++; }); return r; }
 /* 三冠:同じ年に、コンクール・アンサンブル・マーチングの3つの全国大会で金賞 */
 export const triple = S => S.history.some(x => x.i === 3 && x.div === 'open' && x.medal === '金賞' && x.ens?.i === 2 && x.ens.medal === '金賞' && x.march?.i === 1 && x.march.medal === '金賞');
 /* 金賞のその先:全国金賞のあとに目指す、6つの目標。10年の終わりの評価にも入る */
@@ -394,3 +395,9 @@ export function ending(S) {
   if (nat) return ['全国の名門', '全国大会に名をきざみ、あこがれて入部する生徒が後を絶たない。']; if (S.trust >= 70) return ['街の宝物', '全国には届かなかった。それでも、この街の行事には、いつもこの部の音がある。']; if (avg >= 45) return ['受け継がれる音', '卒業生の1人が、先生になって母校へ戻ってくる。音は、次の世代へ。']; return ['まだ、道の途中', '大きな結果は残せなかった。それでも、6人から始まった音は、今も鳴り続けている。'];
 }
 export const KADAI_ = KADAI;
+
+// ---- CD:評判がとても高くなると、地元のレーベルから録音の話が来る。2年に1度まで ----
+export const cdOk = S => S.rep >= 72 && S.image >= 55 && S.y * 48 + S.w >= (S.cdNext || 0) && Object.values(S.tunes).filter(v => v >= 65).length >= 3;
+export const cdTunes = S => Object.keys(S.tunes).sort((a, b) => S.tunes[b] - S.tunes[a]).slice(0, 3);
+export function cd(S) { const ks = cdTunes(S), q = mean(ks.map(k => S.tunes[k])), b = band(S), p = (b[0] + b[4]) / 2, n = Math.round((S.rep * 14 + S.image * 9 + S.trust * 6) * (q / 85) * (.6 + p / 150) * (.85 + R() * .3) / 10) * 10, yen = Math.round(n * 160 / 1000) * 1000;
+  pay(S, 'CDの売り上げ', yen); rise(S, 'rep', 4); rise(S, 'image', 6); rise(S, 'trust', 3); S.members.forEach(m => { feel(m, 6); m.tired = clamp(m.tired + 8); grow(S, m, 0, 1.5); grow(S, m, 2, 1.5); }); S.cdNext = S.y * 48 + S.w + 96; const r = { y: S.y, n, yen, q: Math.round(q), tunes: ks, hit: n >= 2200 }; (S.cds ||= []).push(r); return r; }

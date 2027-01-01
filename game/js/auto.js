@@ -43,6 +43,7 @@ export function week(S, style = 'good') {
   if (on && L[i].w === w) { const c = L[i], trip = X.tripCost(S, c); if (i === 3) X.pay(S, '全国大会の遠征支援', X.support(S, trip)); if (S.money < trip + 15000) { S.debt = (S.debt || 0) + trip + 15000 - S.money; S.trust = Math.max(0, S.trust - 8); X.pay(S, '緊急の募金', trip + 15000 - S.money); S.image = Math.max(0, S.image - 6); S.members.forEach(m => m.mood = Math.max(5, m.mood - 6)); } /* お金が足りないときは緊急の募金(main.js と同じ) */ X.pay(S, `${c.name}の参加費と移動`, -trip); const s = X.contestScore(S, good ? (off('cue') ? 0 : 1.5) : aide ? .8 : 0); S.sc = s; X.judge(S, i, s.score); }
   if (X.ensNext(S)?.w === w) X.ensPlay(S, 1);
   if (w === WHEN.autumn && S.autumn && !S.autumn.done) X.autumn(S, Object.keys(S.tunes).sort((a, b) => S.tunes[b] - S.tunes[a]).slice(0, 3));
+  if (good && !off('cd') && w === WHEN.cd && X.cdOk(S)) X.cd(S);
   if (X.marchNext(S)?.w === w) X.marchJudge(S, X.marchScore(S, 1).score);
   if (w === WHEN.concert) X.concert(S, good && !off('tunes') ? Object.keys(S.tunes).sort((a, b) => S.tunes[b] - (S.lastProg || []).includes(b) * 20 - S.tunes[a] + (S.lastProg || []).includes(a) * 20).slice(0, X.PROGRAM[S.concert.hall] - 1).concat('song') : Object.keys(S.tunes).slice(-3).concat('song'));
   for (const m of X.endWeek(S).leave) if (!X.persuade(m)) X.quit(S, m);

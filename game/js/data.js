@@ -38,9 +38,9 @@ export const TUNES = {
   takara: { name: '宝の地図', kind: 'ポップ', up: [3, 4] }, ramen: { name: 'サインズ・オブ・ラブ', kind: 'ポップ', up: [4, 1] }, sanpo: { name: 'おさんぽ', kind: '子ども向け', up: [1, 0] },
 };
 const at = (m, w) => ((m + 8) % 12) * 4 + w - 1;
-export const WHEN = { join: at(4, 3), song: at(5, 1), team: at(6, 4), camp: at(7, 3), leader: at(11, 1), plan: at(11, 1), ens: at(11, 3), concert: at(3, 3), fall: at(9, 1), autumn: at(10, 1) };
+export const WHEN = { join: at(4, 3), song: at(5, 1), team: at(6, 4), camp: at(7, 3), leader: at(11, 1), plan: at(11, 1), ens: at(11, 3), concert: at(3, 3), fall: at(9, 1), autumn: at(10, 1), cd: at(12, 2) };
 // マーチングコンテスト:部員30人から出られる。県大会で金賞なら、全国大会へ
-export const MARCH = [{ w: at(9, 4), name: 'マーチング県大会', line: 60, cost: 15000, ride: 500 }, { w: at(11, 3), name: 'マーチング全国大会', line: 84, cost: 60000, ride: 3000 }];
+export const MARCH = [{ w: at(9, 4), name: 'マーチング県大会', line: 60, cost: 15000, ride: 500 }, { w: at(11, 3), name: 'マーチング全国大会', line: 87, cost: 60000, ride: 3000 }];
 export const YEARS = 10;
 export const EXAMS = [at(5, 4), at(12, 1), at(2, 4)]; // 定期テストの週。部活は短くなる
 export const CONTESTS = [
