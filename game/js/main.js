@@ -92,7 +92,7 @@ function status() {
   set('power', P / top * 100, P); set('piece', X.finish(S)); set('mood', X.avgOf(S, 'mood')); set('tired', X.avgOf(S, 'tired'));
   $('need').style.left = g ? g.power / top * 100 + '%' : '-9px'; $('cap').style.left = f ? `calc(${f.cap}% - 2px)` : '-9px';
   { const b = [...X.band(S), S.unity], lo = Math.min(...b); $('skills').innerHTML = ['音色', 'リズム', '音程', '技術', '表現', 'まとまり'].map((n, i) => `<span class="${b[i] === lo ? 'low' : ''}"><b>${n}</b><em>${Math.round(b[i])}</em><i style="--v:${Math.min(100, b[i])}%"></i></span>`).join(''); }
-  $('cmdHint').hidden = !(S.y === 1 && S.w < 8); if (!cur) drawCmds();
+  $('cmdHint').hidden = false; if (!cur) drawCmds();
   { const f = [['fRep', S.rep], ['fImg', S.image], ['fTrust', S.trust]]; for (const [id, v] of f) { const e = $(id), n = Math.round(v), o = +e.dataset.v; e.textContent = n; if (e.dataset.v != null && e.dataset.v !== '' && n !== o) { e.className = n > o ? 'up' : 'down'; clearTimeout(e._t); e._t = setTimeout(() => e.className = '', 2600); } e.dataset.v = n; } }
   $('tPeople').textContent = S.members.length + '人'; $('tMoney').textContent = (S.money / 10000).toFixed(1) + '万'; $('issueText').textContent = issue(); marks();
 }
@@ -135,7 +135,7 @@ function people() {
 function member(m) {
   const off = S.spoke || busy ? 'disabled' : '', say = (k, n) => `<button type="button" data-say="${k}" data-id="${m.id}" ${off}>${n}</button>`;
   info(m.name, `<div class="who"><p><b>${m.grade}年 ${PARTS[m.inst]}</b>${m.pro ? ' 経験者' : ''}<br>${TRAITS[m.trait][0]}:${TRAITS[m.trait][1]}<br>好きな曲:${X.taste(m).kind} やりたい曲:${TUNES[X.taste(m).want].name}${m.got === S.y ? '(今年、本番で吹けた)' : '(今年はまだ)'}</p>${bars(m.sk)}
-  <div class="chips">${[['腕前', Math.round(X.skill(m))], ['やる気', `${cond(m.mood)}${Math.round(m.mood)} ${face(m.mood)}`], ['疲れ', Math.round(m.tired)], ['練習量', X.amountWord(X.amount(m))], ['出番', `${m.stage}回`]].map(([a, b]) => `<div><small>${a}</small><b>${b}</b></div>`).join('')}</div>
+  <div class="chips">${[['腕前', Math.round(X.skill(m))], ['やる気', `${cond(m.mood)}${Math.round(m.mood)} ${face(m.mood)}`], ['疲れ', Math.round(m.tired)], ['練習量', X.amountWord(X.amount(m))], ['出番', `${Math.floor(m.stage)}回`]].map(([a, b]) => `<div><small>${a}</small><b>${b}</b></div>`).join('')}</div>
   ${m.worry ? '<p><b class="alert">悩みがあるようです。「話を聞く」と軽くなります。</b></p>' : ''}${m.low ? `<p><b class="alert">やめたい気持ちが${m.low}週続いています。3週続くと、退部の相談に来ます。</b></p>` : ''}
   <div class="seg">${say('praise', 'ほめる')}${say('advise', '助言する')}${say('listen', '話を聞く')}</div>
   <p><small>${S.spoke ? '今週の声かけは終わりました。' : 'ほめる:やる気。助言:苦手な力。話を聞く:やる気と疲れ。'}</small></p><p><button type="button" data-back="1">一覧へ</button></p></div>
@@ -199,7 +199,8 @@ const MENU = [
   { id: 'ind', name: '個人に重点', sub: '個人に6割' }, { id: 'part', name: 'パートに重点', sub: 'パートに6割' }, { id: 'ens', name: '合奏に重点', sub: '合奏に6割' }, { id: 'even', name: 'まんべんなく', sub: '3つを同じだけ' }, { id: 'rest', name: '休み', sub: '疲れを取る' }, { id: 'etc', name: 'その他', sub: 'お金と人' },
 ];
 const HEAD = { ind: '個人練習に6割', part: 'パート練習に6割', ens: '合奏に6割', even: '3つを同じだけ', rest: '休みを多めに取る', etc: '練習のほかに、すること' }, TRIO = [['ind', '個人'], ['part', 'パート'], ['ens', '合奏']];
-let cur = null, tab = 'ind', act = 0, step = 'ok', edit = false; // 重点、中身を選んでいる練習、「その他」の何番目か、今の手順(pick:カードを選ぶ / ok:確認)、確認から直しに来たか
+let cur = null, tab = 'ind', act = 0, step = 'ok', edit = false, si = 0; // 重点、今たずねている練習、「その他」の何番目か、今の手順(pick:えらぶ / ok:確認)、確認から直しに来たか、何問目か
+const seq = () => cur === 'etc' ? ['etc'] : cur === 'rest' || !cur ? [] : ['ind', 'part', 'ens']; /* 重点のあとにたずねる順番 */
 const acts = () => [...(S.w < WHEN.join ? [['invite']] : []), ...(S.concert && S.w <= WHEN.concert ? [['ads']] : []), ...(X.sponsorRate(S) && S.w <= WHEN.concert ? [['sponsor']] : []), ...(X.marchNext(S) ? [['marchP']] : []), ...(X.bazaarRate(S) ? [['bazaar']] : []), ...(S.song && nextContest() && nextContest().w - S.w <= 3 && S.hallPrep !== S.y * 10 + S.contests.length ? [['hall']] : []), ...(X.proOk(S) ? [['proBand'], ...own().map(p => ['proPart', p])] : [])];
 const inside = { ind: () => Object.keys(IND), part: () => ['hot', ...(X.ensNext(S) ? ['ens'] : []), 'section', ...own()], ens: () => [...(S.song ? ['song'] : []), ...(X.kadai(S) ? ['kadai'] : []), 'basic', ...Object.keys(TUNES)] };
 const nameOf = (k, v) => k === 'ind' ? IND[v][0] : k === 'ens' ? (v === 'song' ? X.song(S).name : v === 'kadai' ? '課題曲' : v === 'basic' ? '基礎合奏' : TUNES[v].name) : v === 'hot' ? `${PARTS[S.hot]}(好調)` : v === 'section' ? '分奏' : v === 'ens' ? 'アンサンブル' : PARTS[v];
@@ -213,20 +214,20 @@ function drawCmds() {
   const sub = { ind: '一人一人を伸ばす', part: 'パートをそろえる', ens: '曲を仕上げる', even: '3つを同じだけ', rest: `今の疲れ ${tired}`, etc: n ? 'お金と人' : '今はできない' };
   $('cmds').innerHTML = MENU.map(c => `<button type="button" data-c="${c.id}" aria-pressed="${c.id === cur}" ${c.id === 'etc' && !n ? 'disabled' : ''}>${c.name}<small>${sub[c.id]}</small></button>`).join('') + (S.lastCmd ? `<button type="button" data-c="again" class="again">先週と同じ練習で進める<small>${MENU.find(c => c.id === S.lastCmd).name}</small></button>` : '');
 }
-function open(id, quick) { cur = id; act = 0; edit = false; if (inside[id]) tab = id; step = id && (inside[id] || id === 'etc') && !quick ? 'pick' : 'ok'; $('plan').hidden = !id; $('issue').hidden = !!id; document.body.classList.toggle('planning', !!id); document.querySelectorAll('#cmds button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === id)); if (id) { drawPlan(); $('opts').scrollTop = 0; } }
+function open(id, quick) { cur = id; act = 0; edit = false; si = quick ? seq().length : 0; step = si < seq().length ? 'pick' : 'ok'; if (step === 'pick' && cur !== 'etc') tab = seq()[si]; $('plan').hidden = !id; $('issue').hidden = !!id; document.body.classList.toggle('planning', !!id); document.querySelectorAll('#cmds button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === id)); if (id) drawPlan(); }
 const job = () => cur === 'etc' ? acts()[act] : [cur];
 const afford = t => t === 'song' || t === 'basic' || t === 'kadai' || S.tunes[t] != null || S.money >= 5000;
 const costOf = ([k]) => k === 'proPart' ? X.lessonCost(S, 20000) : k === 'proBand' ? X.lessonCost(S, 40000) : k === 'hall' ? 50000 : 0;
 /* 選ぶカード1枚ぶんの中身:名前、今の出来(メーター)、ひとこと、目じるし */
 function cardOf(t, v) {
   const b = X.band(S), low = b.indexOf(Math.min(...b)), r = Math.round, tags = []; let name, note = '', val = null, stat = '';
-  if (t === 'etc') { const y = costOf(v); name = label(v); note = v[0] === 'proPart' ? `プロに習い、${PARTS[v[1]]}が大きく伸びる。` : ETC[v[0]][1]; if (y) { stat = yen(y); if (y > S.money) tags.push(['お金が足りない', 'warn']); } return { name, note, val, stat, tags }; }
+  if (t === 'etc') { const y = costOf(v); name = label(v); note = v[0] === 'proPart' ? `プロに習い、${PARTS[v[1]]}が大きく伸びる。` : ETC[v[0]][1]; if (y) { stat = yen(y); if (y > S.money) tags.push(['お金が足りない', 'warn']); } return { name: v[0] === 'proPart' ? PARTS[v[1]] : v[0] === 'proBand' ? '合奏の講師' : v[0] === 'sponsor' ? '広告集め' : name, note, val, stat, tags, num: '', sub: v[0] === 'proPart' ? `レッスン ${yen(y)}` : y ? yen(y) : ETCSUB[v[0]] || '' }; }
   if (t === 'ind') { name = IND[v][0]; note = IND[v][1]; const x = { tone: 0, rhythm: 1, pitch: 2, scale: 3, listen: 4 }[v]; if (x == null) stat = `今の苦手:${SKILLS[low]} ${r(b[low])}`; else { val = b[x]; stat = `${SKILLS[x]} ${r(b[x])}`; if (x === low) tags.push(['部の苦手', 'warn']); } }
   else if (t === 'part') {
     const avg = p => { const M = S.members.filter(m => m.inst === p); return M.length ? M.reduce((a, m) => a + X.skill(m), 0) / M.length : 0; }, ps = own(), weak = [...ps].sort((a, c) => avg(a) - avg(c))[0];
     name = nameOf(t, v); note = textOf(t, v);
     if (v === 'section') { val = S.unity; stat = `まとまり ${r(S.unity)}`; } else if (v === 'ens') { val = S.ens.prep; stat = `仕上がり ${r(S.ens.prep)}`; }
-    else { const p = v === 'hot' ? S.hot : v, n = S.members.filter(m => m.inst === p).length; val = avg(p); stat = `${n}人 腕前 ${r(val)}`; if (v === 'hot') note = '今週、調子のいいパート。見るととくによく伸びる。'; else { note = ''; if (p === S.hot) tags.push(['好調', 'good']); if (p === weak) tags.push(['いちばん低い', 'warn']); } }
+    else { const p = v === 'hot' ? S.hot : v, n = S.members.filter(m => m.inst === p).length; val = avg(p); stat = `${n}人 腕前 ${r(val)}`; if (v === 'hot') note = '今週、調子のいいパート。見るととくによく伸びる。'; else { note = ''; if (p === S.hot) tags.push(['好調', 'good']); if (p === weak) tags.push(['低い', 'warn']); } }
   } else {
     name = v === 'kadai' ? X.kadai(S).name : nameOf(t, v); const l = X.learn(S, v), T = TUNES[v];
     if (v === 'basic') { note = '長い音やハーモニーを合わせる。音色・音程・まとまりが伸びる。曲は仕上がらない。'; stat = `まとまり ${r(S.unity)}`; val = S.unity; }
@@ -234,30 +235,36 @@ function cardOf(t, v) {
       if (v === 'song' || v === 'kadai') tags.push(['大会の曲', 'good']); if (l.k < 1) tags.push([`学びが減った(${r(l.k * 100)}%)`, 'warn']); else if (l.n < 3) tags.push(['新しい学び', 'good']);
       if (T) { const e = X.events(S).filter(e => e.w >= S.w && e.w - S.w <= 8).sort((a, c) => a.w - c.w)[0]; if (e && X.wish(S, e) === v) tags.push([`${e.name}のリクエスト`, 'good']); else if (e && e.like.includes(T.kind)) tags.push([`${e.name}向き`, 'good']); if (X.fans(S, v)) tags.push([`やりたい ${X.fans(S, v)}人`, '']); if (!afford(v)) tags.push(['お金が足りない', 'warn']); } }
   }
-  return { name, note, val, stat, tags };
+  if (t === 'part' && v === 'hot') name = '好調'; if (TUNES[v] && S.tunes[v] == null) { const i = tags.findIndex(x => x[0] === '新しい学び'); if (i >= 0) tags.splice(i, 1); } tags.sort((a, c) => (a[0] === '新しい学び' || a[0] === '大会の曲') - (c[0] === '新しい学び' || c[0] === '大会の曲'));
+  const num = val == null || TUNES[v] && t === 'ens' && S.tunes[v] == null ? '' : r(val), sub = t === 'ind' ? (val == null ? `今は ${SKILLS[low]}` : stat.split(' ')[0]) : t === 'part' ? (v === 'hot' ? PARTS[S.hot] : stat.split(' ')[0]) : v === 'basic' ? 'まとまり' : TUNES[v] && S.tunes[v] == null ? '楽譜 5,000円' : X.learn(S, v).top.map(x => SKILLS[x].slice(0, 2)).join('・') + '↑';
+  return { name, note, val, stat, tags, num, sub };
 }
-const cardHtml = (c, attr, on, off) => `<button type="button" ${attr} aria-pressed="${!!on}" ${off ? 'disabled' : ''}><b>${c.name}</b><em>${c.stat}</em>${c.val == null ? '' : `<s><i style="width:${Math.max(2, Math.min(100, c.val))}%"></i></s>`}${c.note ? `<small>${c.note}</small>` : ''}${c.tags.length || on ? `<span>${on ? '<u class="now">今の選択</u>' : ''}${c.tags.map(([x, k]) => `<u class="${k}">${x}</u>`).join('')}</span>` : ''}</button>`;
+const ETCSUB = { marchP: 'マーチングが仕上がる', invite: '新入生が増える', bazaar: 'お金が入る', sponsor: '広告料が入る', ads: 'お客さんが増える', hall: '大会の点が上がる' };
+/* 小さなタイル:名前、今の出来(数字とメーター)、ひとこと、目じるし1つ */
+const tile = (c, attr, on, off) => `<button type="button" ${attr} aria-pressed="${!!on}" ${off ? 'disabled' : ''}><b>${c.name}</b><em>${c.num ?? ''}</em>${c.val == null ? '' : `<s><i style="width:${Math.max(2, Math.min(100, c.val))}%"></i></s>`}${c.sub || c.tags.length ? `<small>${c.sub || ''}${c.tags.slice(0, 1).map(([x, k]) => `<u class="${k}">${x}</u>`).join('')}</small>` : ''}</button>`;
+const QUESTION = { ind: '個人練習は、どれに重点をおきますか', part: 'パート練習は、どれに重点をおきますか', ens: '合奏は、どれに重点をおきますか', etc: '何をしますか' };
 function drawPlan() {
-  const [k, o] = job(), P = X.plan(S); if (!afford(P.ens)) P.ens = S.song ? 'song' : 'school'; const D = X.load(S, k), trio = !['rest', 'etc'].includes(cur), ask = ['ind', 'part', 'ens'].includes(cur), pick = step === 'pick', T = cur === 'etc' ? 'etc' : tab, l = cur === 'etc' ? acts() : trio ? inside[tab]() : [], W = trio ? X.share(S, cur) : [];
-  const mid = cur === 'etc' ? 'すること' : ask ? { ind: '個人練習の中身', part: '見るパート', ens: '合わせる曲' }[pick && edit ? tab : cur] : trio && pick ? { ind: '個人練習の中身', part: '見るパート', ens: '合わせる曲' }[tab] : null, names = ['力を入れる練習', ...(mid ? [mid] : []), '確認'], at = pick ? 1 : names.length - 1;
+  const [k, o] = job(), P = X.plan(S); if (!afford(P.ens)) P.ens = S.song ? 'song' : 'school'; const D = X.load(S, k), Q = seq(), trio = Q.length === 3, ask = ['ind', 'part', 'ens'].includes(cur), pick = step === 'pick', T = cur === 'etc' ? 'etc' : tab, l = cur === 'etc' ? acts() : trio ? inside[tab]() : [], W = trio ? X.share(S, cur) : [];
+  const names = ['重点', ...Q.map(t => ({ ind: '個人', part: 'パート', ens: '合奏', etc: 'すること' }[t])), '確認'], at = pick ? 1 + (cur === 'etc' ? 0 : Q.indexOf(tab)) : names.length - 1;
   $('steps').innerHTML = names.map((n, i) => `<li class="${i < at ? 'done' : i === at ? 'now' : ''}">${i + 1} ${n}</li>`).join('');
-  $('planHead').textContent = pick ? (T === 'etc' ? '何をしますか' : T === 'ind' ? '個人練習で、何をしますか' : T === 'part' ? '先生は、どのパートを見ますか' : 'どの曲を合わせますか') : `今週の練習:${MENU.find(c => c.id === cur).name}`;
-  $('planLead').hidden = !pick; $('planLead').textContent = pick ? (T === 'etc' ? 'カードを1つ選ぶと、確認へ進みます。' : `今週の練習時間の${Math.round(W[TRIO.findIndex(x => x[0] === tab)] * 10)}割を使います。カードを選ぶと、確認へ進みます。`) : '';
-  $('opts').hidden = !pick; $('opts').innerHTML = pick ? l.map((v, n) => cardHtml(cardOf(T, v), `data-i="${n}"`, cur === 'etc' ? false : v === P[tab], T === 'ens' && !afford(v) || T === 'etc' && costOf(v) > S.money)).join('') : '';
-  $('sum').hidden = pick; $('sum').innerHTML = pick ? '' : cur === 'rest' ? '' : cur === 'etc' ? cardHtml(cardOf('etc', [k, o]), 'data-t="etc"').replace('</button>', '<q>変える ›</q></button>') : TRIO.map(([t, n], i) => { const c = cardOf(t, P[t]); return `<button type="button" data-t="${t}" class="${t === cur ? 'main' : ''}"><i>${n}<br>${cur === 'even' ? '同じだけ' : Math.round(W[i] * 10) + '割'}</i><b>${c.name}</b><em>${c.stat}</em>${c.val == null ? '' : `<s><i style="width:${Math.max(2, Math.min(100, c.val))}%"></i></s>`}${c.tags.length ? `<span>${c.tags.map(([x, kk]) => `<u class="${kk}">${x}</u>`).join('')}</span>` : ''}<q>変える ›</q></button>`; }).join('');
+  $('planHead').textContent = pick ? QUESTION[T] : `今週は「${MENU.find(c => c.id === cur).name}」`;
+  $('planLead').hidden = !pick || T === 'etc'; $('planLead').innerHTML = pick && T !== 'etc' ? `今週の練習時間の<b>${cur === 'even' ? '3分の1' : Math.round(W[TRIO.findIndex(x => x[0] === tab)] * 10) + '割'}</b>を使います。色つきは、先週と同じもの。` : '';
+  $('opts').hidden = !pick; $('opts').className = T; $('opts').innerHTML = pick ? l.map((v, n) => tile(cardOf(T, v), `data-i="${n}"`, cur === 'etc' ? false : v === P[tab], T === 'ens' && !afford(v) || T === 'etc' && costOf(v) > S.money)).join('') : '';
+  $('sum').hidden = pick || cur === 'rest'; $('sum').innerHTML = pick || cur === 'rest' ? '' : cur === 'etc' ? (c => `<button type="button" data-t="etc"><i>する<br>こと</i><b>${c.name}</b><em>${c.num ?? ''}</em><q>変える ›</q></button>`)(cardOf('etc', [k, o])) : TRIO.map(([t, n], i) => { const c = cardOf(t, P[t]); return `<button type="button" data-t="${t}" class="${t === cur ? 'main' : ''}"><i>${n}<br>${cur === 'even' ? '同じ' : Math.round(W[i] * 10) + '割'}</i><b>${c.name}</b><em>${c.stat}</em>${c.val == null ? '' : `<s><i style="width:${Math.max(2, Math.min(100, c.val))}%"></i></s>`}<q>変える ›</q></button>`; }).join('');
   $('split').hidden = pick || !ask;
   if (ask && !pick) { const oo = TRIO.filter(x => x[0] !== cur), now = S.lean?.[cur] || 0; $('split').innerHTML = '<b>残りの4割の分け方</b>' + [[-1, `${oo[0][1]}多め`, '3割と1割'], [0, '半分ずつ', '2割と2割'], [1, `${oo[1][1]}多め`, '1割と3割']].map(([v, n, t]) => `<button type="button" data-l="${v}" aria-pressed="${now === v}">${n}<small>${t}</small></button>`).join(''); }
   const y = costOf([k]) + (!['song', 'basic', 'kadai'].includes(P.ens) && S.tunes[P.ens] == null ? 5000 : 0), link = X.flow(S, k), poor = y > 0 && y > S.money, tight = y > 0 && !poor && y > X.free(S);
-  $('planText').hidden = pick; $('planText').textContent = pick ? '' : cur === 'rest' ? '練習は短めにして、体と心を休める。疲れが取れて、やる気が戻る。' : cur === 'etc' ? (k === 'proBand' || k === 'hall' ? '' : 'いつもの練習は、少しだけ続ける。') + (y ? `費用${yen(y)}。` : '') : y ? `新しい楽譜代 ${yen(y)}。` : '';
+  $('planText').hidden = pick; $('planText').textContent = pick ? '' : cur === 'rest' ? '練習は短めにして、体と心を休める。疲れが取れて、やる気が戻る。' : cur === 'etc' ? (k === 'proPart' ? `プロに習い、${PARTS[o]}が大きく伸びる。その後4週間、このパートの伸びが2割増える。` : ETC[k][1] + (k === 'proBand' || k === 'hall' ? '' : 'いつもの練習は、少しだけ続ける。')) + (y ? `費用${yen(y)}。` : '') : y ? `新しい楽譜代 ${yen(y)}。` : '';
   $('risk').hidden = pick; $('risk').innerHTML = pick ? '' : `${X.spur(S) ? `<span class="good">合同練習のしげきで、練習の効果が上がっています(あと${X.spur(S)}週)</span><br>` : ''}${tight ? '<span class="alert">定期演奏会や大会のために取っておく分に、食いこみます。</span><br>' : ''}${link.text ? `<span class="${link.bad ? 'alert' : 'good'}">${link.text}</span><br>` : ''}練習量 ${X.amountWord(X.volume(S))} やる気 ${sg(Math.round(D.mood))} 疲れ ${sg(D.tired)} 失敗 ${D.fail}%`;
   $('planGo').hidden = pick; $('planGo').disabled = poor; $('planGo').textContent = poor ? 'お金が足りない' : '今週はこれでいく'; $('planNo').textContent = '‹ もどる';
 }
+const goto = n => { const Q = seq(); si = n; edit = false; if (n >= Q.length) step = 'ok'; else if (n < 0) return open(null); else { step = 'pick'; if (cur !== 'etc') tab = Q[n]; } drawPlan(); };
 $('cmds').onclick = e => { const b = e.target.closest('button'); if (!b || busy) return; if (b.dataset.c === 'again') open(S.lastCmd, true); else open(b.dataset.c); };
-$('opts').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; const i = +b.dataset.i; if (cur === 'etc') act = i; else X.plan(S)[tab] = inside[tab]()[i]; step = 'ok'; edit = false; drawPlan(); $('planGo').focus({ preventScroll: true }); };
-$('sum').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.t !== 'etc') tab = b.dataset.t; step = 'pick'; edit = true; drawPlan(); $('opts').scrollTop = 0; };
+$('opts').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; const i = +b.dataset.i; if (cur === 'etc') act = i; else X.plan(S)[tab] = inside[tab]()[i]; goto(edit ? seq().length : si + 1); };
+$('sum').onclick = e => { const b = e.target.closest('button'); if (!b) return; goto(cur === 'etc' ? 0 : seq().indexOf(b.dataset.t)); edit = true; };
 $('split').onclick = e => { const b = e.target.closest('button'); if (!b) return; (S.lean ||= {})[cur] = +b.dataset.l; drawPlan(); $('split').querySelector(`[data-l="${b.dataset.l}"]`).focus(); };
-/* もどる:直している途中なら確認へ、確認なら中身えらびへ、最初なら手順1へ */
-$('planNo').onclick = () => { if (step === 'pick' && edit) { step = 'ok'; edit = false; if (inside[cur]) tab = cur; drawPlan(); } else if (step === 'ok' && (inside[cur] || cur === 'etc')) { step = 'pick'; if (inside[cur]) tab = cur; drawPlan(); } else open(null); };
+/* もどる:1つ前の質問へ。直している途中なら確認へ。最初の質問なら、重点えらびへ */
+$('planNo').onclick = () => { if (step === 'pick' && edit) goto(seq().length); else goto((step === 'ok' ? seq().length : si) - 1); };
 const MODE = (k, o) => k === 'ind' ? [{ pitch: 'sing', listen: 'rest' }[o] || 'solo'] : k === 'ens' || o === 'section' ? ['ensemble'] : ['part', o === 'ens' ? null : o === 'hot' ? S.hot : o];
 $('planGo').onclick = async () => {
   if (!cur || busy) return; if (cur !== 'etc') S.lastCmd = cur; const [k, o] = job(), w = S.w, P = { ...X.plan(S) }, W = X.share(S, k), full = W[0] + W[1] + W[2] > .7; open(null); setBusy(true); if (preview) stage();
@@ -272,7 +279,7 @@ $('planGo').onclick = async () => {
   /* 伸びた力のメーター:練習の前(こい色)と、今回伸びたぶん(明るい色)を並べて見せる */
   const rows = SKILLS.map((n, i) => [n, b0[i], b1[i]]).concat([['まとまり', u0, S.unity], ['自由曲', p0, S.piece], ...(X.kadai(S) ? [['課題曲', s0, S.set || 0]] : []), ...(TUNES[P.ens] ? [[TUNES[P.ens].name, t0 || 0, S.tunes[P.ens] || 0]] : []), ...(S.march ? [['マーチング', m0, S.march.prep]] : [])]).filter((x, i) => i < 5 || x[2] - x[1] >= .15); growMeter(rows);
   const air = r.idle >= Math.max(2, S.members.length / 6) ? `${r.idle}人は、練習に身が入っていないようだ` : r.eager >= Math.max(2, S.members.length / 5) ? `やる気の高い${r.eager}人は、残って自主練もした` : '';
-  toast([r.bad ? '疲れで集中が切れ、効果は半分だった' : '', ...r.notes, air].filter(Boolean).join('\n') || (rows.some(x => x[2] - x[1] >= .15) ? '' : 'ひと息ついた'), 3200 / speed); status(); { const up = X.power(S) - pw0; if (up >= .5 && !r.bad) { gainPop(up); A.chime(up > S.members.length * 1.2 ? 4 : up > S.members.length * .6 ? 3 : 2); } } await wait(r.notes.length || r.bad || air ? 3000 : 2300); $('grown').classList.remove('on'); A.stop(.7); V.setMode('idle');
+  toast([r.bad ? '疲れで集中が切れ、効果は半分だった' : '', ...r.notes, air].filter(Boolean).join('\n') || (rows.some(x => x[2] - x[1] >= .15) ? '' : 'ひと息ついた'), 3200 / speed); status(); { const up = X.power(S) - pw0; if (up >= .5 && !r.bad) { gainPop(up); A.chime(up > S.members.length * 1.2 ? 4 : up > S.members.length * .6 ? 3 : 2); } } await wait(Math.max(r.notes.length || r.bad || air ? 3000 : 2300, 1700 + rows.filter(x => x[2] - x[1] >= .15).length * 220)); $('grown').classList.remove('on'); A.stop(.7); V.setMode('idle');
   { const b1 = X.band(S), x = [0, 1, 2, 3, 4].find(x => Math.floor(b1[x] / 10) > S.mile[x] && b1[x] >= 30); if (x != null) { const lv = Math.floor(b1[x] / 10); S.mile[x] = lv; V.setMode('joy'); celebrate(1); toast(`部の${SKILLS[x]}が ${lv * 10} をこえた!\n${['音が、まとまってきた', '聴いていて、心地よい音になった', '地区では、目立つ音だ', '県でも通用する音だ', '支部大会の響きだ', '全国の舞台の音だ', '語りつがれる響きだ'][lv - 3]}`, 3200); await wait(2600); V.setMode('idle'); } }
   await feats(); await memo(k); await seeMe(k);
   await weekend(); await endOfWeek(); await begin();
@@ -397,8 +404,11 @@ async function show(sec) { const t = V.hall() && sec >= 5 ? [['house', .45], ['f
 /* 総合力が伸びた分を、数字でぽんと出す */
 function growMeter(rows) {
   const e = $('grown'), any = rows.some(x => x[2] - x[1] >= .15); if (!any) return e.classList.remove('on');
-  e.innerHTML = `<h4>今週、伸びた力</h4>` + rows.map(([n, a, b]) => { const d = b - a, up = d >= .15; return `<div class="gr ${up ? '' : 'flat'}"><span>${n}</span><i><b style="width:${Math.min(a, b)}%"></b><u style="left:${Math.min(a, b)}%" data-w="${Math.max(0, d)}"></u></i><em>${up ? '+' + (d < 10 ? d.toFixed(1) : Math.round(d)) : d <= -.15 ? d.toFixed(1) : '―'}</em></div>`; }).join('');
-  e.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => e.querySelectorAll('u').forEach(u => u.style.width = Math.max(+u.dataset.w, +u.dataset.w >= .15 ? 2.5 : 0) + '%')));
+  /* 1本ずつ順に、黄色いぶんが伸びて、数字が上がっていく */
+  let n = 0; e.innerHTML = `<h4>今週、伸びた力</h4>` + rows.map(([name, a, b]) => { const d = b - a, up = d >= .15, at = up ? n++ * .22 : 0; return `<div class="gr ${up ? 'up' : 'flat'}" style="--d:${at}s"><span>${name}</span><i><b style="width:${Math.min(a, b)}%"></b><u style="left:${Math.min(a, b)}%" data-w="${Math.max(0, d)}"></u></i><em data-a="${a}" data-b="${b}" data-at="${at}">${up ? Math.round(a) : d <= -.15 ? d.toFixed(1) : '―'}</em><strong>${up ? '+' + (d < 10 ? d.toFixed(1) : Math.round(d)) : ''}</strong></div>`; }).join('');
+  e.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => e.querySelectorAll('u').forEach(u => u.style.width = Math.max(+u.dataset.w, +u.dataset.w >= .15 ? 3 : 0) + '%')));
+  const t0 = performance.now(), ems = [...e.querySelectorAll('.up em')], tick = t => { let busy = false; for (const m of ems) { const k = Math.min(1, Math.max(0, (t - t0) / 1000 - +m.dataset.at - .15) / .9), a = +m.dataset.a, b = +m.dataset.b; m.textContent = Math.round(a + (b - a) * k); if (k < 1) busy = true; } if (busy && e.classList.contains('on')) requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+  ems.forEach((m, i) => setTimeout(() => e.classList.contains('on') && A.blip?.(72 + i * 2, .08, 'sine'), 150 + +m.dataset.at * 1000));
 }
 function gainPop(v) { const e = document.createElement('b'); e.className = 'gain'; e.textContent = `+${v < 10 ? v.toFixed(1) : Math.round(v)}`; $('powerCell').append(e); setTimeout(() => e.remove(), 1700); }
 /* 結果発表の式:演奏順に1校ずつ賞が読み上げられ、わたしたちの番でドラムロール。続けて代表校が1校ずつ呼ばれる。ボタンを押せば、いつでも先へ進める */
