@@ -168,7 +168,7 @@ function moneyTab() {
 }
 const outcome = h => h.i < 0 ? '出場なし' : `${DIVS[h.div].name} ${h.div === 'small' && h.i === 3 ? '東日本大会' : CONTESTS[h.i].name} ${h.medal}`;
 function past() {
-  info('部の歩み', `${S.history.length ? list(S.history.map(h => [`${h.y}年目 ${outcome(h)}<br><small>部員${h.n}人 演奏会${h.come}人 満足度${h.sat}${h.ens ? ` アンサンブル${ENS[h.ens.i].name.slice(6)}${h.ens.medal}` : ''}</small>`, `${h.total}点`])) : '<p>まだ1年目です。1年を終えるごとに、ここに記録が残ります。</p>'}${(S.arc || []).length ? `<h3>物語</h3>${list(S.arc.map((k, i) => [`第${i + 2}章「${ARCS[k].name}」`, '']))}<p><small>今の難しさ:${ARCS[S.arc.at(-1)].hard}</small></p>` : ''}${S.champ ? `<h3>金賞のその先(${X.beyond(S).filter(g => g.ok).length}/${X.beyond(S).length})</h3>${goals()}` : ''}<h3>定期演奏会の夢</h3><p>満足して帰るお客さんが多いほど、演奏会の格が上がります。いちばん上は「伝説の演奏会」です。</p>${list(X.CONCERTS.map(([n, v], k) => [`${X.bestConcert(S) >= k ? '★' : '☆'} ${n}`, v ? `${v}人から${k === 4 ? '(満足度90以上)' : ''}` : '']))}<h3>積み上げてきたもの</h3>${list([['部の文化', Math.round(S.culture)], ['演奏の評判', Math.round(S.rep)], ['部のイメージ', Math.round(S.image)], ['地域の信頼', Math.round(S.trust)], ['金賞の数', S.trophies], ['卒業生', `${S.alumni.length}人`]])}`);
+  info('部の歩み', `${S.over ? '<p><button type="button" id="certBtn" class="go">10年目の賞状を見る</button></p>' : ''}${S.history.length ? list(S.history.map(h => [`${h.y}年目 ${outcome(h)}<br><small>部員${h.n}人 演奏会${h.come}人 満足度${h.sat}${h.ens ? ` アンサンブル${ENS[h.ens.i].name.slice(6)}${h.ens.medal}` : ''}</small>`, `${h.total}点`])) : '<p>まだ1年目です。1年を終えるごとに、ここに記録が残ります。</p>'}${(S.arc || []).length ? `<h3>物語</h3>${list(S.arc.map((k, i) => [`第${i + 2}章「${ARCS[k].name}」`, '']))}<p><small>今の難しさ:${ARCS[S.arc.at(-1)].hard}</small></p>` : ''}${S.champ ? `<h3>金賞のその先(${X.beyond(S).filter(g => g.ok).length}/${X.beyond(S).length})</h3>${goals()}` : ''}<h3>定期演奏会の夢</h3><p>満足して帰るお客さんが多いほど、演奏会の格が上がります。いちばん上は「伝説の演奏会」です。</p>${list(X.CONCERTS.map(([n, v], k) => [`${X.bestConcert(S) >= k ? '★' : '☆'} ${n}`, v ? `${v}人から${k === 4 ? '(満足度90以上)' : ''}` : '']))}<h3>積み上げてきたもの</h3>${list([['部の文化', Math.round(S.culture)], ['演奏の評判', Math.round(S.rep)], ['部のイメージ', Math.round(S.image)], ['地域の信頼', Math.round(S.trust)], ['金賞の数', S.trophies], ['卒業生', `${S.alumni.length}人`]])}`);
 }
 $('skills').onclick = () => { if (!busy) songTab(); };
 $('fame').onclick = () => { if (busy) return; info('部の評判', `<p>行事、大会、定期演奏会の出来で上がります。年が変わると、2割ほど下がります。</p>${list([[`演奏の評判 ${Math.round(S.rep)}<br><small>大会の賞と、良い演奏で上がる。学校の予算、新入部員の数と経験者の割合、演奏会のお客さん、広告料、行事の謝礼が増える。</small>`, ''], [`部のイメージ ${Math.round(S.image)}<br><small>楽しそうな行事や勧誘で上がる。疲れすぎ、練習不足、緊急の募金で下がる。新入部員の数が増える。</small>`, ''], [`地域の信頼 ${Math.round(S.trust)}<br><small>街の行事に出て、定期演奏会でお客さんを満足させると上がる。依頼を断ると下がる。演奏会のお客さん、後援会の寄付、バザー、広告料、全国大会の遠征支援が増える。</small>`, ''], [`部の文化 ${Math.round(S.culture)}<br><small>年をこえて残る、部の伝統。新入生の力と、伸びの限界が上がる。笑顔の卒業、ほめること、大会の結果で育つ。</small>`, '']])}`); };
@@ -706,9 +706,11 @@ async function theEnd() {
   await talk([[SENSEI, 'normal', '(10年か。\nあの日、音楽室には6人しかいなかった)'], [HINATA, 'smile', '先生、写真を撮りますよ!\n卒業生も、みんな入って!'], [SENSEI, 'smile', '……いい音の、10年だったわ。']]);
   await sheet(`<h2>${name}</h2><p>${text}</p>${S.champ ? `<h3>金賞のその先(${X.beyond(S).filter(g => g.ok).length}/${X.beyond(S).length})</h3>${goals()}` : ''}${list(S.history.map(h => [`${h.y}年目 ${outcome(h)}`, `${h.total}点`]))}`, [{ t: '先生への賞状を受け取る', v: 1, go: 1 }]);
   A.fanfare?.(true); setTimeout(() => celebrate(2), 300);
-  return sheet(cert(), [{ t: '11年目も、この部を続ける', sub: '賞状はそのまま。部の歩みは続きます', v: 'on', go: 1 }, { t: 'はじめから遊ぶ', sub: '新しい6人の部で、1年目の4月から', v: 'new' }]);
+  S.cert = cert(); save();
+  return sheet(S.cert, [{ t: '11年目も、この部を続ける', sub: '賞状はそのまま。部の歩みは続きます', v: 'on', go: 1 }, { t: 'はじめから遊ぶ', sub: '新しい6人の部で、1年目の4月から', v: 'new' }]);
 }
 /* 先生への賞状:10年目までの成績で決まる */
+document.addEventListener('click', e => { if (e.target.closest('#certBtn')) info('先生への賞状', S.cert || cert()); });
 function cert() {
   const H = S.history.slice(0, YEARS), avg = Math.round(H.reduce((a, h) => a + h.total, 0) / (H.length || 1)), [name] = X.ending(S), rank = h => h.i < 0 ? -1 : h.i * 10 + (h.div === 'open' ? 3 : 0) + ({ 金賞: 2, 銀賞: 1 }[h.medal] || 0), best = [...H].sort((a, b) => rank(b) - rank(a))[0];
   const grade = avg >= 70 ? ['特別優秀', 'たいへんすばらしい成績'] : avg >= 58 ? ['優秀', 'すばらしい成績'] : avg >= 46 ? ['良好', '確かな成績'] : ['努力', 'ねばり強い歩み'], happy = S.alumni.filter(a => a[3]).length, bc = X.bestConcert(S);

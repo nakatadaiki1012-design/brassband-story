@@ -235,7 +235,16 @@ h2,h3,h4,#toast,#planHead,#cmdHint,.big,#words,#sheetBody p,#planText,#risk,#iss
 #title{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:12vh 24px 5vh;background:linear-gradient(#cdebf7ee 0%,#cdebf7aa 38%,#fff6e0cc 100%);pointer-events:auto}#title[hidden]{display:none}
 .titled #hud,.titled footer{visibility:hidden}
 #title .logo{text-align:center;color:var(--ink)}#title .logo small{display:inline-block;font-weight:900;font-size:14px;background:var(--ink);color:#fff;border-radius:12px;padding:2px 14px}
-#title h1{margin:12px 0 8px;font-size:clamp(38px,12.5vw,64px);font-weight:900;line-height:1.12;text-shadow:0 3px 0 #fff,0 6px 0 #0002;word-break:keep-all}#title h1 b{color:var(--red);font-size:.8em}
+#title h1{position:relative;margin:18px auto 14px;width:fit-content;font-weight:900;line-height:1.08;display:grid;justify-items:center;gap:2px;word-break:keep-all}
+#title h1 span span,#title h1 b span{display:inline-block;animation:hop 2.4s ease-in-out calc(var(--i)*.12s) infinite}
+#title h1 .cheer{font-size:clamp(26px,8.5vw,42px);color:#fff;background:var(--red);border:4px solid var(--ink);border-radius:999px;padding:2px 22px 4px;transform:rotate(-5deg);box-shadow:0 5px 0 var(--ink);margin-bottom:8px;letter-spacing:.06em}
+#title h1 .l1,#title h1 .l2{font-size:clamp(46px,15vw,76px);-webkit-text-stroke:10px var(--ink);paint-order:stroke fill;letter-spacing:.02em;filter:drop-shadow(0 6px 0 #0003)}
+#title h1 .l1 span:nth-child(4n+1),#title h1 .l2 span:nth-child(4n+3){color:#ffd34d}#title h1 .l1 span:nth-child(4n+2),#title h1 .l2 span:nth-child(4n+4){color:#ff8a5c}#title h1 .l1 span:nth-child(4n+3),#title h1 .l2 span:nth-child(4n+1){color:#7fd3a8}#title h1 .l1 span:nth-child(4n+4),#title h1 .l2 span:nth-child(4n+2){color:#8ec9f5}
+#title h1 .l1 span:nth-child(odd),#title h1 .l2 span:nth-child(even){transform:rotate(-4deg)}#title h1 .l1 span:nth-child(even),#title h1 .l2 span:nth-child(odd){transform:rotate(4deg)}
+#title h1 .n{position:absolute;font-style:normal;font-size:34px;color:var(--red);text-shadow:0 2px 0 #fff;animation:float 3s ease-in-out infinite}#title h1 .n1{left:-22px;top:38%}#title h1 .n2{right:-26px;top:20%;color:#3d8fc9;animation-delay:.8s}#title h1 .n3{right:-8px;bottom:-14px;color:#58a55c;animation-delay:1.6s;font-size:26px}
+#title h1 .sun{position:absolute;z-index:-1;left:50%;top:56%;width:min(92vw,400px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:repeating-conic-gradient(#fff6c9cc 0 12deg,#ffe48f99 12deg 24deg);mask:radial-gradient(circle,#000 30%,transparent 70%);-webkit-mask:radial-gradient(circle,#000 30%,transparent 70%);animation:spin 40s linear infinite}
+@keyframes hop{0%,100%{translate:0 0}12%{translate:0 -9px}24%{translate:0 0}}@keyframes float{0%,100%{translate:0 0;rotate:-8deg}50%{translate:0 -10px;rotate:10deg}}@keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#title h1 *{animation:none!important}}
 #title .logo p{margin:0;font-weight:700;font-size:15px}
 .tbtns{display:grid;gap:10px;width:min(320px,100%)}.tbtns button{min-height:56px;font-size:19px;font-weight:900;box-shadow:0 4px 0 var(--ink)}.tbtns small{display:block;font-size:12px;font-weight:700;opacity:.85}.tbtns [hidden]{display:none}
 #titleVer{position:absolute;right:8px;bottom:6px;border:0;background:none;box-shadow:none;font-size:11px;color:#8a7a82;padding:8px;min-height:0}
