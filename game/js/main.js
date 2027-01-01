@@ -425,6 +425,14 @@ function growMeter(rows) {
 }
 function gainPop(v) { const e = document.createElement('b'); e.className = 'gain'; e.textContent = `+${v < 10 ? v.toFixed(1) : Math.round(v)}`; $('powerCell').append(e); setTimeout(() => e.remove(), 1700); }
 /* 結果発表の式:演奏順に1校ずつ賞が読み上げられ、わたしたちの番でドラムロール。続けて代表校が1校ずつ呼ばれる。ボタンを押せば、いつでも先へ進める */
+/* 発表の演出:全部が出そろうまで、ボタンは次へ進まない。とちゅうで押すと、残りをすぐ全部出す。出そろってから押すと次へ */
+function reveal(steps) {
+  const btn = $('sheetBtns').querySelector('button'), label = btn.innerHTML, ids = []; let left = steps.length, over = false;
+  const end = () => { if (over) return; over = true; btn.innerHTML = label; btn.classList.remove('waiting'); $('sheetBtns').removeEventListener('click', guard, true); };
+  const guard = e => { if (over) return; e.stopPropagation(); e.preventDefault(); ids.forEach(clearTimeout); steps.forEach(x => { if (!x.ran) { x.ran = true; x.f(true); } }); end(); };
+  btn.textContent = '発表中…(押すと、すぐ全部見る)'; btn.classList.add('waiting'); $('sheetBtns').addEventListener('click', guard, true);
+  for (const x of steps) ids.push(setTimeout(() => { if (x.ran || !btn.isConnected) return; x.ran = true; x.f(false); if (!--left) end(); }, x.t));
+}
 async function ceremony(c, i, J, sc, lastStage) {
   const h = n => [...n].reduce((a, ch) => (a * 31 + ch.charCodeAt(0) + S.y * 7 + i) % 9973, 7), order = [...J.all].sort((a, b) => h(a.name) - h(b.name)), word = m => m === '金賞' ? 'ゴールド金賞' : m, T = 1050 / Math.max(1, speed), gold = J.me.medal === '金賞'; let done = false;
   const cheer1 = () => { if (done) return; done = true; celebrate(!gold ? 0 : i === 3 ? 3 : 1); if (gold) V.setMode('joy'); };
@@ -432,14 +440,16 @@ async function ceremony(c, i, J, sc, lastStage) {
   await talk([[L(), 'serious', ['先生……。\n心臓の音が、聞こえそうです。', '手を、にぎっていてもいいですか。\nみんなで、聞きたいんです。', 'どんな結果でも、\n今日の演奏は、わたしたちの音でした。'][(S.y + i) % 3]], [SENSEI, 'serious', '(「ただいまより、審査結果を発表いたします」\n会場が、しんと静まった)'], [SENSEI, 'serious', '(金賞は「ゴールド金賞」と呼ばれる。\n最初の一文字で、すべてが決まるわ)']]);
   await sheet(`<h2>${c.name} 審査結果</h2><p>演奏順に、発表されます。</p><ul class="ann">${order.map((x, k) => `<li class="${x.me ? 'me' : ''}" style="visibility:hidden"><span>${k + 1}番 ${x.name}</span><b class="${medalClass(x.medal)}">${x.me ? '……' : word(x.medal)}</b></li>`).join('')}</ul><p id="annEnd" style="visibility:hidden">${sc.score.toFixed(1)}点。${gold ? '客席から、悲鳴のような歓声が上がりました。' : J.me.medal === '銀賞' ? '静かな拍手が、わたしたちを包みました。' : 'くちびるをかんで、前を向きました。'}</p>`, [{ t: lastStage ? '全体の結果を見る' : '代表校の発表を聞く', v: 1, go: 1 }], () => {
     const box = $('sheetBody').querySelector('.ann'), rows = [...box.children]; let t = 500 / Math.max(1, speed);
-    rows.forEach((li, k) => { const x = order[k]; if (x.me) { setTimeout(() => { if (!box.isConnected) return; li.style.visibility = 'visible'; li.scrollIntoView({ block: 'nearest' }); A.roll(1.7); }, t); t += 1900; setTimeout(() => { if (!box.isConnected) return; const b = li.querySelector('b'); b.textContent = word(x.medal); b.classList.add('pop'); li.classList.add('hit'); $('annEnd').style.visibility = 'visible'; cheer1(); }, t); t += T * 1.6; } else { setTimeout(() => { if (!box.isConnected) return; li.style.visibility = 'visible'; li.scrollIntoView({ block: 'nearest' }); if (x.medal === '金賞') A.chime(1); }, t); t += T; } });
+    const st = []; rows.forEach((li, k) => { const x = order[k]; if (x.me) { st.push({ t, f: q => { li.style.visibility = 'visible'; if (!q) { li.scrollIntoView({ block: 'nearest' }); A.roll(1.7); } } }); t += 1900; st.push({ t, f: () => { const b = li.querySelector('b'); b.textContent = word(x.medal); b.classList.add('pop'); li.classList.add('hit'); li.scrollIntoView({ block: 'nearest' }); $('annEnd').style.visibility = 'visible'; cheer1(); } }); t += T * 1.6; } else { st.push({ t, f: q => { li.style.visibility = 'visible'; if (!q) { li.scrollIntoView({ block: 'nearest' }); if (x.medal === '金賞') A.chime(1); } } }); t += T; } });
+    reveal(st);
   });
   cheer1();
   if (!lastStage) { const go = order.filter(x => x.go && !x.me), mine = J.me.go, n = go.length + (mine ? 1 : 0), top = i === 2 && S.div === 'open'; let fired = false; const cheer2 = () => { if (fired) return; fired = true; if (mine) { celebrate(top ? 3 : 2); V.setMode('joy'); } else V.setMode('idle'); };
     V.setMode('rest'); await talk([[SENSEI, 'serious', `(「続きまして、${X.contests(S)[i + 1].name}への\n代表校を発表いたします」\n代表は、${n}校……)`], ...(gold ? [[L(), 'serious', '金賞の中から、選ばれるんですよね……。\nお願い……!']] : [[L(), 'sad', '……代表は、金賞の学校からです。\nでも、最後まで聞きましょう。']])]);
     await sheet(`<h2>代表校の発表</h2><p>${X.contests(S)[i + 1].name}へ進む、${n}校です。</p><ul class="ann">${[...go, ...(mine ? [J.me] : [])].map((x, k) => `<li class="${x.me ? 'me' : ''}" style="visibility:hidden"><span>${k + 1}校目</span><b>${x.me ? 'わたしたち!' : x.name}</b></li>`).join('')}</ul><p id="annEnd" style="visibility:hidden">${mine ? (top ? '全国大会への切符を、つかみました!' : '名前が、呼ばれました!') : 'わたしたちの名前は、呼ばれませんでした。'}</p>`, [{ t: '全体の結果を見る', v: 1, go: 1 }], () => {
       const box = $('sheetBody').querySelector('.ann'), rows = [...box.children]; let t = 700 / Math.max(1, speed);
-      rows.forEach((li, k) => { const end = k === rows.length - 1; if (end) { setTimeout(() => { if (box.isConnected) A.roll(2.1); }, t); t += 2300; } setTimeout(() => { if (!box.isConnected) return; li.style.visibility = 'visible'; if (li.classList.contains('me')) li.classList.add('hit'); if (end) { $('annEnd').style.visibility = 'visible'; cheer2(); } }, t); t += T * 1.5; });
+      const st = []; rows.forEach((li, k) => { const end = k === rows.length - 1; if (end) { st.push({ t, f: q => { if (!q) A.roll(2.1); } }); t += 2300; } st.push({ t, f: () => { li.style.visibility = 'visible'; if (li.classList.contains('me')) li.classList.add('hit'); if (end) { $('annEnd').style.visibility = 'visible'; cheer2(); } } }); t += T * 1.5; });
+      reveal(st);
       if (!rows.length) { $('annEnd').style.visibility = 'visible'; }
     });
     cheer2(); }
