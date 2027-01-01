@@ -171,7 +171,7 @@ function moneyTab() {
 }
 const outcome = h => h.i < 0 ? '出場なし' : `${DIVS[h.div].name} ${h.div === 'small' && h.i === 3 ? '東日本大会' : CONTESTS[h.i].name} ${h.medal}`;
 function past() {
-  info('部の歩み', `${S.over ? '<p><button type="button" id="certBtn" class="go">10年目の賞状を見る</button></p>' : ''}${S.history.length ? list(S.history.map(h => [`${h.y}年目 ${outcome(h)}<br><small>部員${h.n}人 演奏会${h.come}人 満足度${h.sat}${h.ens ? ` アンサンブル${ENS[h.ens.i].name.slice(6)}${h.ens.medal}` : ''}${(S.cds || []).filter(c => c.y === h.y).map(c => ` CD ${c.n.toLocaleString()}枚`).join('')}</small>`, `${h.total}点`])) : '<p>まだ1年目です。1年を終えるごとに、ここに記録が残ります。</p>'}${(S.arc || []).length ? `<h3>物語</h3>${list(S.arc.map((k, i) => [`第${i + 2}章「${ARCS[k].name}」`, '']))}<p><small>今の難しさ:${ARCS[S.arc.at(-1)].hard}</small></p>` : ''}${S.champ ? `<h3>金賞のその先(${X.beyond(S).filter(g => g.ok).length}/${X.beyond(S).length})</h3>${goals()}` : ''}<h3>定期演奏会の夢</h3><p>満足して帰るお客さんが多いほど、演奏会の格が上がります。いちばん上は「伝説の演奏会」です。</p>${list(X.CONCERTS.map(([n, v], k) => [`${X.bestConcert(S) >= k ? '★' : '☆'} ${n}`, v ? `${v}人から${k === 4 ? '(満足度90以上)' : ''}` : '']))}<h3>積み上げてきたもの</h3>${list([['部の文化', Math.round(S.culture)], ['演奏の評判', Math.round(S.rep)], ['部のイメージ', Math.round(S.image)], ['地域の信頼', Math.round(S.trust)], ['金賞の数', S.trophies], ['卒業生', `${S.alumni.length}人`]])}`);
+  info('部の歩み', `${S.over ? '<p><button type="button" id="certBtn" class="go">10年目の賞状を見る</button> <button type="button" id="rollBtn">エンディングをもう一度見る</button></p>' : ''}${S.history.length ? list(S.history.map(h => [`${h.y}年目 ${outcome(h)}<br><small>部員${h.n}人 演奏会${h.come}人 満足度${h.sat}${h.ens ? ` アンサンブル${ENS[h.ens.i].name.slice(6)}${h.ens.medal}` : ''}${(S.cds || []).filter(c => c.y === h.y).map(c => ` CD ${c.n.toLocaleString()}枚`).join('')}</small>`, `${h.total}点`])) : '<p>まだ1年目です。1年を終えるごとに、ここに記録が残ります。</p>'}${(S.arc || []).length ? `<h3>物語</h3>${list(S.arc.map((k, i) => [`第${i + 2}章「${ARCS[k].name}」`, '']))}<p><small>今の難しさ:${ARCS[S.arc.at(-1)].hard}</small></p>` : ''}${S.champ ? `<h3>金賞のその先(${X.beyond(S).filter(g => g.ok).length}/${X.beyond(S).length})</h3>${goals()}` : ''}<h3>定期演奏会の夢</h3><p>満足して帰るお客さんが多いほど、演奏会の格が上がります。いちばん上は「伝説の演奏会」です。</p>${list(X.CONCERTS.map(([n, v], k) => [`${X.bestConcert(S) >= k ? '★' : '☆'} ${n}`, v ? `${v}人から${k === 4 ? '(満足度90以上)' : ''}` : '']))}<h3>積み上げてきたもの</h3>${list([['部の文化', Math.round(S.culture)], ['演奏の評判', Math.round(S.rep)], ['部のイメージ', Math.round(S.image)], ['地域の信頼', Math.round(S.trust)], ['金賞の数', S.trophies], ['卒業生', `${S.alumni.length}人`]])}`);
 }
 $('skills').onclick = () => { if (!busy) songTab(); };
 $('fame').onclick = () => { if (busy) return; info('部の評判', `<p>行事、大会、定期演奏会の出来で上がります。年が変わると、2割ほど下がります。</p>${list([[`演奏の評判 ${Math.round(S.rep)}<br><small>大会の賞と、良い演奏で上がる。学校の予算、新入部員の数と経験者の割合、演奏会のお客さん、広告料、行事の謝礼が増える。</small>`, ''], [`部のイメージ ${Math.round(S.image)}<br><small>楽しそうな行事や勧誘で上がる。疲れすぎ、練習不足、緊急の募金で下がる。新入部員の数が増える。</small>`, ''], [`地域の信頼 ${Math.round(S.trust)}<br><small>街の行事に出て、定期演奏会でお客さんを満足させると上がる。依頼を断ると下がる。演奏会のお客さん、後援会の寄付、バザー、広告料、全国大会の遠征支援が増える。</small>`, ''], [`部の文化 ${Math.round(S.culture)}<br><small>年をこえて残る、部の伝統。新入生の力と、伸びの限界が上がる。笑顔の卒業、ほめること、大会の結果で育つ。</small>`, '']])}`); };
@@ -754,11 +754,45 @@ async function theEnd() {
   await sheet(`<h2>${name}</h2><p>${text}</p>${S.champ ? `<h3>金賞のその先(${X.beyond(S).filter(g => g.ok).length}/${X.beyond(S).length})</h3>${goals()}` : ''}${list(S.history.map(h => [`${h.y}年目 ${outcome(h)}`, `${h.total}点`]))}`, [{ t: '先生への賞状を受け取る', v: 1, go: 1 }]);
   A.fanfare?.(true); setTimeout(() => celebrate(2), 300);
   { const g = avgOf10(); await talk([[CAST.board, 'normal', '宇佐美先生。\nひだまり市の教育委員会から、\nお伝えしたいことがあって来ました。'], [CAST.board, g >= 58 ? 'smile' : 'normal', g >= 58 ? '10年間、本当にすばらしい歩みでした。\n街の人が、吹奏楽部の話をするとき、\nみんな笑顔になるんですよ。' : '10年間、部を守り、育ててこられました。\n生徒たちの音は、この街の宝です。'], [SENSEI, 'smile', '……ありがとうございます。\n生徒たちが、がんばってくれました。']]); }
-  S.cert = cert(); save();
+  S.cert = cert(); save(); await credits();
   return sheet(S.cert, [{ t: '11年目も、この部を続ける', sub: '賞状はそのまま。部の歩みは続きます', v: 'on', go: 1 }, { t: 'はじめから遊ぶ', sub: '新しい6人の部で、1年目の4月から', v: 'new' }]);
 }
+/* エンディングクレジット:曲の長さにぴったり合わせて流す。上の小窓には、3Dの部の様子と、思い出の絵を順に映す */
+async function credits() {
+  const el = document.createElement('div'); el.id = 'credits'; const esc = t => String(t).replace(/[&<]/g, c => c === '&' ? '&amp;' : '&lt;');
+  const names = l => `<ul class="names">${l.map(([n, p]) => `<li>${esc(n)}<small>${p}</small></li>`).join('')}</ul>`, H = S.history, al = S.alumni, glad = al.filter(a => a[3]).length;
+  const gradYears = [...new Set(al.map(a => a[2]))].sort((a, b) => a - b), best = H.length ? Math.max(...H.map(h => h.come || 0)) : 0, cds = (S.cds || []).reduce((a, c) => a + c.n, 0);
+  const rec = [['コンクールの金賞', `${S.trophies}回`], ...(S.champ ? [['全国大会 金賞', `${S.champ}回`]] : []), ['送り出した卒業生', `${al.length}人`], ['笑顔で卒業した部員', `${glad}人`], ['定期演奏会 いちばん多かったお客さん', `${best}人`], ...(S.cds?.length ? [['出したCD', `${S.cds.length}枚(${cds.toLocaleString()}枚売れた)`]] : []), ...(S.clinics ? [['プロ楽団の合同レッスン会', `${S.clinics}回`]] : []), ['いまの部員', `${S.members.length}人`]];
+  const people = ['顧問 宇佐美 かおり', ...Object.values(CAST).map(c => c.name)];
+  el.innerHTML = `<div class="wipe"><img alt=""><i></i></div><p class="cap"></p><div class="roll"><div class="in">
+<section class="top"><small>がんばれ!</small><h2>ひだまり高校吹奏楽部</h2><p>${X.ending(S)[0]}</p></section>
+<section><h3>10年の歩み</h3>${H.map(h => `<p class="yr"><b>${h.y}年目</b>${outcome(h)}<small>部員${h.n}人・定期演奏会 ${h.come}人${h.march ? `・マーチング ${h.march.medal}` : ''}${h.ens ? `・アンサンブル ${ENS[h.ens.i].name.replace('アンサンブル', '')} ${h.ens.medal}` : ''}</small></p>`).join('')}</section>
+<section><h3>部の記録</h3>${list(rec)}</section>
+${gradYears.map(y => `<section><h3>${y}年目の卒業生</h3>${names(al.filter(a => a[2] === y).map(a => [a[0], PARTS[a[1]]]))}</section>`).join('')}
+${[3, 2, 1].map(g => { const l = S.members.filter(m => m.grade === g); return l.length ? `<section><h3>いまの部員 ${g}年生</h3>${names(l.map(m => [m.name, PARTS[m.inst]]))}</section>` : ''; }).join('')}
+<section><h3>部を支えてくれた人たち</h3>${people.map(n => { const i = n.lastIndexOf(' ', n.lastIndexOf(' ') - 1); return `<p class="who"><small>${n.slice(0, i)}</small>${n.slice(i + 1)}</p>`; }).join('')}<p class="who"><small>そして</small>街のみなさん</p></section>
+<section><h3>音楽</h3><p class="who"><small>オープニング</small>Prelude to the First Bell</p><p class="who"><small>エンディング</small>The Weight of Summer</p></section>
+<section class="fin"><p>10年間、<br>ありがとうございました。</p><h2>ひだまり高校吹奏楽部</h2></section>
+</div></div><button type="button" class="skip">とばす</button>`;
+  document.body.append(el); document.body.classList.add('credits'); A.stop(.5);
+  const q = s => el.querySelector(s), roll = q('.roll'), inn = q('.in'), img = q('.wipe img'), veil = q('.wipe i'), cap = q('.cap'), act = X.active(S), hallOf = (id, title, fill = .9) => () => { stage(id, act, false, { fill, who: 'home', title }); V.setMode('ensemble'); };
+  /* 小窓に映す場面。10年の歩みを、3Dと絵でたどる */
+  const shots = [[() => { stage('room', act.slice(0, 6)); V.setMode('idle'); }, '1年目の春 6人の音楽室'], [() => { stage('room', act.slice(0, Math.max(6, Math.min(act.length, H[0]?.n || 14)))); V.setMode('part'); }, 'パート練習の毎日'],
+    ['art/clinic_lesson.webp', S.clinics ? 'プロ楽団の合同レッスン会' : '教わった日々'], [hallOf('gym', 'ひだまり高校 文化祭', .94), '文化祭のステージ'], [() => { stage('camp'); V.setMode('ensemble'); }, '夏の合宿'],
+    [hallOf('civic', '吹奏楽コンクール'), `コンクール 金賞${S.trophies}回`], ...(H.some(h => h.march) ? [[() => { stage('arena', act, false, { fill: .9, big: true }); V.setMode('march', 90); }, 'マーチングコンテスト']] : []), ...(S.cds?.length ? [['art/studio.webp', `CDの録音 ${S.cds.length}枚`]] : []),
+    [hallOf('comm', 'ひだまり高校吹奏楽部 秋の演奏会', .8), '街の人と、秋の演奏会'], [() => { const h = S.concert ? concertHall() : ['civic', { fill: .9 }]; stage(h[0], act, false, h[1]); V.setMode('ensemble'); }, '10周年の定期演奏会'], [() => { stage('room'); V.setMode('joy'); }, `いま、部員は${S.members.length}人`], ['art/title.webp', '10年間、ありがとう']];
+  const vol = A.getVolume() * .85, bgm = new Audio('audio/ending.mp3'); bgm.volume = vol; let D = 179.2, t0 = performance.now(), cur = -1, done, raf, over = false; bgm.onloadedmetadata = () => { if (isFinite(bgm.duration)) D = bgm.duration; };
+  const playing = vol > 0 && await bgm.play().then(() => true, () => false); t0 = performance.now();
+  const end = new Promise(r => done = r), show = i => { const [what, text] = shots[i]; veil.style.opacity = 1; setTimeout(() => { if (over) return; if (typeof what === 'string') { img.src = what; img.style.opacity = 1; } else { img.style.opacity = 0; try { what(); } catch (e) { console.error(e); } } cap.textContent = text; veil.style.opacity = 0; }, cur < 0 ? 0 : 600); };
+  const tick = () => { if (over) return; const t = playing ? bgm.currentTime : (performance.now() - t0) / 1000, hold = 8, p = Math.min(1, t / (D - hold)), vh = roll.clientHeight, fin = q('.fin'), from = vh, to = -(fin.offsetTop + fin.offsetHeight / 2 - vh / 2);
+    inn.style.transform = `translateY(${from + (to - from) * p}px)`; const k = Math.min(shots.length - 1, Math.floor(Math.min(.999, t / (D - 4)) * shots.length)); if (k !== cur) { show(k); cur = k; }
+    if (t > D - 2.5) el.style.opacity = Math.max(0, (D - t) / 2.5); if (t >= D - .05 || (playing && bgm.ended)) return done(); raf = requestAnimationFrame(tick); };
+  bgm.onended = () => done(); q('.skip').onclick = () => done(); tick(); await end; over = true; cancelAnimationFrame(raf);
+  if (!bgm.ended) { let k = 1; const f = setInterval(() => { k -= .1; if (k <= 0) { clearInterval(f); bgm.pause(); } else bgm.volume = vol * k; }, 60); }
+  el.remove(); document.body.classList.remove('credits'); { const h = S.concert ? concertHall() : ['civic', { fill: .9 }]; stage(h[0], act, false, h[1]); } V.setMode('rest');
+}
 /* 先生への賞状:10年目までの成績で決まる */
-document.addEventListener('click', e => { if (e.target.closest('#certBtn')) info('先生への賞状', S.cert || cert()); });
+document.addEventListener('click', e => { if (e.target.closest('#certBtn')) info('先生への賞状', S.cert || cert()); if (e.target.closest('#rollBtn') && !busy) { e.target.closest('dialog')?.close(); credits().then(() => { stage(); V.setMode('idle'); }).catch(fail); } });
 function cert() {
   const H = S.history.slice(0, YEARS), avg = Math.round(H.reduce((a, h) => a + h.total, 0) / (H.length || 1)), [name] = X.ending(S), rank = h => h.i < 0 ? -1 : h.i * 10 + (h.div === 'open' ? 3 : 0) + ({ 金賞: 2, 銀賞: 1 }[h.medal] || 0), best = [...H].sort((a, b) => rank(b) - rank(a))[0];
   const grade = avg >= 70 ? ['特別優秀', 'たいへんすばらしい成績'] : avg >= 58 ? ['優秀', 'すばらしい成績'] : avg >= 46 ? ['良好', '確かな成績'] : ['努力', 'ねばり強い歩み'], happy = S.alumni.filter(a => a[3]).length, bc = X.bestConcert(S);
@@ -798,7 +832,7 @@ const SCENES = [
   ['決めること', [scene('プロ楽団の合同レッスン会', () => { const s = at(3, WHEN.clinic); s.money = Math.max(s.money, 400000); return s; }, offerClinic), scene('CDを出す話が来る', () => { const s = at(6, WHEN.cd); s.rep = 82; s.image = 75; s.trust = 70; for (const k of Object.keys(TUNES).slice(0, 4)) s.tunes[k] = 78; return s; }, offerCd), live('オープニング', () => X.newGame()), live('入部の日', () => at(1, WHEN.join)), live('大会の曲選び', () => { const s = at(3, WHEN.song); return s; }), scene('メンバー選び(人数が多い年)', () => at(7, WHEN.team, { div: 'open', team: null }), chooseTeam), scene('合宿の計画', () => at(3, WHEN.team), planCamp), scene('新しい部長を決める', () => at(3, WHEN.leader), chooseLeader), scene('定期演奏会の計画', () => at(3, WHEN.plan, { concert: null }), planConcert), scene('お金がない年の定期演奏会の計画', () => at(2, WHEN.plan, { concert: null, money: 3000 }), planConcert), live('2年目の春と予算会議', () => { const s = at(2, 0); s.done = {}; return s; })]],
   ['人のできごと', [scene('全員の顔を見る', () => at(5, 20), showAll, '部員、先生、街の人たち'), scene('部をやめたいという相談', () => { const s = at(2, 21), m = s.members.find(m => !m.hero); m.mood = 4; m.low = 2; m.tired = 30; m.worry = 0; return s; }, endOfWeek), ...Object.entries(DRILLS).map(([id, D]) => scene(`練習を見てください(${D.name})`, () => at(2, 21), () => seeMe('ind', id), 'コツが分かるミニゲーム')), ...HAPPEN.map((n, i) => scene(n, party(i === 4 || i > 7 ? 5 : 2), async () => { if (i > 7) S.arc = ['junior', 'big', 'hope', 'chased']; if (i === 4 && !S.alumni.some(a => a[3] && S.members.some(m => m.inst === a[1]))) S.alumni.push(['佐藤', S.members[0].inst, 3, 1]); await RANDOM[i](); }))]],
   ['物語の章と、ほめること', [...Object.keys(ARCS).map((k, i) => scene(`第${i + 2}章「${ARCS[k].name}」`, () => at([2, 5, 6, 9, 8][i], 6), () => arcIntro(k, i + 2), '新しい難しさの説明')), scene('できた部員を、すかさずほめる', () => { const s = at(3, 12); s.members[1].sk[0] = 39.9; return s; }, async () => { grown(); S.members[1].sk[0] = 41; await feats(); }, '線が消える前に押す')]],
-  ['1年と10年の終わり', [live('成績表と卒業', () => at(3, 48)), live('10年後の結末', () => at(10, 48))]],
+  ['1年と10年の終わり', [live('成績表と卒業', () => at(3, 48)), live('10年後の結末', () => at(10, 48)), scene('エンディングクレジット', () => at(10, 47), credits, '曲に合わせて、3分')]],
 ];
 async function showAll() {
   const w = 'ふだんの顔、笑った顔、真剣な顔、\n悲しい顔、驚いた顔です。', ex = ['smile', 'serious', 'sad', 'surprise'], kinds = [...new Map([...S.members].map(m => [person(m).art || 'x', m])).values()].map(person);
