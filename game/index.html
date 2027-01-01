@@ -2,8 +2,8 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<title>吹奏楽部ゲーム 10年の試作品</title>
-<meta name="claude:search" content="弱小吹奏楽部の顧問になり、10年間かけて部を育てるシミュレーションゲームの試作品です。週ごとに力を入れる練習を決め、部員一人一人の力とやる気、行事、部費を管理しながら、合宿や卒業、世代交代を重ねながら、夏のコンクール、アンサンブルコンテスト、3月の定期演奏会に挑みます。斜め上から見た3Dの音楽室と、アニメ風の会話。部員の上達に合わせて演奏の音も変わります。School band management sim.">
+<title>音楽室の10年</title>
+<meta name="claude:search" content="弱小吹奏楽部の顧問になり、10年間かけて部を育てるシミュレーションゲームです。週ごとに力を入れる練習を決め、部員一人一人の力とやる気、行事、部費を管理しながら、合宿や卒業、世代交代を重ねながら、夏のコンクール、アンサンブルコンテスト、3月の定期演奏会に挑みます。斜め上から見た3Dの音楽室と、アニメ風の会話。部員の上達に合わせて演奏の音も変わります。School band management sim.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
 <link rel="stylesheet" href="css/style.css">
@@ -27,7 +27,7 @@
     <button id="skills" type="button" aria-label="部全体の腕前。押すとくわしく見る" hidden></button>
     <nav id="tabs" aria-label="部のようす"><button type="button" data-t="people">部員<b id="tPeople"></b></button><button type="button" data-t="song">曲</button><button type="button" data-t="plan">予定</button><button type="button" data-t="money">お金<b id="tMoney"></b></button><button type="button" data-t="past">歩み</button><button type="button" data-t="memo">ノート</button></nav>
   </header>
-  <div id="zoom"><button id="sceneBtn" type="button">場面</button><button id="zin" type="button" aria-label="拡大">+</button><button id="zout" type="button" aria-label="縮小">−</button></div>
+  <div id="zoom"><button id="sceneBtn" type="button" class="devonly">場面</button><button id="zin" type="button" aria-label="拡大">+</button><button id="zout" type="button" aria-label="縮小">−</button></div>
   <footer>
     <div id="demo" hidden><span>お試し中 <b id="demoName"></b></span><button id="demoPick" type="button">ほかの場面</button><button id="demoEnd" type="button">終わる</button></div>
     <div id="peek" hidden><button id="peekPrev" type="button" aria-label="前の人">◀</button><div id="peekBody"></div><button id="peekNext" type="button" aria-label="次の人">▶</button><button id="peekMore" type="button">くわしく</button><button id="peekX" type="button" aria-label="もどる">×</button></div>
@@ -56,6 +56,7 @@
     <button id="line" type="button"><b id="who"></b><span id="words" aria-live="polite"></span><i aria-hidden="true"></i></button>
   </section>
   <p id="load">音楽室を準備しています</p>
+  <div id="title" hidden><div class="logo"><small>弱小吹奏楽部 顧問ものがたり</small><h1>音楽室の<b>10</b>年</h1><p>6人の部を、街に愛され、全国に届く部へ。</p></div><div class="tbtns"><button id="titleGo" type="button" class="go">つづきから<small id="titleAt"></small></button><button id="titleNew" type="button">はじめから</button><button id="titleDev" type="button" class="devonly">開発者メニュー</button></div><button id="titleVer" type="button" aria-label="バージョン">ver 1.0</button></div>
 </main>
 <dialog id="menu">
   <form method="dialog"><h2>設定</h2><button>閉じる</button></form>
@@ -63,6 +64,9 @@
   <h3>音の大きさ</h3><div class="seg" id="segV"></div><p>スマホで鳴らないときは、マナーモードを切り、本体の音量を上げてください。</p>
   <h3>時間</h3><div class="seg" id="segT"></div>
   <h3>会場めぐり</h3><p>演奏会や大会の会場を、先にのぞけます。</p><p><button id="tourGo" type="button">6つの会場を見てまわる</button></p>
+  <div class="devonly"><h3 class="devhead">開発者メニュー</h3><p>ここから下は、開発者だけに見えます。</p>
+  <h3>実験(チート)</h3><p>押すと、今の記録がすぐに変わります。賞状には「実験の記録」と書かれます。</p><div id="cheats"><button type="button" data-k="money">お金 +1000万円</button><button type="button" data-k="skill">全員の力 +20</button><button type="button" data-k="fame">評判・イメージ・信頼を90に</button><button type="button" data-k="tunes">曲をすべて仕上げる</button><button type="button" data-k="mood">やる気90・疲れ0</button></div>
+  <h3>場面を選んで試す</h3><p><button id="sceneGo" type="button">場面の一覧を開く</button></p>
   <h3>部員が増えたときの見え方を試す</h3><div class="seg" id="segN"></div>
   <p>動きのなめらかさ:<b id="fps">測定中</b><br>30コマ以上なら、問題なく動く目安です。</p>
   <h3>会話の絵を変えてみる</h3>
@@ -71,6 +75,8 @@
   <div id="art"></div>
   <button id="tryTalk" type="button" class="go">会話で見る</button>
   <p id="copied" role="status"></p>
+  <p><button id="devOff" type="button">開発者モードを終わる</button></p></div>
+  <h3>タイトルへ</h3><p><button id="toTitle" type="button">タイトル画面にもどる</button></p>
   <h3>はじめから</h3>
   <button id="reset" type="button">記録を消して、1年目の4月からやり直す</button>
 </dialog>

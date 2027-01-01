@@ -696,7 +696,7 @@ async function finale() {
   const r = X.report(S), t = r.total;
   await sheet(`<h2>${S.y}年目の成績表</h2><p class="big">${t}点</p><p>${t >= 75 ? '県内で知らない人のいない部になりました。' : t >= 60 ? '堂々とした1年でした。' : t >= 45 ? '手ごたえのある1年でした。来年が楽しみです。' : t >= 32 ? '確かな土台ができました。' : '悔しさの残る1年。でも、種はまかれました。'}${S.history.length > 1 ? `去年より${sg(t - S.history.at(-2).total)}点。` : ''}</p>${list(r.rows.map(([n, v, m, x]) => [`${n}(${x})`, `${Math.round(v)} / ${m}`]))}`, [{ t: '卒業式へ', v: 1, go: 1 }]);
   await lookBack(third);
-  if (S.y >= YEARS) return theEnd();
+  if (S.y === YEARS && !S.over) { const v = await theEnd(); if (v === 'new') return restart(); S.over = 1; S.certAt = avgOf10(); save(); stage(); V.setMode('idle'); }
   const G = X.nextYear(S);
   await sheet(`<h2>${G.out.length}人が卒業しました</h2><p>${G.out.map(m => `${m.name}(${PARTS[m.inst]})`).join('、') || '今年の卒業生はいません。'}</p>${list([['残った部員', `${S.members.length}人`], ['部全体の力', G.drop > .05 ? `−${G.drop.toFixed(1)}` : G.drop < -.05 ? `+${(-G.drop).toFixed(1)}` : '変わらず', G.drop > .05 ? 'minus' : ''], ['まとまり', `${Math.round(S.unity)}からの出発`], ['部の文化', Math.round(S.culture)], ...G.got.map(([n, v]) => [n, yen(v)]), ...(G.worn.length ? [['古くなった楽器', G.worn.join('、')]] : [])])}<p>部の文化が育っているほど、まとまりが残り、新入生も早く力をつけます。</p>`, [{ t: `${S.y}年目へ`, v: 1, go: 1 }]);
   save(); stage(); V.setMode('idle'); open(null); return begin();
@@ -704,8 +704,17 @@ async function finale() {
 async function theEnd() {
   const [name, text] = X.ending(S); { const h = S.concert ? concertHall() : ['civic', { fill: .9 }]; stage(h[0], X.active(S), false, h[1]); } V.setMode('rest');
   await talk([[SENSEI, 'normal', '(10年か。\nあの日、音楽室には6人しかいなかった)'], [HINATA, 'smile', '先生、写真を撮りますよ!\n卒業生も、みんな入って!'], [SENSEI, 'smile', '……いい音の、10年だったわ。']]);
-  await sheet(`<h2>${name}</h2><p>${text}</p>${S.champ ? `<h3>金賞のその先(${X.beyond(S).filter(g => g.ok).length}/${X.beyond(S).length})</h3>${goals()}` : ''}${list(S.history.map(h => [`${h.y}年目 ${outcome(h)}`, `${h.total}点`]))}${list([['10年の平均', `${Math.round(S.history.reduce((a, h) => a + h.total, 0) / S.history.length)}点`], ['送り出した卒業生', `${S.alumni.length + S.members.filter(m => m.grade === 3).length}人`], ['金賞の数', S.trophies]])}`, [{ t: 'もう一度、1年目から遊ぶ', v: 1, go: 1 }]); restart();
+  await sheet(`<h2>${name}</h2><p>${text}</p>${S.champ ? `<h3>金賞のその先(${X.beyond(S).filter(g => g.ok).length}/${X.beyond(S).length})</h3>${goals()}` : ''}${list(S.history.map(h => [`${h.y}年目 ${outcome(h)}`, `${h.total}点`]))}`, [{ t: '先生への賞状を受け取る', v: 1, go: 1 }]);
+  A.fanfare?.(true); setTimeout(() => celebrate(2), 300);
+  return sheet(cert(), [{ t: '11年目も、この部を続ける', sub: '賞状はそのまま。部の歩みは続きます', v: 'on', go: 1 }, { t: 'はじめから遊ぶ', sub: '新しい6人の部で、1年目の4月から', v: 'new' }]);
 }
+/* 先生への賞状:10年目までの成績で決まる */
+function cert() {
+  const H = S.history.slice(0, YEARS), avg = Math.round(H.reduce((a, h) => a + h.total, 0) / (H.length || 1)), [name] = X.ending(S), rank = h => h.i < 0 ? -1 : h.i * 10 + (h.div === 'open' ? 3 : 0) + ({ 金賞: 2, 銀賞: 1 }[h.medal] || 0), best = [...H].sort((a, b) => rank(b) - rank(a))[0];
+  const grade = avg >= 70 ? ['特別優秀', 'たいへんすばらしい成績'] : avg >= 58 ? ['優秀', 'すばらしい成績'] : avg >= 46 ? ['良好', '確かな成績'] : ['努力', 'ねばり強い歩み'], happy = S.alumni.filter(a => a[3]).length, bc = X.bestConcert(S);
+  return `<div class="cert"><i></i><h2>賞 状</h2><p class="to">吹奏楽部 顧問<br><b>宇佐美 かおり 殿</b></p><p class="rank">${grade[0]}<small>称号「${name}」</small></p><p class="say">あなたは10年にわたり吹奏楽部を導き、${grade[1]}をおさめ、部員と街に音楽の喜びを届けました。よってここに、これを賞します。</p>${list([['10年の平均', `${avg}点`], ['いちばんの成績', best ? `${best.y}年目 ${outcome(best)}` : 'なし'], ['金賞の数', `${S.trophies}回`], ['送り出した卒業生', `${S.alumni.length + S.members.filter(m => m.grade === 3).length}人(笑顔で卒業 ${happy}人)`], ['定期演奏会', X.CONCERTS[bc]?.[0] || '手作りの演奏会'], ...(S.champ ? [['金賞のその先', `${X.beyond(S).filter(g => g.ok).length} / ${X.beyond(S).length}`]] : [])])}<p class="sign">10年目 3月<br>ひだまり市 教育委員会</p>${S.cheat ? '<p class="note">※ 開発者の実験機能を使った記録です</p>' : ''}</div>`;
+}
+const avgOf10 = () => Math.round(S.history.slice(0, YEARS).reduce((a, h) => a + h.total, 0) / Math.min(YEARS, S.history.length || 1));
 function restart() { if (demo) return void pickScene(); S = X.newGame(); save(); stage(); V.setMode('idle'); open(null); begin(); }
 
 // ---- 設定 ----
@@ -780,10 +789,39 @@ async function start(hot) {
   try { await Promise.race([Promise.all(['700', '900'].map(w => document.fonts.load(`${w} 40px "Zen Maru Gothic"`, '今週の目標音程をそろえる吹奏楽部全国へ一音に心まずは仲間!部員募集中'))), new Promise(r => setTimeout(r, 2500))]); } catch {}
   setTimeout(warm, 1200);
   V.init({ tap: m => { if (busy || talking()) return; if (m === 'teacher') { peek(null); return void talk([[SENSEI, 'normal', issue()]]).then(status); } peek(m ? m.id : null); }, swipe: d => { if (zoomId == null || busy || talking()) return; const l = V.order(), i = l.indexOf(zoomId); if (l.length) peek(l[(i + d + l.length) % l.length]); }, frame: () => { if (zoomId != null && (busy || talking() || !V.spotting())) peek(null, true); for (const b of $('marks').children) { const m = V.find(+b.dataset.id); if (m) { const [x, y] = V.screen(m, .55); b.style.transform = `translate(${x - 24}px,${y - 52}px)`; } else b.style.display = 'none'; } }, fps: f => $('fps').textContent = `1秒に約${Math.round(f)}コマ` });
-  stage(); V.run(() => ({ mood: 55, tired: 20 })); $('load').remove(); if (S.w || S.y > 1) toast(`${S.y}年目 ${X.weekName(Math.min(47, S.w))}の続きから`);
-  if (!S.w && S.y === 1 && !S.done.story && await sheet('<h2>弱小吹奏楽部の10年</h2><p>あなたは新しい顧問です。10年かけて、6人の吹奏楽部を、街に愛され、全国に届く部へ育てます。</p>', [{ t: '1年目の4月から始める', v: 1, go: 1 }, { t: '場面を選んで試す', sub: '大会や演奏会、10年後の結末も、すぐに見られる', v: 2 }]) === 2) return void pickScene(true).catch(fail);
-  begin().catch(fail);
+  stage(); V.run(() => ({ mood: 55, tired: 20 })); $('load').remove();
+  setDev(devOk());
+  if (dev && location.search.includes('test')) { /* 自動テスト用:タイトルをとばす */ if (!S.w && S.y === 1 && !S.done.story && await sheet('<h2>音楽室の10年</h2><p>あなたは新しい顧問です。10年かけて、6人の吹奏楽部を、街に愛され、全国に届く部へ育てます。</p>', [{ t: '1年目の4月から始める', v: 1, go: 1 }, { t: '場面を選んで試す', v: 2 }]) === 2) return void pickScene(true).catch(fail); return void begin().catch(fail); }
+  title().catch(fail);
 }
+/* ── タイトル画面と、開発者モード ── */
+const DEVHASH = '33116ac701595c0637475dd0569374a06cde40e18139e10df1ea386a0252205f'; let dev = false;
+const devOk = () => { try { return localStorage.getItem(KEY + '-dev') === DEVHASH; } catch { return false; } };
+const setDev = v => { dev = v; document.body.classList.toggle('dev', v); try { v ? localStorage.setItem(KEY + '-dev', DEVHASH) : localStorage.removeItem(KEY + '-dev'); } catch {} };
+const sha = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
+async function askPass() {
+  const v = await sheet('<h2>開発者メニュー</h2><p>パスワードを入れてください。</p><p><input id="pw" type="password" autocomplete="off" aria-label="パスワード"></p>', [{ t: '開く', go: 1, v: () => $('pw').value || ' ' }, { t: 'やめる', v: null }]); if (!v) return;
+  let ok = false; try { ok = await sha(v.trim()) === DEVHASH; } catch {} if (ok) { setDev(true); toast('開発者メニューが開きました\n設定と、タイトルから使えます', 3200); } else toast('パスワードが違います');
+}
+const played = () => S.w > 0 || S.y > 1 || !!S.done.story;
+function title() {
+  const el = $('title'); el.hidden = false; document.body.classList.add('titled'); $('titleGo').hidden = !played(); $('titleAt').textContent = played() ? `${S.y}年目 ${X.weekName(Math.min(47, S.w))}` : ''; $('titleNew').className = played() ? '' : 'go'; let taps = 0;
+  return new Promise(res => {
+    const close = () => { el.hidden = true; document.body.classList.remove('titled'); res(); };
+    $('titleGo').onclick = () => { close(); toast(`${S.y}年目 ${X.weekName(Math.min(47, S.w))}の続きから`); begin().catch(fail); };
+    $('titleNew').onclick = async () => { if (played() && !await sheet('<h2>はじめから遊びますか</h2><p>今の記録(<b>' + S.y + '年目 ' + X.weekName(Math.min(47, S.w)) + '</b>)は消えます。</p>', [{ t: 'やめる', v: 0, go: 1 }, { t: '記録を消して、はじめから', v: 1 }])) return; close(); S = X.newGame(); save(); stage(); V.setMode('idle'); open(null); begin().catch(fail); };
+    $('titleDev').onclick = async () => { const v = await sheet('<h2>開発者メニュー</h2><p>実験用の始め方です。</p>', [{ t: '場面を選んで試す', sub: '大会や演奏会、10年後の結末も、すぐに見られる', v: 'scene', go: 1 }, { t: 'お金1000万円で、はじめから', sub: '今の記録は消えます', v: 'rich' }, { t: 'もどる', v: null }]); if (!v) return; close();
+      if (v === 'scene') return void pickScene(true).catch(fail); S = X.newGame(); S.cheat = 1; X.pay(S, '実験:はじめの資金', 10000000); save(); stage(); V.setMode('idle'); open(null); begin().catch(fail); };
+    $('titleVer').onclick = () => { if (dev) return; if (++taps >= 5) { taps = 0; askPass(); } };
+  });
+}
+$('toTitle').onclick = () => { if (busy) return void ($('toTitle').textContent = '練習や行事が終わってから押してください'); save(); location.reload(); };
+$('devOff').onclick = () => { setDev(false); $('menu').close(); toast('開発者モードを終わりました'); };
+$('sceneGo').onclick = () => { $('menu').close(); pickScene(); };
+/* 実験(チート):今の記録をすぐに書きかえる */
+$('cheats').onclick = e => { const b = e.target.closest('button'); if (!b || !dev) return; if (busy) return void toast('練習や行事が終わってから押してください'); const k = b.dataset.k, cl = v => Math.max(0, Math.min(100, v)); S.cheat = 1;
+  if (k === 'money') X.pay(S, '実験:資金', 10000000); else if (k === 'skill') S.members.forEach(m => m.sk = m.sk.map(v => cl(v + 20))); else if (k === 'fame') S.rep = S.image = S.trust = 90; else if (k === 'tunes') { S.piece = Math.max(S.piece, 85); if (S.kadai) S.set = Math.max(S.set || 0, 85); for (const t in TUNES) S.tunes[t] = Math.max(S.tunes[t] || 0, 85); } else if (k === 'mood') S.members.forEach(m => { m.mood = 90; m.tired = 0; });
+  save(); status(); toast(`実験:${b.textContent}`); };
 const fail = e => { console.error(e); const l = $('load'); if (l) l.textContent = 'この端末では3Dを表示できませんでした'; };
 let kept = null; const hot = self.claude?.hot; hot?.snapshot?.(() => { try { kept = JSON.parse(localStorage.getItem(KEY)); } catch {} return { v5: kept }; });
 if (hot?.ready) hot.ready(d => start(d).catch(fail)); else start().catch(fail);
