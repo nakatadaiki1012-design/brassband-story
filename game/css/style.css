@@ -283,8 +283,8 @@ body:not(.dev) .devonly{display:none!important}.devhead{background:var(--ink);co
 /* エンディングクレジット */
 #credits{position:fixed;inset:0;z-index:60;color:#fff8e6;font-weight:700;text-align:center;transition:opacity .3s;--wx:6vw;--wy:max(14px,3vh);--ww:88vw;--wh:34vh}
 .credits #game>*:not(#view){visibility:hidden}.credits #view{transform:translateY(-28vh)}
-#credits .wipe{position:absolute;left:var(--wx);top:var(--wy);width:var(--ww);height:var(--wh);border-radius:18px;border:3px solid #fff8e6;box-shadow:0 0 0 200vmax #1b1730;overflow:hidden}
-#credits .wipe img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 30%;opacity:0;transition:opacity .5s}#credits .wipe i{position:absolute;inset:0;background:#1b1730;opacity:1;transition:opacity .55s}
+#credits .wipe{position:absolute;left:var(--wx);top:var(--wy);width:var(--ww);height:var(--wh);border-radius:18px;border:3px solid #fff8e6;box-shadow:0 0 0 200vmax var(--bg,#1b1730);overflow:hidden}
+#credits .wipe img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 30%;opacity:0;transition:opacity .5s}#credits .wipe i{position:absolute;inset:0;background:var(--bg,#1b1730);opacity:1;transition:opacity .55s}
 #credits .cap{position:absolute;left:0;right:0;top:calc(var(--wy) + var(--wh) + 10px);margin:0;font-size:clamp(13px,3.6vw,17px);color:#ffd98a;letter-spacing:.06em}
 #credits{--m:calc(var(--wy) + var(--wh) + 44px)}#credits .roll{position:absolute;left:0;right:0;top:0;bottom:0;overflow:hidden;-webkit-mask-image:linear-gradient(#0000 var(--m),#000 calc(var(--m) + 7vh),#000 88%,#0000);mask-image:linear-gradient(#0000 var(--m),#000 calc(var(--m) + 7vh),#000 88%,#0000)}
 #credits .in{position:absolute;left:0;right:0;top:0;padding:0 7vw;will-change:transform}#credits section{margin:0 auto 64px;max-width:520px}
@@ -299,7 +299,7 @@ body:not(.dev) .devonly{display:none!important}.devhead{background:var(--ink);co
 #credits .fin h2{white-space:nowrap;font-size:clamp(20px,min(7.4vw,3.6vw + 10px),38px)}
 #credits .full{position:absolute;inset:0;background:linear-gradient(#1b1730e6 0%,#1b1730b3 26%,#1b173000 46%,#1b173000 80%,#1b173099 100%),var(--fin,url(../art/title.webp)) center bottom/cover no-repeat #1b1730;opacity:0;transition:opacity 2.2s}
 #credits.fin .full{opacity:1}#credits.fin .roll{-webkit-mask-image:none;mask-image:none}#credits section{transition:opacity .8s}#credits.fin section:not(.fin){opacity:0}
-#credits .fin{text-shadow:0 2px 0 #1b1730,0 0 14px #1b1730,0 0 26px #1b1730}
+#credits.fin .fin{text-shadow:0 2px 0 #1b1730,0 0 14px #1b1730,0 0 26px #1b1730}
 @media (min-aspect-ratio:1/1){#credits .full{background:linear-gradient(90deg,#1b173000 30%,#1b1730cc 62%,#1b1730e6 100%),var(--fin,url(../art/title.webp)) 12% bottom/auto 100% no-repeat #1b1730}}
 @media (min-aspect-ratio:1/1){#credits .fin h2{font-size:min(3.5vw,38px)}#credits .fin p{white-space:nowrap}}
 /* 結末ごとのクレジットの色あい */
@@ -307,3 +307,21 @@ body:not(.dev) .devonly{display:none!important}.devhead{background:var(--ink);co
 #credits.rC h2,#credits.rC h3,#credits.rC .cap,#credits.rC .yr b{color:#ffb978}
 #credits.rD h2,#credits.rD h3,#credits.rD .cap,#credits.rD .yr b{color:#b9e6a4}
 #credits.rE h2,#credits.rE h3,#credits.rE .cap,#credits.rE .yr b{color:#f1dcb4}
+/* ---- 結末ごとのクレジットの見せ方 ---- */
+/* B:小窓なし。夕日の音楽室をうすく敷いて、名前だけが静かに流れる */
+#credits.rB{background:#14121d;--m:0px}#credits.rB .wipe,#credits.rB .cap{display:none}#credits.rB .full{opacity:.34;filter:saturate(.7)}#credits.rB.fin .full{opacity:1;filter:none}
+#credits.rB section{margin-bottom:96px}#credits.rB .gone h3,#credits.rB .gone li{color:#9fa8bd}#credits.rB h3::before,#credits.rB h3::after{content:"";margin:0}
+/* C:街の景色を大きく。下の帯に、街の人から名前が流れる */
+@media (max-aspect-ratio:1/1){#credits.rC{--wx:0px;--wy:0px;--ww:100vw;--wh:54vh;--bg:#2b1a12}#credits.rC .wipe{border:0;border-radius:0;border-bottom:4px solid #ffb978}.crC.credits #view{transform:translateY(-19vh)}}
+#credits.rC{--bg:#2b1a12}#credits.rC h3::before,#credits.rC h3::after{content:"●";font-size:.6em;color:#ff7a4a;vertical-align:middle}
+/* D:明るい卒業アルバム。卒業生が主役 */
+#credits.rD{--bg:#f6f0df;color:#3d3852}#credits.rD h2,#credits.rD h3,#credits.rD .cap,#credits.rD .yr b{color:#3f8a4c}#credits.rD .wipe{border-color:#fff;box-shadow:0 0 0 200vmax var(--bg),0 6px 0 #0001}
+#credits.rD .now{color:#3f8a4c;opacity:1;font-weight:700}#credits.rD .list li{border-color:#3d385233}#credits.rD .skip{border-color:#3d385266;color:#3d3852aa}#credits.rD h3::before,#credits.rD h3::after{content:"✿"}
+#credits.rD.fin .fin{color:#fff8e6}#credits.rD.fin .fin h2{color:#d6f3c4}#credits.rD.fin .skip{border-color:#fff6;color:#fff9}
+/* E:写真帳。1ページずつ、ゆっくりめくる */
+#credits.rE{--bg:#efe2c8;color:#4a3a2c;--wx:13vw;--ww:74vw;--wy:max(18px,4vh);--wh:30vh}#credits.rE h2,#credits.rE h3,#credits.rE .cap,#credits.rE .yr b{color:#a5672c}
+#credits.rE .wipe{border:8px solid #fffdf6;border-bottom-width:30px;border-radius:4px;transform:rotate(-1.6deg)}#credits.rE .cap{top:calc(var(--wy) + var(--wh) - 14px);color:#7a6a58;font-size:12px;transform:rotate(-1.6deg);z-index:2}
+#credits.rE .roll{-webkit-mask-image:none;mask-image:none}#credits.rE .in{position:static}#credits.rE section{position:absolute;left:7vw;right:7vw;top:calc(var(--wy) + var(--wh) + 44px);margin:0;max-width:none;opacity:0;transition:opacity 1s}#credits.rE section.on{opacity:1}
+#credits.rE section.fin{top:12vh}#credits.rE.fin section.fin{opacity:1;color:#fff8e6}#credits.rE.fin .fin h2{color:#f1dcb4}#credits.rE .names{gap:14px 8px;font-size:clamp(15px,4.4vw,20px)}#credits.rE .list li{border-color:#4a3a2c33}#credits.rE .skip{border-color:#4a3a2c66;color:#4a3a2caa}#credits.rE.fin .skip{border-color:#fff6;color:#fff9}
+#credits.rE h3::before,#credits.rE h3::after{content:"";margin:0}
+@media (min-aspect-ratio:1/1){#credits.rE{--wx:6vw;--ww:40vw;--wy:16vh;--wh:56vh}#credits.rE section{left:54vw;right:4vw;top:14vh}#credits.rE .cap{top:calc(var(--wy) + var(--wh) - 12px)}#credits.rE section.fin{top:40vh}}

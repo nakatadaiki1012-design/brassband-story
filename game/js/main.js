@@ -806,18 +806,22 @@ async function credits(r = S.route || X.route(S)) {
   const gradYears = [...new Set(al.map(a => a[2]))].sort((a, b) => a - b), best = H.length ? Math.max(...H.map(h => h.come || 0)) : 0, cds = (S.cds || []).reduce((a, c) => a + c.n, 0);
   const rec = [['コンクールの金賞', `${S.trophies}回`], ...(S.champ ? [['全国大会 金賞', `${S.champ}回`]] : []), ['送り出した卒業生', `${al.length}人`], ['笑顔で卒業した部員', `${glad}人`], ['定期演奏会 いちばん多かったお客さん', `${best}人`], ...(S.cds?.length ? [['出したCD', `${S.cds.length}枚(${cds.toLocaleString()}枚売れた)`]] : []), ...(S.clinics ? [['プロ楽団の合同レッスン会', `${S.clinics}回`]] : []), ['いまの部員', `${S.members.length}人`]];
   const people = ['顧問 宇佐美 かおり', ...Object.values(CAST).map(c => c.name)];
-  el.innerHTML = `<div class="wipe"><img alt=""><i></i></div><p class="cap"></p><div class="full"></div><div class="roll"><div class="in">
-<section class="top"><small>がんばれ!</small><h2>ひだまり高校吹奏楽部</h2><p>${RT.name}</p></section>
-<section><h3>10年の歩み</h3>${H.map(h => `<p class="yr"><b>${h.y}年目</b>${outcome(h)}<small>部員${h.n}人・定期演奏会 ${h.come}人${h.march ? `・マーチング ${h.march.medal}` : ''}${h.ens ? `・アンサンブル ${ENS[h.ens.i].name.replace('アンサンブル', '')} ${h.ens.medal}` : ''}</small></p>`).join('')}</section>
-<section><h3>部の記録</h3>${list(rec)}</section>
-${gradYears.map(y => `<section><h3>${y}年目の卒業生</h3>${names(al.filter(a => a[2] === y).map(a => [a[0], PARTS[a[1]]]))}</section>`).join('')}
-${[3, 2, 1].map(g => { const l = S.members.filter(m => m.grade === g); return l.length ? `<section><h3>いまの部員 ${g}年生</h3>${names(l.map(m => [m.name, PARTS[m.inst]]))}</section>` : ''; }).join('')}
-<section><h3>部を支えてくれた人たち</h3>${people.map(n => { const i = n.lastIndexOf(' ', n.lastIndexOf(' ') - 1); return `<p class="who"><small>${n.slice(0, i)}</small>${n.slice(i + 1)}</p>`; }).join('')}<p class="who"><small>そして</small>街のみなさん</p></section>
-<section><h3>音楽</h3><p class="who"><small>オープニング</small>Prelude to the First Bell</p><p class="who"><small>エンディング</small>${ENDNAME[ENDBGM[r] || 'ending']}</p></section>
-<section class="fin"><p>${RT.last.join('<br>')}</p><h2>ひだまり高校吹奏楽部</h2></section>
-</div></div><button type="button" class="skip">とばす</button>`;
+  /* 結末ごとに、見せ方そのものを変える。A:小窓と流れる名前 B:小窓なし、夕日の音楽室に名前だけ C:街の景色を大きく、街の人から D:明るい卒業アルバム、卒業生が主役 E:1ページずつめくる写真帳 */
+  const NOW = ['街の楽団で吹いている', '音楽の先生になった', '保育士。毎日歌っている', '楽器店ではたらく', '大学でも吹奏楽', '休日は市民バンド', '今も楽器を続けている', '商店街の店をついだ', 'まつりの係をしている', '音響の仕事についた', '演奏会に通っている', '後輩を教えに来る'], nowOf = a => a[3] ? NOW[[...a[0]].reduce((v, c) => v + c.charCodeAt(0), a[2]) % NOW.length] : '元気にしている';
+  const chunk = (l, n) => l.length ? Array.from({ length: Math.ceil(l.length / n) }, (_, i) => l.slice(i * n, i * n + n)) : [], sec = (h, body, c = '') => `<section${c ? ` class="${c}"` : ''}>${h ? `<h3>${h}</h3>` : ''}${body}</section>`, per = r === 'E' ? 8 : 999;
+  const yr = h => `<p class="yr"><b>${h.y}年目</b>${outcome(h)}<small>部員${h.n}人・定期演奏会 ${h.come}人${h.march ? `・マーチング ${h.march.medal}` : ''}${h.ens ? `・アンサンブル ${ENS[h.ens.i].name.replace('アンサンブル', '')} ${h.ens.medal}` : ''}</small></p>`;
+  const who = n => { const i = n.lastIndexOf(' ', n.lastIndexOf(' ') - 1); return [n.slice(i + 1), n.slice(0, i)]; }, alRow = a => [a[0], r === 'D' ? `${PARTS[a[1]]}<small class="now">${nowOf(a)}</small>` : PARTS[a[1]]];
+  const P = { top: [`<section class="top"><small>がんばれ!</small><h2>ひだまり高校吹奏楽部</h2><p>${RT.name}</p></section>`],
+    hist: chunk(H, r === 'E' ? 4 : 99).map(l => sec('10年の歩み', l.map(yr).join(''))), rec: chunk(rec, r === 'E' ? 6 : 99).map(l => sec('部の記録', list(l))),
+    al: gradYears.flatMap(y => chunk(al.filter(a => a[2] === y), per).map(l => sec(`${y}年目の卒業生`, names(l.map(alRow))))),
+    quit: r === 'B' && S.quits?.length ? [sec('去っていった仲間', names(S.quits.map(n => [n, 'いっしょに吹いた日々を、忘れない'])), 'gone')] : [],
+    mem: [3, 2, 1].flatMap(g => chunk(S.members.filter(m => m.grade === g), per).map(l => sec(`いまの部員 ${g}年生`, names(l.map(m => [m.name, PARTS[m.inst]]))))),
+    ppl: r === 'E' ? chunk([...people.map(who), ['街のみなさん', 'そして']], 8).map(l => sec('部を支えてくれた人たち', names(l))) : [sec(r === 'C' ? 'この街の人たち' : '部を支えてくれた人たち', `${(r === 'C' ? [...people.slice(1), people[0]] : people).map(n => `<p class="who"><small>${who(n)[1]}</small>${who(n)[0]}</p>`).join('')}<p class="who"><small>そして</small>街のみなさん</p>`)],
+    mus: [sec('音楽', `<p class="who"><small>オープニング</small>Prelude to the First Bell</p><p class="who"><small>エンディング</small>${ENDNAME[ENDBGM[r] || 'ending']}</p>`)], fin: [`<section class="fin"><p>${RT.last.join('<br>')}</p><h2>ひだまり高校吹奏楽部</h2></section>`] };
+  const order = { A: 'top hist rec al mem ppl mus fin', B: 'top hist rec al quit mem ppl mus fin', C: 'top ppl hist rec al mem mus fin', D: 'top al mem hist rec ppl mus fin', E: 'top mem al hist rec ppl mus fin' }[r].split(' ');
+  el.innerHTML = `<div class="wipe"><img alt=""><i></i></div><p class="cap"></p><div class="full"></div><div class="roll"><div class="in">${order.flatMap(k => P[k]).join('\n')}</div></div><button type="button" class="skip">とばす</button>`;
   if (r !== 'A') el.style.setProperty('--fin', `url(${new URL(`art/end_${r.toLowerCase()}.webp`, location.href).href})`);
-  document.body.append(el); document.body.classList.add('credits'); A.stop(.5);
+  document.body.append(el); document.body.classList.add('credits', 'cr' + r); A.stop(.5);
   const q = s => el.querySelector(s), roll = q('.roll'), inn = q('.in'), img = q('.wipe img'), veil = q('.wipe i'), cap = q('.cap'), act = X.active(S);
   /* 小窓に映す場面。10年の歩みを、3Dと絵でたどる */
   const nOf = y => Math.max(6, Math.min(act.length, H[Math.min(H.length, y) - 1]?.n || act.length)), of = y => act.slice(0, nOf(y)), tag = (y, t) => `${y}年目 ${t}(部員${nOf(y)}人)`, hallAt = (y, id, title, fill) => () => { stage(id, of(y), false, { fill, who: 'home', title }); V.setMode('ensemble'); };
@@ -832,17 +836,18 @@ ${[3, 2, 1].map(g => { const l = S.members.filter(m => m.grade === g); return l.
       C: () => [first, part, yard('spring', 2, '春の商店街で'), ...pick(t => /文化祭|秋の演奏会/.test(t)), yard('summer', 5, '夏まつりの夜'), yard('xmas', 7, '冬の商店街'), ...pick(t => /定期演奏会/.test(t)), yard('summer', 10, '街じゅうが、応援団')],
       D: () => [...shots.slice(0, -1), room(act.filter(m => m.grade === 1).length > 3 ? act.filter(m => m.grade === 1) : act.slice(0, 6), 'part', '次の音を、受け継ぐ1年生'), room(act, 'joy', `いま、部員は${S.members.length}人`)],
       E: () => [first, part, ...pick(t => /文化祭|合宿|秋の演奏会/.test(t)), yard('spring', 6, '春の商店街で'), room(act, 'idle', '広いままの音楽室'), room(act, 'joy', `いま、部員は${S.members.length}人。だれも、すみっこにいない`)] }[r];
-    if (alt) shots.splice(0, shots.length, ...alt()); }
-  const vol = A.getVolume() * .85, bgm = new Audio(`audio/${ENDBGM[r] || 'ending'}.mp3`); bgm.volume = vol; let D = 179.2, t0 = performance.now(), cur = -1, done, raf, over = false; bgm.onloadedmetadata = () => { if (isFinite(bgm.duration)) D = bgm.duration; };
+    if (alt) shots.splice(0, shots.length, ...alt()); if (r === 'B') shots.length = 0; /* Bは小窓を出さない */ }
+  const vol = A.getVolume() * .85, bgm = new Audio(`audio/${ENDBGM[r] || 'ending'}.mp3`); bgm.volume = vol; let D = 179.2, t0 = performance.now(), cur = -1, page = -2, done, raf, over = false; bgm.onloadedmetadata = () => { if (isFinite(bgm.duration)) D = bgm.duration; };
   const playing = vol > 0 && await bgm.play().then(() => true, () => false); t0 = performance.now();
   const end = new Promise(r => done = r), show = i => { const [what, text, pos] = shots[i]; veil.style.opacity = 1; setTimeout(() => { if (over) return; if (typeof what === 'string') { img.src = what; img.style.objectPosition = pos || ''; img.style.opacity = 1; } else { img.style.opacity = 0; try { what(); } catch (e) { console.error(e); } } cap.textContent = text; veil.style.opacity = 0; }, cur < 0 ? 0 : 600); };
   const tick = () => { if (over) return; const t = playing ? bgm.currentTime : (performance.now() - t0) / 1000, hold = 9, p = Math.min(1, t / (D - hold)), vh = roll.clientHeight, fin = q('.fin'), tall = innerHeight > innerWidth, from = vh, to = -(fin.offsetTop + fin.offsetHeight / 2 - vh * (tall ? .2 : .5));
-    inn.style.transform = `translateY(${from + (to - from) * p}px)`; const k = Math.min(shots.length - 1, Math.floor(Math.min(.999, t / (D - hold - 5)) * shots.length)); if (k !== cur) { show(k); cur = k; }
-    /* お礼のブロックが近づいたら、オープニングの絵を全面に出して、文字を重ねる */ if (!el.classList.contains('fin') && fin.getBoundingClientRect().top < innerHeight * .78) el.classList.add('fin');
+    if (r === 'E') { /* 写真帳:1ページずつ */ const pg = [...inn.children].filter(x => x !== fin), n = t >= D - hold ? -1 : Math.min(pg.length - 1, Math.floor(t / (D - hold) * pg.length)); if (n !== page) { page = n; pg.forEach((x, i) => x.classList.toggle('on', i === n)); if (n < 0) el.classList.add('fin'); } } else inn.style.transform = `translateY(${from + (to - from) * p}px)`;
+    const k = Math.min(shots.length - 1, Math.floor(Math.min(.999, t / (D - hold - 5)) * shots.length)); if (k >= 0 && k !== cur) { show(k); cur = k; }
+    /* お礼のブロックが近づいたら、オープニングの絵を全面に出して、文字を重ねる */ if (r !== 'E' && !el.classList.contains('fin') && fin.getBoundingClientRect().top < innerHeight * .78) el.classList.add('fin');
     if (t > D - 2.5) el.style.opacity = Math.max(0, (D - t) / 2.5); if (t >= D - .05 || (playing && bgm.ended)) return done(); raf = requestAnimationFrame(tick); };
   bgm.onended = () => done(); q('.skip').onclick = () => done(); tick(); await end; over = true; cancelAnimationFrame(raf);
   if (!bgm.ended) { let k = 1; const f = setInterval(() => { k -= .1; if (k <= 0) { clearInterval(f); bgm.pause(); } else bgm.volume = vol * k; }, 60); }
-  el.remove(); document.body.classList.remove('credits'); { const h = S.concert ? concertHall() : ['civic', { fill: .9 }]; stage(h[0], act, false, h[1]); } V.setMode('rest');
+  el.remove(); document.body.classList.remove('credits', 'cr' + r); { const h = S.concert ? concertHall() : ['civic', { fill: .9 }]; stage(h[0], act, false, h[1]); } V.setMode('rest');
 }
 /* 先生への賞状:10年目までの成績で決まる */
 document.addEventListener('click', e => { if (e.target.closest('#certBtn')) info('先生への賞状', S.cert || cert()); if (e.target.closest('#rollBtn') && !busy) { e.target.closest('dialog')?.close(); credits(S.route || X.route(S)).then(() => { stage(); V.setMode('idle'); }).catch(fail); } });
