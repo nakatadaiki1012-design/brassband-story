@@ -278,3 +278,4 @@ body:not(.dev) .devonly{display:none!important}.devhead{background:var(--ink);co
 @media (min-aspect-ratio:3/4){#title{background:linear-gradient(#eaf6fdf2 0%,#eaf6fdd9 24%,#eaf6fd00 44%,#fff6e000 70%,#fff6e0e6 90%),url(../art/title.webp) center bottom/auto 100% no-repeat,linear-gradient(#cdebf7,#fff1d6)}}
 
 @media (max-height:760px){#sheetBody img.wide{max-height:19vh;object-fit:cover}}
+#title .logo p{text-wrap:balance}
