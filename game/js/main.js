@@ -808,7 +808,7 @@ async function credits(r = S.route || X.route(S)) {
   const people = ['顧問 宇佐美 かおり', ...Object.values(CAST).map(c => c.name)];
   /* 結末ごとに、見せ方そのものを変える。A:小窓と流れる名前 B:小窓なし、夕日の音楽室に名前だけ C:街の景色を大きく、街の人から D:明るい卒業アルバム、卒業生が主役 E:1ページずつめくる写真帳 */
   const NOW = ['街の楽団で吹いている', '音楽の先生になった', '保育士。毎日歌っている', '楽器店ではたらく', '大学でも吹奏楽', '休日は市民バンド', '今も楽器を続けている', '商店街の店をついだ', 'まつりの係をしている', '音響の仕事についた', '演奏会に通っている', '後輩を教えに来る'], nowOf = a => a[3] ? NOW[[...a[0]].reduce((v, c) => v + c.charCodeAt(0), a[2]) % NOW.length] : '元気にしている';
-  const chunk = (l, n) => l.length ? Array.from({ length: Math.ceil(l.length / n) }, (_, i) => l.slice(i * n, i * n + n)) : [], sec = (h, body, c = '') => `<section${c ? ` class="${c}"` : ''}>${h ? `<h3>${h}</h3>` : ''}${body}</section>`, per = r === 'E' ? 8 : 999;
+  const chunk = (l, n) => l.length ? Array.from({ length: Math.ceil(l.length / n) }, (_, i) => l.slice(i * n, i * n + n)) : [], sec = (h, body, c = '') => `<section${c ? ` class="${c}"` : ''}>${h ? `<h3>${h}</h3>` : ''}${body}</section>`, per = r === 'E' ? 6 : 999;
   const yr = h => `<p class="yr"><b>${h.y}年目</b>${outcome(h)}<small>部員${h.n}人・定期演奏会 ${h.come}人${h.march ? `・マーチング ${h.march.medal}` : ''}${h.ens ? `・アンサンブル ${ENS[h.ens.i].name.replace('アンサンブル', '')} ${h.ens.medal}` : ''}</small></p>`;
   const who = n => { const i = n.lastIndexOf(' ', n.lastIndexOf(' ') - 1); return [n.slice(i + 1), n.slice(0, i)]; }, alRow = a => [a[0], r === 'D' ? `${PARTS[a[1]]}<small class="now">${nowOf(a)}</small>` : PARTS[a[1]]];
   const P = { top: [`<section class="top"><small>がんばれ!</small><h2>ひだまり高校吹奏楽部</h2><p>${RT.name}</p></section>`],
@@ -826,7 +826,7 @@ async function credits(r = S.route || X.route(S)) {
   /* 小窓に映す場面。10年の歩みを、3Dと絵でたどる */
   const nOf = y => Math.max(6, Math.min(act.length, H[Math.min(H.length, y) - 1]?.n || act.length)), of = y => act.slice(0, nOf(y)), tag = (y, t) => `${y}年目 ${t}(部員${nOf(y)}人)`, hallAt = (y, id, title, fill) => () => { stage(id, of(y), false, { fill, who: 'home', title }); V.setMode('ensemble'); };
   /* 年を追って、部員がだんだん増えていく */
-  const shots = [[() => { stage('room', act.slice(0, 6)); V.setMode('idle'); }, '1年目の春 6人の音楽室'], [() => { stage('room', of(1)); V.setMode('part'); }, tag(1, 'パート練習の毎日')],
+  const shots = [[() => { stage('room', act.slice(0, 6)); V.setMode('idle'); }, '1年目の春 6人の音楽室'], [() => { stage('room', of(1)); V.setMode('ensemble'); }, tag(1, 'はじめての合奏')],
     [hallAt(2, 'gym', 'ひだまり高校 文化祭', .7), tag(2, '文化祭のステージ')], ['art/clinic_lesson.webp', S.clinics ? 'プロ楽団の合同レッスン会' : '教わった日々'], [() => { stage('camp', of(3)); V.setMode('ensemble'); }, tag(3, '夏の合宿')],
     [hallAt(4, 'civic', '吹奏楽コンクール', .85), tag(4, 'コンクール')], [hallAt(5, 'comm', 'ひだまり高校吹奏楽部 秋の演奏会', .8), tag(5, '街の人と、秋の演奏会')], ...(H.some(h => h.march) ? [[() => { stage('arena', of(6), false, { fill: .9, big: true }); V.setMode('march', 90); }, tag(6, 'マーチングコンテスト')]] : []), ...(S.cds?.length ? [['art/studio.webp', `CDの録音 ${S.cds.length}枚`]] : []),
     [hallAt(8, 'art', '吹奏楽コンクール 全国大会', .95), tag(8, `金賞は、あわせて${S.trophies}回`)], [() => { const h = S.concert ? concertHall() : ['civic', { fill: .9 }]; stage(h[0], act, false, h[1]); V.setMode('ensemble'); }, `10年目 定期演奏会(部員${act.length}人)`], [() => { stage('room'); V.setMode('joy'); }, `いま、部員は${S.members.length}人`]];
@@ -834,7 +834,7 @@ async function credits(r = S.route || X.route(S)) {
   { const room = (l, m, t) => [() => { stage('room', l); V.setMode(m); }, t], first = shots[0], part = shots[1], yard = (id, y, t) => [() => { stage(id, of(y)); V.setMode('ensemble'); }, t], pick = f => shots.filter(x => f(x[1]));
     const alt = { B: () => [first, part, ...pick(t => /コンクール|金賞|合同レッスン|合宿|マーチング/.test(t)), room(act, 'rest', `トロフィーは${S.trophies}個`), room(act.slice(0, Math.max(6, Math.round(act.length * .5))), 'rest', '去っていった仲間の席'), room(act, 'idle', 'もう一度、長い音から')],
       C: () => [first, part, yard('spring', 2, '春の商店街で'), ...pick(t => /文化祭|秋の演奏会/.test(t)), yard('summer', 5, '夏まつりの夜'), yard('xmas', 7, '冬の商店街'), ...pick(t => /定期演奏会/.test(t)), yard('summer', 10, '街じゅうが、応援団')],
-      D: () => [...shots.slice(0, -1), room(act.filter(m => m.grade === 1).length > 3 ? act.filter(m => m.grade === 1) : act.slice(0, 6), 'part', '次の音を、受け継ぐ1年生'), room(act, 'joy', `いま、部員は${S.members.length}人`)],
+      D: () => [...shots.slice(0, -1), room(act.filter(m => m.grade === 1).length > 3 ? act.filter(m => m.grade === 1) : act.slice(0, 6), 'ensemble', '次の音を、受け継ぐ1年生'), room(act, 'joy', `いま、部員は${S.members.length}人`)],
       E: () => [first, part, ...pick(t => /文化祭|合宿|秋の演奏会/.test(t)), yard('spring', 6, '春の商店街で'), room(act, 'idle', '広いままの音楽室'), room(act, 'joy', `いま、部員は${S.members.length}人。だれも、すみっこにいない`)] }[r];
     if (alt) shots.splice(0, shots.length, ...alt()); if (r === 'B') shots.length = 0; /* Bは小窓を出さない */ }
   const vol = A.getVolume() * .85, bgm = new Audio(`audio/${ENDBGM[r] || 'ending'}.mp3`); bgm.volume = vol; let D = 179.2, t0 = performance.now(), cur = -1, page = -2, done, raf, over = false; bgm.onloadedmetadata = () => { if (isFinite(bgm.duration)) D = bgm.duration; };
