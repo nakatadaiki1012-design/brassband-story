@@ -793,7 +793,7 @@ async function gather(r = S.route || X.route(S)) {
   await talk([[SENSEI, 'smile', '……こちらこそ。\nみんなの音が、わたしを\nここまで連れてきてくれたの。'], [L(), 'smile', '先生、最後に1曲、いいですか。\n卒業生も、街のみなさんも、\n全員で!'], [SENSEI, 'smile', 'ええ。\n……さあ、楽器を持って。']]);
 }
 /* 結末ごとのエンディング曲(audio/の中のファイル名)。曲ができたら、ここを書きかえる */
-const ENDBGM = { A: 'ending', B: 'ending', C: 'ending', D: 'ending', E: 'ending' }, ENDKEY = 'suisougaku-v5-ends', seenEnds = () => { try { return JSON.parse(localStorage.getItem(ENDKEY)) || []; } catch { return []; } };
+const ENDNAME = { ending: 'The Weight of Summer', ending_a: 'The March of Years' }, ENDBGM = { A: 'ending_a', B: 'ending', C: 'ending', D: 'ending', E: 'ending' }, ENDKEY = 'suisougaku-v5-ends', seenEnds = () => { try { return JSON.parse(localStorage.getItem(ENDKEY)) || []; } catch { return []; } };
 /* エンディングクレジット:曲の長さにぴったり合わせて流す。上の小窓には、3Dの部の様子と、思い出の絵を順に映す */
 async function credits(r = S.route || X.route(S)) {
   const el = document.createElement('div'); el.id = 'credits'; el.className = 'r' + r; const RT = X.ROUTES[r]; const esc = t => String(t).replace(/[&<]/g, c => c === '&' ? '&amp;' : '&lt;');
@@ -808,7 +808,7 @@ async function credits(r = S.route || X.route(S)) {
 ${gradYears.map(y => `<section><h3>${y}年目の卒業生</h3>${names(al.filter(a => a[2] === y).map(a => [a[0], PARTS[a[1]]]))}</section>`).join('')}
 ${[3, 2, 1].map(g => { const l = S.members.filter(m => m.grade === g); return l.length ? `<section><h3>いまの部員 ${g}年生</h3>${names(l.map(m => [m.name, PARTS[m.inst]]))}</section>` : ''; }).join('')}
 <section><h3>部を支えてくれた人たち</h3>${people.map(n => { const i = n.lastIndexOf(' ', n.lastIndexOf(' ') - 1); return `<p class="who"><small>${n.slice(0, i)}</small>${n.slice(i + 1)}</p>`; }).join('')}<p class="who"><small>そして</small>街のみなさん</p></section>
-<section><h3>音楽</h3><p class="who"><small>オープニング</small>Prelude to the First Bell</p><p class="who"><small>エンディング</small>The Weight of Summer</p></section>
+<section><h3>音楽</h3><p class="who"><small>オープニング</small>Prelude to the First Bell</p><p class="who"><small>エンディング</small>${ENDNAME[ENDBGM[r] || 'ending']}</p></section>
 <section class="fin"><p>${RT.last.join('<br>')}</p><h2>ひだまり高校吹奏楽部</h2></section>
 </div></div><button type="button" class="skip">とばす</button>`;
   document.body.append(el); document.body.classList.add('credits'); A.stop(.5);
