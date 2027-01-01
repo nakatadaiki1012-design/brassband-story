@@ -791,7 +791,7 @@ async function start(hot) {
   V.init({ tap: m => { if (busy || talking()) return; if (m === 'teacher') { peek(null); return void talk([[SENSEI, 'normal', issue()]]).then(status); } peek(m ? m.id : null); }, swipe: d => { if (zoomId == null || busy || talking()) return; const l = V.order(), i = l.indexOf(zoomId); if (l.length) peek(l[(i + d + l.length) % l.length]); }, frame: () => { if (zoomId != null && (busy || talking() || !V.spotting())) peek(null, true); for (const b of $('marks').children) { const m = V.find(+b.dataset.id); if (m) { const [x, y] = V.screen(m, .55); b.style.transform = `translate(${x - 24}px,${y - 52}px)`; } else b.style.display = 'none'; } }, fps: f => $('fps').textContent = `1秒に約${Math.round(f)}コマ` });
   stage(); V.run(() => ({ mood: 55, tired: 20 })); $('load').remove();
   setDev(devOk());
-  if (dev && location.search.includes('test')) { /* 自動テスト用:タイトルをとばす */ if (!S.w && S.y === 1 && !S.done.story && await sheet('<h2>音楽室の10年</h2><p>あなたは新しい顧問です。10年かけて、6人の吹奏楽部を、街に愛され、全国に届く部へ育てます。</p>', [{ t: '1年目の4月から始める', v: 1, go: 1 }, { t: '場面を選んで試す', v: 2 }]) === 2) return void pickScene(true).catch(fail); return void begin().catch(fail); }
+  if (dev && location.search.includes('test')) { /* 自動テスト用:タイトルをとばす */ if (!S.w && S.y === 1 && !S.done.story && await sheet('<h2>がんばれ!ひだまり吹奏楽部</h2><p>あなたは新しい顧問です。10年かけて、6人の吹奏楽部を、街に愛され、全国に届く部へ育てます。</p>', [{ t: '1年目の4月から始める', v: 1, go: 1 }, { t: '場面を選んで試す', v: 2 }]) === 2) return void pickScene(true).catch(fail); return void begin().catch(fail); }
   title().catch(fail);
 }
 /* ── タイトル画面と、開発者モード ── */

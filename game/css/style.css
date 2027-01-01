@@ -235,7 +235,7 @@ h2,h3,h4,#toast,#planHead,#cmdHint,.big,#words,#sheetBody p,#planText,#risk,#iss
 #title{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:12vh 24px 5vh;background:linear-gradient(#cdebf7ee 0%,#cdebf7aa 38%,#fff6e0cc 100%);pointer-events:auto}#title[hidden]{display:none}
 .titled #hud,.titled footer{visibility:hidden}
 #title .logo{text-align:center;color:var(--ink)}#title .logo small{display:inline-block;font-weight:900;font-size:14px;background:var(--ink);color:#fff;border-radius:12px;padding:2px 14px}
-#title h1{margin:10px 0 6px;font-size:clamp(40px,13vw,68px);font-weight:900;line-height:1.1;text-shadow:0 3px 0 #fff,0 6px 0 #0002}#title h1 b{color:var(--red);font-size:1.35em}
+#title h1{margin:12px 0 8px;font-size:clamp(38px,12.5vw,64px);font-weight:900;line-height:1.12;text-shadow:0 3px 0 #fff,0 6px 0 #0002;word-break:keep-all}#title h1 b{color:var(--red);font-size:.8em}
 #title .logo p{margin:0;font-weight:700;font-size:15px}
 .tbtns{display:grid;gap:10px;width:min(320px,100%)}.tbtns button{min-height:56px;font-size:19px;font-weight:900;box-shadow:0 4px 0 var(--ink)}.tbtns small{display:block;font-size:12px;font-weight:700;opacity:.85}.tbtns [hidden]{display:none}
 #titleVer{position:absolute;right:8px;bottom:6px;border:0;background:none;box-shadow:none;font-size:11px;color:#8a7a82;padding:8px;min-height:0}
