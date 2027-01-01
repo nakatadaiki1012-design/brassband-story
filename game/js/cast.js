@@ -9,6 +9,7 @@ export const CAST = {
   pro: { id: 'pro', name: 'プロ奏者 神崎 玲', hair: '#2f2b38', style: 'long', eye: '#6b5a8c', top: '#2f2b38', tie: '#c9a24a' },
   rival: { id: 'rival', name: '北嶺高校の部長 氷室 透', hair: '#4b5a78', style: 'short', front: 'side', eye: '#4f7a9c', top: '#38436b', tie: '#c9ced9', man: true },
   board: { id: 'board', name: '教育長 朝倉 澄江', hair: '#4a4a50', style: 'bob', eye: '#6b4a3a', top: '#38436b', tie: '#fffaf2' },
+  label: { id: 'label', name: 'ひだまりレコード 早瀬 響', hair: '#4a3a30', style: 'short', eye: '#8a6a4a', top: '#c9973f', tie: '#fffaf2', man: true },
   captain: { id: 'captain', name: '野球部の主将 大河内 剛', hair: '#2f2a2a', style: 'short', eye: '#5b3f2e', top: '#fffaf2', tie: '#38436b', man: true },
 };
 // 依頼主のせりふ。ask:依頼 yes:引き受けた no:断った good/bad:本番のあと

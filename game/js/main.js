@@ -572,12 +572,12 @@ async function autumnConcert() {
 /* CD:評判がとても高くなると、地元のレーベルから録音の話が来る */
 async function offerCd() {
   const ks = X.cdTunes(S), first = !(S.cds || []).length;
-  await talk([[CAST.usami, 'surprise', '先生、電話です!\n地元のレコード会社から……\nうちの部の演奏を、CDにしたいそうです!'], [L(), 'surprise', 'CD!? わたしたちの音が、\nお店に並ぶんですか!'], [SENSEI, 'normal', first ? '(街の人が、何度も聴いてくれる音になる。\n録音は、ごまかしがきかないわよ)' : '(2枚目ね。前より良い音を残しましょう)']]);
+  await talk([[CAST.usami, 'surprise', '先生、電話です!\n地元のレコード会社から……\nうちの部の演奏を、CDにしたいそうです!'], [L(), 'surprise', 'CD!? わたしたちの音が、\nお店に並ぶんですか!'], [CAST.label, 'normal', 'はじめまして。ひだまりレコードの早瀬です。\n先日の演奏を聴いて、\nこの音を残したいと思いました。'], [CAST.label, 'smile', '街の人が、家でも聴ける1枚を、\nいっしょに作りませんか。'], [SENSEI, 'normal', first ? '(街の人が、何度も聴いてくれる音になる。\n録音は、ごまかしがきかないわよ)' : '(2枚目ね。前より良い音を残しましょう)']]);
   const go = await sheet(`<h2>CDを出しませんか</h2><img class="wide" src="art/studio.webp" alt="録音スタジオ"><p>評判が高まり、録音の話が来ました。<b>仕上がりの高い3曲</b>を、今週、スタジオで録音します。</p>${list(ks.map(k => [TUNES[k].name, `仕上がり ${Math.round(S.tunes[k])}`]))}<p>売れる枚数は、評判・イメージ・地域の信頼と、曲の仕上がり、音色と表現力で決まります。録音の費用はレコード会社が持ちます。<b>録音した週は、疲れが少し増えます。</b>次の話が来るのは2年後です。</p>`, [{ t: '録音する', sub: '売り上げが部のお金になり、評判も上がる', v: 1, go: 1 }, { t: '今回は見送る', sub: '練習に集中する。来年また話が来るかもしれない', v: 0 }]);
   if (!go) return void await talk([[SENSEI, 'normal', 'ありがたいお話だけれど、\n今は、目の前の練習を大切にします。']]);
   const r = X.cd(S); A.chime(r.hit ? 4 : 3); celebrate(r.hit ? 2 : 1); V.setMode('joy'); status();
   await sheet(`<h2>CDが発売されました</h2><p class="big ${r.hit ? 'gold' : ''}">${r.n.toLocaleString()}枚</p><p>${r.hit ? '商店街のお店で、売り切れが出ました。ラジオでも流れています。' : r.n >= 1200 ? '街のお店に並び、卒業生や家族が買ってくれました。' : '知っている人が、少しずつ買ってくれました。'}</p>${list([['売り上げ(部の取り分)', yen(r.yen)], ['評判・イメージ・地域の信頼', '上がった'], ['録音の経験', '全員の音色と音程が伸びた']])}`, [{ t: 'よかった', v: 1, go: 1 }]);
-  V.setMode('idle'); await talk([[L(), 'smile', '自分たちの音を、くり返し聴けるなんて。\n……直したいところ、たくさん見つかりました!']]);
+  V.setMode('idle'); await talk([[CAST.label, 'smile', r.hit ? '先生、追加で作ることになりましたよ!\nお店から、問い合わせが止まりません。' : 'いい1枚になりました。\n長く聴いてもらえる音です。'], [L(), 'smile', '自分たちの音を、くり返し聴けるなんて。\n……直したいところ、たくさん見つかりました!']]);
 }
 async function planMarch() {
   if (!X.marchOk(S)) return; const first = !S.seenMarch; S.seenMarch = 1; const c = MARCH[0];
