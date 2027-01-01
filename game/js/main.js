@@ -492,7 +492,7 @@ async function baseball(t, fin, q) {
 }
 async function contest(c, i) {
   const M = X.team(S), n = M.length, big = truck(n), share = big / 2, trip = c.cost + c.ride * n; if (i === 3 && S.div === 'open' && !S.done.support) { S.done.support = 1; const y = X.support(S, trip); X.pay(S, '全国大会の遠征支援', y); await sheet(`<h2>街からの応援</h2><p>全国大会へ向かうわたしたちのために、街の人たちが募金をしてくれました。</p><p class="big">${yen(y)}</p>`, [{ t: 'ありがとうございます', v: 1, go: 1 }]); await talk([[CAST.shop, 'smile', '街のみんなからだ。\n遠慮なく使ってくれよ!'], [CAST.parent, 'smile', '応援の横断幕も作りました。\n思いきり、楽しんできてくださいね。']]); }
-  const cart = await sheet(`<h2>${c.name}</h2><p>いよいよ本番です。参加費と移動に${yen(trip)}かかります。楽器を運ぶトラックを決めてください。</p>${list([['部のお金', yen(S.money)]])}`, [
+  const cart = await sheet(`<h2>${c.name}</h2>${['area', 'pref'][i] ? `<img class="wide" src="art/hall_${['area', 'pref'][i]}.webp" alt="">` : ''}<p>いよいよ本番です。参加費と移動に${yen(trip)}かかります。楽器を運ぶトラックを決めてください。</p>${list([['部のお金', yen(S.money)]])}`, [
     { t: n > 36 ? '大型トラック' : '中型トラック', sub: `${yen(big)}。すべての楽器を運べる`, v: 'mid', go: 1, off: S.money < trip + big }, { t: '近くの学校と相乗り', sub: `${yen(share)}。早朝出発で疲れる`, v: 'share', off: S.money < trip + share }, { t: '小型トラック', sub: '1万5千円。大きな打楽器を置いていく(点が下がる)', v: 'small', off: S.money < trip + 15000 },
     ...(S.money < trip + 15000 ? [{ t: '緊急の募金を呼びかける', sub: '必要な分は集まるが、来年の予算から返す。やる気、部のイメージ、地域の信頼が下がる', v: 'beg' }] : [])]);
   if (cart === 'beg') { S.debt = (S.debt || 0) + trip + 15000 - S.money; S.trust = Math.max(0, S.trust - 8); X.pay(S, '緊急の募金', trip + 15000 - S.money); S.image = Math.max(0, S.image - 6); S.members.forEach(m => m.mood = Math.max(5, m.mood - 6)); }
@@ -700,7 +700,7 @@ const ARCTALK = {
 };
 const goals = () => list(X.beyond(S).map(g => [`${g.ok ? '★' : '☆'} ${g.name}<br><small>${g.text}</small>`, g.ok ? 'かなえた' : '']));
 async function arcIntro(k, n) { await talk(ARCTALK[k]()); await sheet(`<h2>物語 第${n}章「${ARCS[k].name}」</h2><p>部が育って、<b>新しい難しさ</b>が出てきました。</p><p>${ARCS[k].hard}</p>${k === 'hope' ? '<p>新しい依頼:テレビの取材、県の記念式典、中学生の見学会</p>' : ''}${k === 'crown' ? `<h3>金賞のその先 6つの目標</h3>${goals()}<p><small>上の「歩み」で、いつでも見られます。4つ以上かなえると、10年の終わりに特別な結末になります。</small></p>` : ''}`, [{ t: '受けて立つ', v: 1, go: 1 }]); }
-const EVART = ['welcome', 'spring', 'junior', 'baseball', 'summer', 'culture', 'senior', 'city', 'element', 'xmas', 'joint']; /* 行事の絵がある行事 */
+const EVART = ['welcome', 'spring', 'junior', 'baseball', 'summer', 'culture', 'senior', 'city', 'element', 'xmas', 'joint', 'gradu']; /* 行事の絵がある行事 */
 async function offer(e) { const c = CLIENTS[e.id], who = CAST[c[0]]; await talk([[who, 'normal', c[1]]]); S.accept[e.id] = await sheet(`<h2>演奏の依頼が来ました</h2><p><b>${X.weekName(e.w)}(来週末) ${e.name}</b><br>${e.text}</p>${list([['喜ばれる曲', e.like.join('、')], ...(X.wish(S, e) ? [[e.best ? '定番の曲' : '今年のリクエスト', TUNES[X.wish(S, e)].name]] : []), ['謝礼', e.pay ? yen(e.pay) : 'なし'], ['運搬費', yen(-e.car)], ['得られるもの', [e.trust && '地域の信頼', e.image && '部のイメージ', e.rep && '評判', e.skill && '表現力'].filter(Boolean).join('、')]])}`, [{ t: '引き受ける', v: true, go: 1 }, { t: '今回は断る', sub: '地域の信頼が少し下がる。行事の週は、準備で練習の効き目が2割下がる', v: false }]) || (X.decline(S), false); await talk([S.accept[e.id] ? [who, 'smile', c[2]] : [who, 'sad', c[3]]]); }
 async function begin() { if (!demo) grown();
   setBusy(true); status(); const w = S.w; cueN = 0;
