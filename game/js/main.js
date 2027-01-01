@@ -798,7 +798,7 @@ async function after(r = S.route || X.route(S)) {
   if (!a) return; A.chime?.(3); await sheet(`<h2>${a[0]}</h2><img class="wide" src="art/after_${r.toLowerCase()}.webp" alt=""><p>${a[1].replace(/\n/g, '<br>')}</p>`, [{ t: a[2], v: 1, go: 1 }]);
 }
 /* 結末ごとのエンディング曲(audio/の中のファイル名)。曲ができたら、ここを書きかえる */
-const ENDNAME = { ending: 'The Weight of Summer', ending_a: 'The March of Years', ending_b: 'After the Last Bow', ending_c: 'Lanterns Drifting Away' }, ENDBGM = { A: 'ending_a', B: 'ending_b', C: 'ending_c', D: 'ending', E: 'ending' }, ENDKEY = 'suisougaku-v5-ends', seenEnds = () => { try { return JSON.parse(localStorage.getItem(ENDKEY)) || []; } catch { return []; } };
+const ENDNAME = { ending: 'The Weight of Summer', ending_a: 'The March of Years', ending_b: 'After the Last Bow', ending_c: 'Lanterns Drifting Away', ending_d: 'Morning in the High Meadow' }, ENDBGM = { A: 'ending_a', B: 'ending_b', C: 'ending_c', D: 'ending_d', E: 'ending' }, ENDKEY = 'suisougaku-v5-ends', seenEnds = () => { try { return JSON.parse(localStorage.getItem(ENDKEY)) || []; } catch { return []; } };
 /* エンディングクレジット:曲の長さにぴったり合わせて流す。上の小窓には、3Dの部の様子と、思い出の絵を順に映す */
 async function credits(r = S.route || X.route(S)) {
   const el = document.createElement('div'); el.id = 'credits'; el.className = 'r' + r; const RT = X.ROUTES[r]; const esc = t => String(t).replace(/[&<]/g, c => c === '&' ? '&amp;' : '&lt;');
