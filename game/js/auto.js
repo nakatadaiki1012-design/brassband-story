@@ -44,6 +44,7 @@ export function week(S, style = 'good') {
   if (X.ensNext(S)?.w === w) X.ensPlay(S, 1);
   if (w === WHEN.autumn && S.autumn && !S.autumn.done) X.autumn(S, Object.keys(S.tunes).sort((a, b) => S.tunes[b] - S.tunes[a]).slice(0, 3));
   if (good && !off('cd') && w === WHEN.cd && X.cdOk(S)) X.cd(S);
+  if (good && !off('clinic') && w === WHEN.clinic && S.money >= X.clinicCost(S) + 120000) X.clinic(S);
   if (X.marchNext(S)?.w === w) X.marchJudge(S, X.marchScore(S, 1).score);
   if (w === WHEN.concert) X.concert(S, good && !off('tunes') ? Object.keys(S.tunes).sort((a, b) => S.tunes[b] - (S.lastProg || []).includes(b) * 20 - S.tunes[a] + (S.lastProg || []).includes(a) * 20).slice(0, X.PROGRAM[S.concert.hall] - 1).concat('song') : Object.keys(S.tunes).slice(-3).concat('song'));
   for (const m of X.endWeek(S).leave) if (!X.persuade(m)) X.quit(S, m);

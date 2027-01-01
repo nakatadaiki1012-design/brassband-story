@@ -401,3 +401,7 @@ export const cdOk = S => S.rep >= 72 && S.image >= 55 && S.y * 48 + S.w >= (S.cd
 export const cdTunes = S => Object.keys(S.tunes).sort((a, b) => S.tunes[b] - S.tunes[a]).slice(0, 3);
 export function cd(S) { const ks = cdTunes(S), q = mean(ks.map(k => S.tunes[k])), b = band(S), p = (b[0] + b[4]) / 2, n = Math.round((S.rep * 14 + S.image * 9 + S.trust * 6) * (q / 85) * (.6 + p / 150) * (.85 + R() * .3) / 10) * 10, yen = Math.round(n * 160 / 1000) * 1000;
   pay(S, 'CDの売り上げ', yen); rise(S, 'rep', 4); rise(S, 'image', 6); rise(S, 'trust', 3); S.members.forEach(m => { feel(m, 6); m.tired = clamp(m.tired + 8); grow(S, m, 0, 1.5); grow(S, m, 2, 1.5); }); S.cdNext = S.y * 48 + S.w + 96; const r = { y: S.y, n, yen, q: Math.round(q), tunes: ks, hit: n >= 2200 }; (S.cds ||= []).push(r); return r; }
+// プロ楽団の合同レッスン会。近くの学校が集まり、楽団員が全パートを一日教える。お金はかかるが、全員が伸び、その後の練習も身につきやすくなる
+export const clinicCost = S => Math.round(lessonCost(S, 52000 + 4000 * S.members.length) / 1000) * 1000;
+export function clinic(S) { const b0 = band(S); pay(S, 'プロ楽団の合同レッスン会', -clinicCost(S)); S.pro = S.y; for (const m of S.members) S.lesson[m.inst] = S.w + 5;
+  S.members.forEach(m => { for (let k = 0; k < 5; k++) grow(S, m, k, 1.3); feel(m, 6); m.tired = clamp(m.tired + 7); }); S.unity = clamp(S.unity + 1.5); S.clinics = (S.clinics || 0) + 1; const b1 = band(S); return { up: b1.map((v, i) => v - b0[i]) }; }
