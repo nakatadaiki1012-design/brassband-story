@@ -26,15 +26,15 @@ const rnd = (a, b = 0) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.54
 // 顔。目の形は3種類あり、人によってちがう
 function faceTexture(kind, v) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 192; const x = c.getContext('2d'), INK = '#33232b';
-  x.lineCap = 'round'; x.strokeStyle = x.fillStyle = INK; const sad = kind === 'sad'; /* sad:元気がない顔(下がったまゆ、への字の口、なみだ) */
+  x.translate(0, 7); /* 目鼻を少し下げて、おでこを広く見せる(幼い顔つき) */ x.lineCap = 'round'; x.strokeStyle = x.fillStyle = INK; const sad = kind === 'sad'; /* sad:元気がない顔(下がったまゆ、への字の口、なみだ) */
   for (const s of [-1, 1]) {
-    const u = 128 + s * 51, y = 86;
-    x.fillStyle = 'rgba(250,118,118,.5)'; x.beginPath(); x.ellipse(128 + s * 86, 124, 21, 13, 0, 0, 7); x.fill(); x.fillStyle = INK;
-    if (kind === 'blink' || kind === 'happy') { x.lineWidth = 9; x.beginPath(); x.arc(u, kind === 'happy' ? 98 : 70, 20, kind === 'happy' ? Math.PI * 1.12 : .25, kind === 'happy' ? Math.PI * 1.88 : Math.PI - .25); x.stroke(); continue; }
-    const t = kind === 'tired', w = [17, 14, 16][v], h = t ? 13 : [26, 15, 22][v];
+    const u = 128 + s * 55, y = 86;
+    { const bl = x.createRadialGradient(128 + s * 90, 126, 2, 128 + s * 90, 126, 26); bl.addColorStop(0, 'rgba(255,128,138,.62)'); bl.addColorStop(.6, 'rgba(255,140,150,.4)'); bl.addColorStop(1, 'rgba(255,150,160,0)'); x.fillStyle = bl; x.beginPath(); x.ellipse(128 + s * 90, 126, 27, 19, 0, 0, 7); x.fill(); } x.fillStyle = INK;
+    if (kind === 'blink' || kind === 'happy') { x.lineWidth = 10; x.beginPath(); x.arc(u, kind === 'happy' ? 100 : 70, 21, kind === 'happy' ? Math.PI * 1.12 : .25, kind === 'happy' ? Math.PI * 1.88 : Math.PI - .25); x.stroke(); continue; }
+    const t = kind === 'tired', w = [19, 16, 18][v], h = t ? 14 : [27, 17, 24][v];
     x.beginPath(); x.ellipse(u, y, w, h, 0, 0, 7); x.fill();
-    if (v === 2 && !t) { x.fillStyle = '#8a5440'; x.beginPath(); x.ellipse(u, y + 9, 10, 10, 0, 0, 7); x.fill(); }
-    x.fillStyle = '#fff'; x.beginPath(); x.arc(u - 5, y - (t ? 3 : h * .42), v === 1 ? 5 : 7.5, 0, 7); x.fill(); if (v !== 1 && !t) { x.beginPath(); x.arc(u + 6, y + h * .45, 3.5, 0, 7); x.fill(); }
+    if (v === 2 && !t) { x.fillStyle = '#8a5440'; x.beginPath(); x.ellipse(u, y + 9, 11.5, 11.5, 0, 0, 7); x.fill(); }
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(u - 6, y - (t ? 3 : h * .42), v === 1 ? 6 : 8.5, 0, 7); x.fill(); if (!t) { x.beginPath(); x.arc(u + 7, y + h * .42, v === 1 ? 3 : 4, 0, 7); x.fill(); }
     x.lineWidth = 7; x.beginPath(); if (t) { x.moveTo(u - 24, y - 11); x.lineTo(u + 24, y - 11); } else if (v === 2) { x.moveTo(u - 20, y - 20); x.quadraticCurveTo(u, y - 32, u + 20, y - 20); x.moveTo(u + s * 19, y - 21); x.lineTo(u + s * 29, y - 30); } else if (v === 1) { x.moveTo(u + s * 9, y - 15); x.lineTo(u + s * 19, y - 21); } x.stroke();
     x.lineWidth = 5; x.beginPath(); if (t || sad) { x.moveTo(u + s * 19, sad ? 56 : 50); x.lineTo(u - s * 14, sad ? 36 : 40); } else { x.moveTo(u - 14, 46 - v * 2); x.quadraticCurveTo(u, 40 - v * 2, u + 14, 46 - v * 2); } x.globalAlpha = t || sad ? 1 : .55; x.stroke(); x.globalAlpha = 1;
   }
@@ -49,12 +49,12 @@ function faceTexture(kind, v) {
 const FACES = {};
 const faceMat = (k, v) => FACES[k + v] ||= new T.MeshBasicMaterial({ map: faceTexture(k, v), transparent: true, polygonOffset: true, polygonOffsetFactor: -1 });
 
-const R = .36, W = '#ffffff';
+const R = .36, W = '#ffffff', SKIN = '#fbd5bb', SHOE = '#5c3f35';
 const GEO = {
   drop: () => merge([[ball(.075, 10), W, [0, 0, 0], [0, 0, 0], [1, 1.15, 1]], [new T.ConeGeometry(.062, .13, 10), W, [0, .1, 0]]]),
   spark: () => merge([[new T.OctahedronGeometry(.11), W]]),
   head: () => merge([[ball(R, 22), W], [ball(.07, 8), W, [R * .97, -.03, 0]], [ball(.07, 8), W, [-R * .97, -.03, 0]]]),
-  face: () => new T.SphereGeometry(R * 1.012, 16, 12, Math.PI / 2 - .85, 1.7, 1.02, 1.12),
+  face: () => new T.SphereGeometry(R * 1.012, 12, 8, Math.PI / 2 - .85, 1.7, 1.07, 1.12),
   cap: () => merge([[new T.SphereGeometry(R * 1.1, 22, 12, 0, Math.PI * 2, 0, 1.95), W, [0, .02, -.02], [-.72, 0, 0]], ...[[-.2, .5], [-.07, .14], [.08, -.16], [.21, -.5]].map(([x, r]) => [ball(.13, 10), W, [x, .235, .25 - Math.abs(x) * .35], [.5, 0, r], [.85, 1.05, .5]])]),
   bob: () => merge([[ball(.2, 12), W, [.25, -.15, -.07], [0, 0, 0], [.75, 1.35, 1.15]], [ball(.2, 12), W, [-.25, -.15, -.07], [0, 0, 0], [.75, 1.35, 1.15]], [ball(.3, 12), W, [0, -.12, -.17], [0, 0, 0], [1.1, 1.05, .8]]]),
   long: () => merge([[ball(.3, 14), W, [0, -.28, -.19], [.08, 0, 0], [1.12, 1.6, .62]], [ball(.1, 10), W, [.32, -.18, .06], [0, 0, 0], [.7, 2, .9]], [ball(.1, 10), W, [-.32, -.18, .06], [0, 0, 0], [.7, 2, .9]]]),
@@ -68,20 +68,20 @@ const GEO = {
   braid: () => merge([-1, 1].flatMap(s => [[ball(.09, 9), W, [s * .3, -.4, .14]], [ball(.08, 9), W, [s * .31, -.54, .16]], [ball(.045, 7), '#e8503a', [s * .31, -.63, .17]]])),
   mash: () => merge([[-.2, .26, .1, .17], [.02, .33, .14, .19], [.22, .27, .08, .16], [-.1, .33, -.12, .18], [.14, .33, -.14, .17], [0, .14, -.36, .2]].map(([x, y, z, r]) => [ball(r, 9), W, [x, y, z], [0, 0, 0], [1.1, .75, 1]])),
   odango: () => merge([-1, 1].flatMap(s => [[ball(.16, 12), W, [s * .27, .34, -.08]], [ball(.09, 10), W, [s * .31, -.1, .1], [0, 0, 0], [.6, 1.7, .8]]])),
-  collar: () => merge([-1, 1].map(s => [ball(.085, 8), W, [s * .07, .4, .085], [.5, 0, -s * .55], [1.1, .4, .9]])),
-  glasses: () => merge([...[-1, 1].map(s => [new T.TorusGeometry(.078, .013, 5, 14), W, [s * .118, .035, .348], [0, s * .33, 0]]), [box(.08, .014, .014), W, [0, .04, .372]]]),
+  collar: () => merge([-1, 1].map(s => [ball(.1, 8), W, [s * .08, .405, .08], [.5, 0, -s * .55], [1.15, .4, .95]])),
+  glasses: () => merge([...[-1, 1].map(s => [new T.TorusGeometry(.086, .014, 5, 14), W, [s * .128, -.012, .346], [0, s * .36, 0]]), [box(.08, .014, .014), W, [0, -.005, .372]]]),
   pin: () => merge([[box(.12, .04, .03), W, [-.2, .2, .31], [0, -.55, -.5]], [box(.12, .04, .03), W, [-.25, .13, .29], [0, -.6, -.5]]]),
   hband: () => merge([[new T.TorusGeometry(.392, .03, 6, 20, Math.PI), W, [0, .02, .04], [-.2, 0, 0]]]),
   ribbon: () => merge([[ball(.1, 8), W, [.09, .17, -.42], [0, 0, .4], [1, .65, .5]], [ball(.1, 8), W, [-.09, .17, -.42], [0, 0, -.4], [1, .65, .5]]]),
-  torso: () => merge([[new T.LatheGeometry([[0, 0], [.2, 0], [.25, .05], [.262, .15], [.225, .3], [.14, .4], [.07, .43]].map(p => new T.Vector2(...p)), 16), W, [0, 0, 0], [0, 0, 0], [1, 1, .82]], [cyl(.075, .08, .1, 10), '#f7d3b8', [0, .43, 0]]]),
-  tie: () => merge([[box(.07, .06, .03), W, [0, .36, .125], [-.35, 0, 0]], [box(.065, .2, .025), W, [0, .24, .175], [-.12, 0, 0]]]),
-  arm: () => merge([[cyl(.066, .082, .56, 9), W, [0, .28, 0]], [cyl(.054, .06, .4, 9), '#f7d3b8', [0, .74, 0]], [ball(.092, 10), '#f7d3b8', [0, .96, 0], [0, 0, 0], [1, .8, 1]]]),
-  legs: () => merge([-1, 1].flatMap(s => [[cyl(.095, .085, .36, 10), W, [s * .11, .02, .17], [Q, 0, 0]], [cyl(.082, .068, .36, 10), W, [s * .11, -.18, .35]], [ball(.1, 9), '#4a3029', [s * .11, -.4, .4], [0, 0, 0], [.78, .62, 1.45]]])),
-  skirt: () => merge([[new T.LatheGeometry([[.2, .1], [.27, .02], [.33, -.09]].map(p => new T.Vector2(...p)), 16), W, [0, 0, .1], [0, 0, 0], [1, 1, 1.25]], ...[-1, 1].flatMap(s => [[cyl(.07, .062, .3, 10), '#f7d3b8', [s * .11, -.15, .35]], [cyl(.068, .068, .12, 10), '#ffffff', [s * .11, -.31, .35]], [ball(.1, 9), '#4a3029', [s * .11, -.4, .4], [0, 0, 0], [.78, .62, 1.45]]])]),
-  skirtUp: () => merge([[new T.LatheGeometry([[.2, .1], [.27, .02], [.33, -.09]].map(p => new T.Vector2(...p)), 16), W, [0, 0, 0]], ...[-1, 1].flatMap(s => [[cyl(.07, .062, .3, 10), '#f7d3b8', [s * .11, -.2, 0]], [cyl(.068, .068, .12, 10), '#ffffff', [s * .11, -.34, 0]], [ball(.1, 9), '#4a3029', [s * .11, -.41, .05], [0, 0, 0], [.78, .62, 1.45]]])]), /* 立ったときのスカートと足 */
-  stand: () => merge([-1, 1].map(s => [cyl(.09, .075, .46, 10), W, [s * .11, -.2, 0]]).concat([-1, 1].map(s => [ball(.1, 9), '#4a3029', [s * .11, -.41, .05], [0, 0, 0], [.78, .62, 1.45]]))),
-  chair: () => merge([[box(.46, .05, .44), '#e36a4f', [0, .36, 0]], [box(.44, .3, .04), '#e36a4f', [0, .72, -.23]], ...[[-.19, -.18], [.19, -.18], [-.19, .18], [.19, .18]].map(([x, z]) => [cyl(.018, .018, .36, 6), '#8d93a5', [x, .18, z]]), [cyl(.018, .018, .4, 6), '#8d93a5', [-.18, .55, -.22]], [cyl(.018, .018, .4, 6), '#8d93a5', [.18, .55, -.22]]]),
-  music: () => merge([[box(.46, .3, .02), '#3d3a50', [0, .72, 0], [.6, 0, 0]], [box(.38, .24, .02), '#fffdf4', [0, .729, -.013], [.6, 0, 0]], [cyl(.016, .016, .7, 6), '#3d3a50', [0, .36, 0]], [cyl(.02, .16, .06, 8), '#3d3a50', [0, .03, 0]]]),
+  torso: () => merge([[new T.LatheGeometry([[0, -.02], [.17, -.02], [.255, .03], [.29, .13], [.262, .27], [.18, .38], [.075, .44]].map(p => new T.Vector2(...p)), 16), W, [0, 0, 0], [0, 0, 0], [1, 1, .86]], [cyl(.075, .08, .1, 10), SKIN, [0, .43, 0]]]),
+  tie: () => merge([[ball(.046, 8), W, [0, .352, .178]], ...[-1, 1].map(s => [ball(.06, 8), W, [s * .072, .358, .168], [0, 0, s * .35], [1.05, .72, .5]]), [ball(.05, 8), W, [0, .262, .222], [-.3, 0, 0], [.72, 1.5, .42]]]), /* 小さなリボンと、短いタイ */
+  arm: () => merge([[cyl(.076, .096, .56, 9), W, [0, .28, 0]], [ball(.096, 9), W, [0, .02, 0]], [cyl(.062, .07, .4, 9), SKIN, [0, .74, 0]], [ball(.112, 10), SKIN, [0, .95, 0], [0, 0, 0], [1, .88, 1]]]),
+  legs: () => merge([-1, 1].flatMap(s => [[cyl(.108, .098, .36, 10), W, [s * .118, .02, .17], [Q, 0, 0]], [ball(.1, 8), W, [s * .118, .02, .35]], [cyl(.092, .08, .34, 10), W, [s * .118, -.17, .35]], [ball(.115, 9), SHOE, [s * .118, -.39, .4], [0, 0, 0], [.86, .7, 1.4]]])),
+  skirt: () => merge([[new T.LatheGeometry([[.22, .12], [.3, .03], [.365, -.08], [.35, -.1]].map(p => new T.Vector2(...p)), 16), W, [0, 0, .1], [0, 0, 0], [1, 1, 1.22]], ...[-1, 1].flatMap(s => [[cyl(.078, .07, .3, 10), SKIN, [s * .118, -.15, .35]], [cyl(.076, .076, .12, 10), '#ffffff', [s * .118, -.3, .35]], [ball(.115, 9), SHOE, [s * .118, -.39, .4], [0, 0, 0], [.86, .7, 1.4]]])]),
+  skirtUp: () => merge([[new T.LatheGeometry([[.22, .12], [.3, .03], [.365, -.08], [.35, -.1]].map(p => new T.Vector2(...p)), 16), W, [0, 0, 0]], ...[-1, 1].flatMap(s => [[cyl(.078, .07, .3, 10), SKIN, [s * .118, -.2, 0]], [cyl(.076, .076, .12, 10), '#ffffff', [s * .118, -.33, 0]], [ball(.115, 9), SHOE, [s * .118, -.4, .05], [0, 0, 0], [.86, .7, 1.4]]])]), /* 立ったときのスカートと足 */
+  stand: () => merge([-1, 1].map(s => [cyl(.104, .088, .46, 10), W, [s * .118, -.2, 0]]).concat([-1, 1].map(s => [ball(.115, 9), SHOE, [s * .118, -.4, .05], [0, 0, 0], [.86, .7, 1.4]]))),
+  chair: () => merge([[cyl(.26, .25, .07, 14), '#f08a72', [0, .36, 0], [0, 0, 0], [1, 1, .95]], [ball(.2, 10), '#f08a72', [0, .73, -.23], [0, 0, 0], [1.15, .82, .16]], ...[[-.19, -.18], [.19, -.18], [-.19, .18], [.19, .18]].map(([x, z]) => [cyl(.018, .018, .36, 6), '#8d93a5', [x, .18, z]]), [cyl(.018, .018, .4, 6), '#8d93a5', [-.18, .55, -.22]], [cyl(.018, .018, .4, 6), '#8d93a5', [.18, .55, -.22]]]),
+  music: () => merge([[box(.46, .3, .02), '#4d4a66', [0, .72, 0], [.6, 0, 0]], [box(.38, .24, .02), '#fffdf4', [0, .729, -.013], [.6, 0, 0]], [cyl(.016, .016, .7, 6), '#3d3a50', [0, .36, 0]], [cyl(.02, .16, .06, 8), '#3d3a50', [0, .03, 0]]]),
   sunhat: () => merge([[new T.SphereGeometry(R * 1.46, 18, 9, 0, Math.PI * 2, 0, 1.3), W, [0, .02, -.05], [-.22, 0, 0]], [cyl(R * 1.76, R * 1.82, .035, 22), W, [0, .15, -.06], [-.22, 0, 0]], [cyl(R * 1.43, R * 1.46, .07, 20), '#3f5fa0', [0, .19, -.07], [-.22, 0, 0]]]),
   baton: () => merge([[cyl(.008, .012, .5, 6), '#fffdf4', [0, .25, 0]], [ball(.03, 8), '#b87a48', [0, 0, 0]]]),
 };
@@ -113,14 +113,14 @@ export function buildBand(count, roster, { park = false, winter = false, aide = 
 
   function person({ x, z, y = 0, face, inst, i, look, standing }) {
     const root = node(world, [x, y, z]); root.rotation.y = face; if (look.scale) root.scale.setScalar(look.scale);
-    const hip = node(root, [0, .46, 0]), head = node(hip, [0, .75, .02]); head.scale.set(1.12, 1.04, 1.08);
+    const hip = node(root, [0, .46, 0]), head = node(hip, [0, .76, .02]); head.scale.set(1.2, 1.08, 1.13); /* 頭は大きく、少し横に広い */
     use('torso', hip, look.top); use('tie', hip, look.tie); use('collar', hip, look.collar || '#ffffff');
     const sit = use(standing ? 'stand' : look.skirt ? 'skirt' : 'legs', node(root, [0, .46, 0]), look.bottom), canUp = !standing && !park, upLegs = canUp ? use(look.skirt ? 'skirtUp' : 'stand', node(root, [0, .46, 0]), look.bottom) : null; if (upLegs) upLegs.show = false; /* 席を立つときは、立った足に切りかえる */
-    use('head', head, '#fde0c8'); use('cap', head, look.hair); for (const k of HAIRSET[look.style]) use(k, head, k === 'ribbon' ? look.ribbon || '#e8503a' : look.hair);
+    use('head', head, '#ffe3cf'); use('cap', head, look.hair); for (const k of HAIRSET[look.style]) use(k, head, k === 'ribbon' ? look.ribbon || '#e8503a' : look.hair);
     if (park) use('sunhat', head); else if (look.wear) use(look.wear[0], head, look.wear[1]);
     const faces = {}; const fv = look.eyes ?? 0; for (const k of ['open', 'blink', 'tired', 'happy', 'sad']) faces[k] = use('face_' + k + fv, head, W, faceMat(k, fv), 'face');
     const arms = [1, -1].map(s => { const n = node(hip, [s * .2, .33, .02]); use('arm', n, look.top); return n; });
-    const tool = node(hip, [0, .62, .37]); if (inst) use('i_' + inst, tool);
+    const tool = node(hip, [0, .62, .39]); if (inst) use('i_' + inst, tool);
     const drop = use('drop', node(head, [.36, .34, .18]), '#5fb0f0'), spark = use('spark', node(head, [0, .66, 0]), '#ffd34d'); drop.node.scale.setScalar(1.6); spark.node.scale.setScalar(1.3); drop.show = spark.show = false; /* 調子の印:不調は汗、絶好調はきらめき */
     const chairIt = canUp ? use('chair', node(root)) : null;
     const m = { sit, upLegs, chairIt, root, hip, head, arms, tool, faces, drop, spark, inst, look, i, part: PART[inst], seed: (i * 7919 % 97) / 97, play: 1, name: look.name, face };
@@ -133,14 +133,14 @@ export function buildBand(count, roster, { park = false, winter = false, aide = 
   // 一人ずつのちがい:背の高さ、目の形、めがねや髪かざり、上着
   const extra = (id, girl, grade) => { const h = rnd(id, 1), c = rnd(id, 2), w = rnd(id, 3);
     return { eyes: girl ? [2, 0, 1][id % 3] : [0, 1, 1][id % 3], scale: .93 + (grade || 1 + id % 3) * .028 + rnd(id, 4) * .07, wear: h < .13 ? ['glasses', ['#3a3340', '#8a3d3d', '#3d5a80'][id % 3]] : girl && h < .3 ? ['pin', ['#ffd34d', '#f59ab5', '#7fc4e8'][id % 3]] : girl && h < .38 ? ['hband', ['#e8503a', '#fffaf2', '#3d8fc9'][id % 3]] : null,
-      top: winter ? (c < .2 ? '#ead6ae' : c < .3 ? '#b9bcc8' : '#33406e') : c < .16 ? '#f6e3b4' : c < .24 ? '#cfe0f0' : '#fffaf2', bottom: winter ? '#5b6382' : '#38436b', w }; };
-  const boy = k => [2, 4].includes(k), lookOf = n => { const k = (n * 7 + (n >> 2)) % 6; return { hair: hairOf({ id: n, style: k }), style: STYLE[k] + (n % 2 ? '2' : ''), skirt: !boy(k), tie: ['#e8503a', '#3d8fc9', '#58a55c'][n % 3], name: SURNAME[n % 30] + 'さん', ...extra(n + 3, !boy(k)) }; };
-  const lookFor = m => ({ hair: hairOf(m), style: STYLE[m.style] + (faceOf(m).endsWith('2') ? '2' : ''), skirt: !boy(m.style), tie: { 1: '#58a55c', 2: '#e8503a', 3: '#3d8fc9' }[m.grade], name: m.name, ...extra(m.id, !boy(m.style), m.grade) });
+      top: winter ? (c < .2 ? '#f0dcb4' : c < .3 ? '#c3c8d8' : '#3f4d86') : c < .16 ? '#f8e6b8' : c < .24 ? '#d3e6f6' : '#fffaf2', bottom: winter ? '#66709a' : '#44528c', w }; };
+  const boy = k => [2, 4].includes(k), lookOf = n => { const k = (n * 7 + (n >> 2)) % 6; return { hair: hairOf({ id: n, style: k }), style: STYLE[k] + (n % 2 ? '2' : ''), skirt: !boy(k), tie: ['#f0604e', '#4f9fdc', '#62b869'][n % 3], name: SURNAME[n % 30] + 'さん', ...extra(n + 3, !boy(k)) }; };
+  const lookFor = m => ({ hair: hairOf(m), style: STYLE[m.style] + (faceOf(m).endsWith('2') ? '2' : ''), skirt: !boy(m.style), tie: { 1: '#62b869', 2: '#f0604e', 3: '#4f9fdc' }[m.grade], name: m.name, ...extra(m.id, !boy(m.style), m.grade) });
   spec.slice(0, 5).forEach((row, r) => [...row].forEach((seat, k) => {
     const [ch, who] = few ? seat : [seat, null], id = who ? who.id : i;
     const n = row.length, rad = RADIUS[r], sp = Math.min(SPAN, (n - 1) * 1.32 / rad / 2), th = Math.PI * 1.25 - sp + (n > 1 ? k * 2 * sp / (n - 1) : 0); // 客席から見て左(下手)から右(上手)へ並ぶ。チューバは右の端
     const pv = -(k - (n - 1) / 2) * Math.min(1.15, 16 / Math.max(1, n - 1)), x = park ? CENTER[0] + (-rad - pv) * Math.SQRT1_2 : CENTER[0] + Math.cos(th) * rad, z = park ? CENTER[1] + (-rad + pv) * Math.SQRT1_2 : CENTER[1] + Math.sin(th) * rad, inst = CODE[ch]; /* 野球場は、まっすぐな段に横一列で並ぶ */ let look = who ? lookFor(who) : lookOf(id);
-    const isHero = who ? who.hero : !hero && inst === 'trumpet'; if (isHero) look = { ...look, hair: '#b5623a', style: 'pony', skirt: true, tie: '#e8503a', ribbon: '#ffd34d', name: '水野 ひなた', id: 'hinata', eyes: 2, wear: null };
+    const isHero = who ? who.hero : !hero && inst === 'trumpet'; if (isHero) look = { ...look, hair: '#b5623a', style: 'pony', skirt: true, tie: '#f0604e', ribbon: '#ffd34d', name: '水野 ひなた', id: 'hinata', eyes: 2, wear: null };
     const G = march ? grid(i) : null, m = person(G ? { x: G.x, z: G.z, y: 0, face: Math.PI / 4, inst, i: i++, look, standing: true } : { x, z, y: RISER(rad), face: park ? Math.PI / 4 : toC(x, z), inst, i: i++, look, standing: inst === 'cbass' }); m.data = who; m.g = G; if (isHero) hero = m;
     const s = node(world, [x + Math.sin(m.face) * .82, RISER(rad - .82), z + Math.cos(m.face) * .82]); s.rotation.y = m.face; if (!park && !rooms && !march) use('music', s);
   }));
@@ -217,23 +217,23 @@ export function buildBand(count, roster, { park = false, winter = false, aide = 
       if (m.upLegs) { const up = !!(m.roam || m.back || lay === 'solo' && m.solo || joy || marching); m.sit.show = m.chairIt.show = !up; m.upLegs.show = m.seat.show = up; }
       m.play = lerp(m.play, on ? 1 : 0, Math.min(1, dt * 5));
       const slump = tr > 60 || gloomy ? .16 + s * .12 : 0, off = s * 1.1;
-      let sx = 0, sz = 0, hop = 0, hx = 0, hy = 0;
+      let sx = 0, sz = 0, hop = 0, hx = 0, hy = 0, wob = 0; /* wob:歩くときの、よちよちした横ゆれ */
       { const g = m === teacher ? (fz && (rooms ? fz[0] !== ROOMS.wood[0] || fz[1] !== ROOMS.wood[1] : fz[0] !== CENTER[0]) ? { x: fz[0], y: floorY(fz[0], fz[1]), z: fz[1], f: m.home.f } : m.home) : marching && !still ? MG.set(m, t) : m.roam || m[lay] || m.home, p = m.root.position, dx = g.x - p.x, dz = g.z - p.z, far = Math.hypot(dx, dz), w = still || far < .02 ? 1 : m.roam || m.back ? Math.min(1, dt * 1.5 / far) : Math.min(1, dt * 3.4 + dt * 1.2 / far); if (m.back && far < .05) m.back = false; /* 歩いて移動する */
         let vx = dx, vz = dz; /* うろうろ中は、ほかの人をよけて回りこむ。しばらく進めないときだけ、すり抜ける */
         if ((m.roam || m.back) && far > .3 && !still) { const ux = dx / far, uz = dz / far; let ax = 0, az = 0; if (!m.chk || t > m.chk) { if (m.chk && m.was - far < .25) m.ghost = t + 1.6; m.chk = t + 1.2; m.was = far; }
           if (!(t < m.ghost)) for (const o of members) { if (o === m || !o.root.scale.x) continue; const q = o.root.position, ox = q.x - p.x, oz = q.z - p.z, d = Math.hypot(ox, oz); if (d > .95 || d < .001 || d > far || ox * ux + oz * uz < -.15) continue; const k = (.95 - d) / .95, c = ux * oz - uz * ox, sd = c > .02 ? 1 : c < -.02 ? -1 : s > .5 ? 1 : -1; ax += -ox / d * k * 1.3 + uz * sd * k * 1.5; az += -oz / d * k * 1.3 - ux * sd * k * 1.5; }
           const nx = ux + ax, nz = uz + az, n = Math.hypot(nx, nz) || 1, step = Math.min(far, dt * 1.5); vx = nx / n; vz = nz / n; p.x += vx * step; p.z += vz * step; p.y += (floorY(p.x, p.z) - p.y) * Math.min(1, dt * 8); }
-        else if (far > .0005 || Math.abs(g.y - p.y) > .0005) { p.x += dx * w; p.z += dz * w; p.y += (g.y - p.y) * w; } const want = far > .25 && !marching ? Math.atan2(vx, vz) : g.f; let da = want - m.root.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); m.root.rotation.y += da * (still ? 1 : Math.min(1, dt * 7)); if (far > .25) hop = Math.abs(Math.sin(t * 9 + s * 20)) * .07; else if (m.chat) hop = Math.max(0, Math.sin(t * 5 + s * 30)) * .04; /* おしゃべり中は小さくはずむ */ }
-      if (mode === 'ensemble') { sx = Math.sin(beat / 2 + off) * .06; sz = Math.sin(beat / 4 + off) * .07; }
+        else if (far > .0005 || Math.abs(g.y - p.y) > .0005) { p.x += dx * w; p.z += dz * w; p.y += (g.y - p.y) * w; } const want = far > .25 && !marching ? Math.atan2(vx, vz) : g.f; let da = want - m.root.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); m.root.rotation.y += da * (still ? 1 : Math.min(1, dt * 7)); if (far > .25) { hop = Math.abs(Math.sin(t * 9 + s * 20)) * .07; wob = Math.sin(t * 9 + s * 20) * .11; } else if (m.chat) hop = Math.max(0, Math.sin(t * 5 + s * 30)) * .04; /* おしゃべり中は小さくはずむ */ }
+      if (mode === 'ensemble') { sx = Math.sin(beat / 2 + off) * .06; sz = Math.sin(beat / 4 + off) * .08; hop = Math.max(0, Math.sin(beat / 2 + off)) * .018; }
       else if (mode === 'tone') sx = Math.sin(t * 1.5) * .045; else if (mode === 'solo') sx = Math.sin(t * 1.4 + off * 5) * .05;
       else if (mode === 'sing') { sz = Math.sin(t * 2.4 + off * .5) * .1; hx = -.12; }
       else if (mode === 'part') { if (on) sx = Math.sin(beat / 2 + off) * .07; else hy = Math.sin(t * .6 + s * 9) * .35; }
       else if (mode === 'rest') { hy = (m.i % 2 ? .75 : -.75) + Math.sin(t + s * 9) * .15; hop = Math.max(0, Math.sin(t * 3 + s * 30)) * (s > .65 ? .09 : .015); }
       else { sx = Math.sin(t * 1.6 + s * 6) * .02; hy = on ? 0 : Math.sin(t * .5 + s * 12) * .5; }
-      if (marching) { sx = 0; sz = 0; hop = Math.abs(Math.sin(beat / 2 + Math.PI / 2)) * .06; }
+      if (marching) { sx = 0; sz = 0; hop = Math.abs(Math.sin(beat / 2 + Math.PI / 2)) * .06; wob = Math.sin(beat / 2) * .05; }
       if (joy) { sx = -.1; sz = Math.sin(t * 5 + s * 9) * .08; hx = -.2; hy = Math.sin(t * 2.5 + s * 12) * .35; hop = Math.abs(Math.sin(t * (5.2 + s * 1.6) + s * 20)) * (.2 + s * .12); }
-      m.hip.rotation.set(sx * k + slump, 0, sz * k); m.hip.position.y = .46 + hop * k;
-      m.head.rotation.set((hx - .15 + slump * 1.5 + (m.play < .5 && !isT ? .05 : 0)), hy * k, sz * .5 * k);
+      m.hip.rotation.set(sx * k + slump, 0, (sz + wob) * k); m.hip.position.y = .46 + hop * k; { const q = Math.min(.1, hop * .4) * k; m.hip.scale.set(1 - q * .5, 1 + q, 1 - q * .5); } /* はねるとき、体が少しのびる */
+      m.head.rotation.set((hx - .2 + slump * 1.5 + (m.play < .5 && !isT ? .05 : 0)), hy * k, (sz * .5 - wob * .6 + Math.sin(t * .9 + s * 17) * .05) * k); /* 顔を少し上に向けて見せ、首をゆっくりかしげる */
       const blink = ((t * .31 + s * 5) % 1) < .035, f = joy ? 'happy' : gloomy ? 'sad' : tr > 60 ? 'tired' : mode === 'rest' || md >= 72 ? 'happy' : blink ? 'blink' : 'open';
       m.drop.show = !!m.data && (gloomy || tr > 60); m.spark.show = !!m.data && !m.drop.show && md >= 80; if (m.drop.show) m.drop.node.position.y = .34 - ((t * .7 + s) % 1) * .16 * k; if (m.spark.show) { m.spark.node.rotation.y = t * 3 * k; m.spark.node.position.y = .66 + Math.sin(t * 4 + s * 9) * .04 * k; }
       for (const q in m.faces) m.faces[q].show = q === f;
@@ -246,7 +246,7 @@ export function buildBand(count, roster, { park = false, winter = false, aide = 
       }
       if (m.aide) { m.arms.forEach((n, j) => reach(n, b.set(j ? -.27 : .27, -.02, .1 + Math.sin(t * 1.2) * .01 * k))); continue; }
       const I = INSTRUMENTS[m.inst], [rp, rr] = I.rest, p = m.play;
-      m.tool.position.set(rp[0] * (1 - p), .62 + rp[1] * (1 - p), .37 + rp[2] * (1 - p));
+      m.tool.position.set(rp[0] * (1 - p), .62 + rp[1] * (1 - p), .39 + rp[2] * (1 - p));
       rq.setFromEuler(e.set(...rr)); m.tool.quaternion.copy(pq.identity()).slerp(rq, 1 - p);
       if (m.inst === 'sticks') m.tool.rotation.x += Math.sin(beat + off) * .18 * p * k;
       I.hands.forEach((h, n) => reach(m.arms[n], b.set(...h).applyQuaternion(m.tool.quaternion).add(m.tool.position)));

@@ -127,20 +127,25 @@ export function buildYard(kind = 'spring') {
 /* マーチングの会場:広い板の床と、奥の2辺の観客席。big:全国大会(席が多く、横断幕が金色) */
 export function buildArena(o = {}) {
   flat(); const a = [], add = (...x) => a.push(x), g = new T.Group(), kill = [], big = o.big, C = CENTER[0], R = Q / 2, lo = C - 15.5;
-  add(box(60, .1, 60), '#8a8f9c', [C, -.3, C]); add(box(33, .16, 33), '#e2b878', [C - 1, -.1, C - 1]);
-  for (let i = 0; i < 16; i++) add(box(33, .012, .05), '#d2a566', [C - 1, -.015, lo + 1 + i * 2.05]);
+  add(box(60, .1, 60), big ? '#6d7390' : '#e9dfca', [C, -.3, C]); add(box(33.6, .14, 33.6), big ? '#e8b84a' : '#f6a58c', [C - 1, -.12, C - 1]); add(box(33, .16, 33), '#f2cd94', [C - 1, -.1, C - 1]);
+  for (let i = 0; i < 16; i++) add(box(33, .012, .05), '#e4b97c', [C - 1, -.015, lo + 1 + i * 2.05]);
   /* 床の線:隊形と同じ向き(ななめ)の長方形と、まん中の線 */
   const F = [Math.SQRT1_2, Math.SQRT1_2], A = [Math.SQRT1_2, -Math.SQRT1_2], at = (u, v) => [C + u * A[0] + v * F[0], -.012, C + u * A[1] + v * F[1]];
   for (const v of [-11.5, 1.5]) add(box(19, .02, .1), '#fffaf0', at(0, v), [0, R, 0]); for (const u of [-9.5, 9.5]) add(box(.1, .02, 13), '#fffaf0', at(u, -5), [0, R, 0]); add(box(.08, .02, 13), '#f3e3c2', at(0, -5), [0, R, 0]);
-  for (const u of [-4.75, 4.75]) for (const v of [-8.5, -1.5]) add(cyl(.12, .12, .02, 10), '#c4544a', at(u, v));
+  for (const u of [-4.75, 4.75]) for (const v of [-8.5, -1.5]) add(cyl(.14, .14, .02, 10), '#f08468', at(u, v));
+  add(new T.RingGeometry(2.3, 2.42, 40), '#fffaf0', at(0, -5), [-Q, 0, 0]); add(new T.RingGeometry(0, .5, 5), '#ffd966', [at(0, -5)[0], -.011, at(0, -5)[2]], [-Q, 0, .3]); /* まん中の輪と星 */
+  /* すみの花だんと、丸い木 */
+  for (const [u, v] of [[-14.5, 4.5], [14.5, 4.5], [-19, -9], [19, -9]]) { const [x, , z] = at(u, v); add(cyl(.8, .7, .5, 12), '#fffaf0', [x, .23, z]); add(ball(.9, 10), '#8fd078', [x, 1, z], [0, 0, 0], [1, .85, 1]); add(ball(.55, 8), '#a4dd86', [x + .15, 1.45, z + .15]); for (let i = 0; i < 6; i++) add(ball(.16, 6), ['#ffa9c0', '#ffd966', '#ffffff'][i % 3], [x + Math.cos(i * 1.05) * .72, .55, z + Math.sin(i * 1.05) * .72]); }
   /* 観客席:奥の2辺に、段になって並ぶ */
   const folk = [], rows = big ? 6 : 4, fill = o.fill ?? .7;
-  for (const side of [0, 1]) { for (let r = 0; r < rows; r++) { const d = lo - 1.2 - r * 1.05, y = .35 + r * .55, p = side ? [C - 1, y / 2 - .2, d] : [d, y / 2 - .2, C - 1]; add(box(side ? 33 : 1.05, y, side ? 1.05 : 33), r % 2 ? '#c9ccd6' : '#b8bcc8', p);
+  for (const side of [0, 1]) { for (let r = 0; r < rows; r++) { const d = lo - 1.2 - r * 1.05, y = .35 + r * .55, p = side ? [C - 1, y / 2 - .2, d] : [d, y / 2 - .2, C - 1]; add(box(side ? 33 : 1.05, y, side ? 1.05 : 33), r % 2 ? '#f3ead8' : '#e9dcc4', p); add(box(side ? 33 : .3, .08, side ? .3 : 33), (big ? ['#c9a8f0', '#ffd966'] : ['#9fd6c8', '#ffc3a6', '#ffe29a', '#b6d3f4'])[r % (big ? 2 : 4)], side ? [C - 1, y - .16, d + .4] : [d + .4, y - .16, C - 1]); /* 段ごとに色のちがう、ベンチのふち */
       for (let i = 0; i < 26; i++) { const n = side * 1000 + r * 40 + i; if (rnd(n, 31) > fill) continue; const q = lo + 1.2 + i * 1.22 + rnd(n, 32) * .2, x = side ? q : d, z = side ? d : q; folk.push({ x, y: y - .2, z, r: side ? 0 : Q, pose: 'stand', ...guest(n, 'town') }); } }
-    const d = lo - 1.5 - rows * 1.05, h = big ? 9 : 7; add(box(side ? 35 : .4, h, side ? .4 : 35), big ? '#2f3a5c' : '#dfe6ea', side ? [C - 1, h / 2, d] : [d, h / 2, C - 1]);
-    for (let i = 0; i < 5; i++) { const q = lo + 3.5 + i * 6.5, col = big ? ['#e8b84a', '#fffaf0'][i % 2] : ['#e8503a', '#3d8fc9', '#58a55c', '#f0b429', '#8a6a9a'][i]; add(box(side ? 4.6 : .08, 1.1, side ? .08 : 4.6), col, side ? [q, h - 1.6, d + .26] : [d + .26, h - 1.6, q]); } }
+    const d = lo - 1.5 - rows * 1.05, h = big ? 9 : 7; add(box(side ? 35 : .4, h, side ? .4 : 35), big ? '#3b4674' : '#fdf1dc', side ? [C - 1, h / 2, d] : [d, h / 2, C - 1]); add(box(side ? 35.2 : .5, .3, side ? .5 : 35.2), big ? '#e8b84a' : '#f08468', side ? [C - 1, h + .1, d] : [d, h + .1, C - 1]); add(box(side ? 35 : .46, 1.5, side ? .46 : 35), big ? '#2f3a5c' : '#f2d9b4', side ? [C - 1, .75 + rows * .55, d] : [d, .75 + rows * .55, C - 1]);
+    for (let i = 0; i < 34; i++) { const q = lo - .4 + i * 1.0, y = h - .45 - Math.abs(Math.sin(i * .6)) * .3, col = (big ? ['#ffd966', '#fffaf0', '#c9a8f0'] : ['#ff9f8a', '#ffd966', '#8ec5e8', '#8fd078', '#ffa9c0'])[i % (big ? 3 : 5)]; add(new T.ConeGeometry(.3, .6, 3), col, side ? [q, y, d + .24] : [d + .24, y, q], [Math.PI, side ? 0 : Q, 0], [1, 1, .2]); } /* 壁の上の旗かざり */
+    for (let i = 0; i < 5; i++) { const q = lo + 3.5 + i * 6.5, col = big ? ['#e8b84a', '#fffaf0'][i % 2] : ['#f4806c', '#6fb4e4', '#7cc778', '#f7c64e', '#b394dc'][i], y = h - 2.3; add(box(side ? 4.6 : .08, 1.1, side ? .08 : 4.6), col, side ? [q, y, d + .26] : [d + .26, y, q]); add(box(side ? 4 : .09, .14, side ? .09 : 4), '#fffaf0', side ? [q, y, d + .27] : [d + .27, y, q]); for (const e of [-1.7, 1.7]) add(cyl(.22, .22, .06, 10), '#fffaf0', side ? [q + e, y, d + .3] : [d + .3, y, q + e], side ? [Q, 0, 0] : [0, 0, Q]); } }
+  { const d = lo - 1.5 - rows * 1.05, h = big ? 9 : 7; add(cyl(2.3, 2.3, h + .6, 16), big ? '#3b4674' : '#fdf1dc', [d + .5, (h + .6) / 2, d + .5]); add(new T.ConeGeometry(2.8, 1.7, 16), big ? '#e8b84a' : '#f08468', [d + .5, h + 1.45, d + .5]); add(ball(.32, 8), '#ffd966', [d + .5, h + 2.45, d + .5]); } /* すみの丸い塔 */
   folk.shadow = false; const crowd = buildCrowd(folk, toon); crowd.groups.forEach(e => g.add(e)); kill.push(crowd);
   const m = new T.Mesh(merge(a), toon); m.castShadow = m.receiveShadow = true; g.add(m); kill.push(m.geometry);
-  const air = big ? { bg: '#1b2238', fog: '#1b2238', sun: '#fff0d6', s: 2.1, sky: '#e6ecff', land: '#8a7a6a', h: 1.2 } : { bg: '#d9e8ee', fog: '#d9e8ee', sun: '#fff3d8', s: 1.9, sky: '#ffffff', land: '#e2c39a', h: 1.45 };
+  const air = big ? { bg: '#1b2238', fog: '#1b2238', sun: '#fff0d6', s: 2.1, sky: '#e6ecff', land: '#8a7a6a', h: 1.2 } : { bg: '#d4eefa', fog: '#d4eefa', sun: '#ffeecb', s: 1.95, sky: '#fffaf0', land: '#f0cfa8', h: 1.5 };
   return { group: g, air, arena: true, update(t, playing, still) { crowd.groups.forEach((e, i) => e.position.y = playing && !still ? Math.abs(Math.sin(t * 5 + i * Q)) * .05 : 0); }, dispose() { kill.forEach(e => e.dispose()); } };
 }

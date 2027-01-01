@@ -23,25 +23,30 @@ export function buildRoom(lv = 2, trophies = [0, 2, 6][lv], grow = 0) { // grow:
   const g = new T.Group(), a = [];
   const add = (...x) => a.push(x);
   // 校庭と木
-  add(cyl(60, 60, .1, 40), '#a9cf83', [0, -.42, 0]);
-  add(box(4, .06, 60), '#ecd9b0', [E + 4.6, -.36, 0]); add(box(60, .06, 4), '#ecd9b0', [0, -.355, E + 4.6]);
+  add(cyl(60, 60, .1, 40), '#b4dc8c', [0, -.42, 0]);
+  add(box(4, .06, 60), '#f5e4bd', [E + 4.6, -.36, 0]); add(box(60, .06, 4), '#f5e4bd', [0, -.355, E + 4.6]);
+  for (let i = 0; i < 26; i++) { const t = -20 + i * 1.6, w = .5 + (i * 7 % 5) * .08, o = (i % 2 ? .75 : -.75) + Math.sin(i * 2.3) * .35; add(cyl(w, w, .05, 9), '#fff4d8', [E + 4.6 + o, -.33, t], [0, i, 0], [1, 1, .8]); add(cyl(w, w, .05, 9), '#fff4d8', [t + .8, -.325, E + 4.6 - o], [0, i, 0], [.8, 1, 1]); } /* 道の丸い敷石 */
+  for (let i = 0; i < 46; i++) { const r = 10.5 + (i * 53 % 17) * .75, th = i * 2.399, x = Math.cos(th) * r, z = Math.sin(th) * r; if (Math.abs(x - E - 4.6) < 2.6 || Math.abs(z - E - 4.6) < 2.6) continue; if (i % 3) { add(ball(.14, 6), ['#ffffff', '#ffd966', '#ffa9c0', '#c9a8f0'][i % 4], [x, -.28, z], [0, 0, 0], [1, .6, 1]); add(ball(.06, 5), '#ffe58a', [x, -.2, z]); } else add(ball(.55, 7), '#a5d47e', [x, -.42, z], [0, 0, 0], [1.5, .3, 1.1]); } /* 草むらと小さな花 */
   for (const [x, z, s] of [[-11, -4, 1.5], [-10.5, 2, 1.2], [-12, 7, 1.6], [-4, -11, 1.4], [2, -11.5, 1.7], [7.5, -10.5, 1.2], [-11, -10.5, 1.9], [14, 3, 1.4], [13.5, 10, 1.6], [4, 14, 1.4], [10.5, 14.5, 1.5], [-4, 13.8, 1.5], [13.8, -5, 1.3]]) {
-    add(cyl(.16, .24, 1.6, 8), '#99694a', [x, .4, z]);
-    for (const [dx, dy, dz, r, c] of [[0, 1.9, 0, 1, '#6fae5e'], [.5, 1.4, .3, .7, '#5d9c55'], [-.45, 1.5, .35, .72, '#7fbd68']]) add(ball(r * s * .8, 12), c, [x + dx * s, dy * s * .8 + .5, z + dz * s]);
+    add(cyl(.17, .28, 1.6, 8), '#b07c58', [x, .4, z]);
+    for (const [dx, dy, dz, r, c] of [[0, 1.9, 0, 1.05, '#7cc36a'], [.55, 1.45, .3, .74, '#68b35e'], [-.5, 1.5, .35, .76, '#8fd078'], [.1, 2.2, .3, .55, '#96d67e']]) add(ball(r * s * .8, 12), c, [x + dx * s, dy * s * .8 + .5, z + dz * s], [0, 0, 0], [1.08, .92, 1.08]);
+    if ((x * 3 + z | 0) % 2) for (let i = 0; i < 4; i++) add(ball(.13 * s, 6), '#ff8f7a', [x + Math.cos(i * 1.9 + x) * .62 * s, (1.5 + (i % 3) * .34) * s * .8 + .5, z + .55 * s + Math.sin(i * 1.9) * .3 * s]); /* 赤い実のなる木 */
   }
-  for (let i = 0; i < 9; i++) { add(ball(.42, 10), '#7fbd68', [E + 1, -.15, W + 1 + i * 1.5]); add(ball(.42, 10), '#6fae5e', [W + 1 + i * 1.5, -.15, E + 1]); }
+  for (let i = 0; i < 9; i++) { add(ball(.46, 10), '#8fd078', [E + 1, -.15, W + 1 + i * 1.5], [0, 0, 0], [1, .9, 1]); add(ball(.46, 10), '#7cc36a', [W + 1 + i * 1.5, -.15, E + 1], [0, 0, 0], [1, .9, 1]); }
   // 床の土台と壁
   add(box(L + .5, .4, L + .5), '#c9b49b', [M, -.22, M]);
   add(box(.25, H, L + .25), poor ? '#e6dfcf' : '#fbf0dc', [W - .12, H / 2, M]); add(box(L + .25, H, .25), poor ? '#ebe4d4' : '#fdf4e3', [M, H / 2, W - .12]);
-  add(box(.34, .16, L + .4), '#e36a4f', [W - .12, H + .06, M]); add(box(L + .4, .16, .34), '#e36a4f', [M, H + .06, W - .12]);
-  add(box(.08, .9, L), '#d9a26b', [W + .03, .45, M]); add(box(L, .9, .08), '#d9a26b', [M, .45, W + .03]);
-  add(box(.1, .07, L), '#a8703f', [W + .06, .92, M]); add(box(L, .07, .1), '#a8703f', [M, .92, W + .06]);
+  add(box(.38, .18, L + .44), '#f08468', [W - .12, H + .07, M]); add(box(L + .44, .18, .38), '#f08468', [M, H + .07, W - .12]);
+  add(box(.08, .9, L), '#e4b27e', [W + .03, .45, M]); add(box(L, .9, .08), '#e4b27e', [M, .45, W + .03]);
+  add(box(.1, .07, L), '#bd8550', [W + .06, .92, M]); add(box(L, .07, .1), '#bd8550', [M, .92, W + .06]);
   // 窓とカーテン(左の壁)
   for (const z of [-4.9, -1.7, 1.5]) {
     add(box(.1, 2, 2.3), '#ffffff', [W + .04, 2.2, z]); 
     add(box(.12, .07, 2.3), '#ffffff', [W + .08, 2.2, z]); add(box(.12, 2, .07), '#ffffff', [W + .08, 2.2, z]);
     for (const s of poor ? (z > 0 ? [1] : z < -4 ? [-1] : []) : [-1, 1]) for (let i = 0; i < 3; i++) add(cyl(.09, .11, 2.3, 8), poor ? (i % 2 ? '#c9bd9c' : '#bfb28f') : i % 2 ? '#f6c667' : '#efb54a', [W + .2, 2.15, z + s * (1.32 - i * .15)]);
     add(cyl(.03, .03, 2.9, 6), '#a8703f', [W + .2, 3.32, z], [Q, 0, 0]);
+    add(box(.3, .06, 2.4), '#fffaf0', [W + .18, 1.17, z]); /* 窓台と、小さな鉢植え */
+    for (const [d, k] of poor ? (z < -4 ? [[.3, 0]] : []) : [[-.55, 0], [.1, 1], [.7, 2]]) { const c = (k + (z > 0) + (z > -3)) % 3; add(cyl(.1, .075, .15, 8), ['#f08a72', '#f4c95d', '#8ec5e8'][c], [W + .2, 1.275, z + d]); if (c === 1) { add(ball(.1, 7), '#7cc36a', [W + .2, 1.44, z + d], [0, 0, 0], [.9, 1.3, .9]); add(ball(.045, 5), '#ffa9c0', [W + .2, 1.58, z + d]); } else for (let i = 0; i < 3; i++) add(ball(.085, 6), i % 2 ? '#8fd078' : '#68b35e', [W + .2 + Math.cos(i * 2.1) * .05, 1.42 + (i % 2) * .09, z + d + Math.sin(i * 2.1) * .07], [0, 0, 0], [1, 1.25, 1]); }
   }
   // 楽器棚とトロフィー
   add(box(.75, 1.7, 2.3), '#b87a48', [W + .45, .85, 4.3]);
@@ -59,7 +64,9 @@ export function buildRoom(lv = 2, trophies = [0, 2, 6][lv], grow = 0) { // grow:
   // ピアノ(奥の壁)
   add(box(1.9, 1.25, .5), '#33303d', [4.2, .65, W + .4]); add(box(1.8, .12, .42), '#33303d', [4.2, .74, W + .78]); add(box(1.66, .03, .26), '#fffdf6', [4.2, .815, W + .82]);
   for (let i = 0; i < 11; i++) add(box(.05, .04, .15), '#33303d', [3.46 + i * .15, .84, W + .77]);
-  add(box(.8, .42, .4), '#7d3b3b', [4.2, .22, W + 1.35]);
+  add(cyl(.3, .3, .1, 14), '#e8786a', [4.2, .42, W + 1.4]); add(cyl(.05, .05, .36, 6), '#33303d', [4.2, .19, W + 1.4]); add(cyl(.22, .24, .04, 10), '#33303d', [4.2, .02, W + 1.4]); /* 丸いピアノいす */
+  if (!poor) { add(cyl(.09, .07, .2, 8), '#fffaf0', [3.5, 1.37, W + .4]); for (let i = 0; i < 5; i++) add(ball(.075, 6), ['#ffa9c0', '#ffd966', '#ffffff', '#ff8f7a', '#c9a8f0'][i], [3.5 + Math.cos(i * 1.26) * .09, 1.55 + (i % 2) * .07, W + .4 + Math.sin(i * 1.26) * .09]); add(ball(.1, 6), '#7cc36a', [3.5, 1.5, W + .4]); }
+  add(new T.ConeGeometry(.11, .28, 4), '#c98f5a', [4.85, 1.41, W + .4], [0, .78, 0]); add(box(.012, .2, .012), '#fffaf0', [4.87, 1.44, W + .49], [0, 0, .2]); /* 花びんとメトロノーム */
   // 指揮台と譜面台
   if (poor) {
     add(box(.95, .22, .95), '#b98a58', [CENTER[0], .11, CENTER[1]], [0, .75, 0]); for (const d of [-.3, 0, .3]) add(box(.92, .03, .25), '#cfa06b', [CENTER[0] + d * .68, .23, CENTER[1] - d * .73], [0, .75, 0]);
@@ -73,7 +80,7 @@ export function buildRoom(lv = 2, trophies = [0, 2, 6][lv], grow = 0) { // grow:
   const base = new T.Mesh(merge(a), toon); base.receiveShadow = base.castShadow = true; g.add(base);
 
   // 床板
-  const wood = canvas(512, 512, x => { for (let i = 0; i < 16; i++) { x.fillStyle = (poor ? ['#d9bb93', '#d0b089', '#dcc09b', '#c9a880'] : ['#eac08c', '#e6b981', '#efc796', '#e3b47b'])[i * 7 % 4]; x.fillRect(0, i * 32, 512, 32); x.fillStyle = '#c9965e'; x.fillRect(0, i * 32, 512, 1.5); x.fillRect((i * 173) % 512, i * 32, 2, 32); } });
+  const wood = canvas(512, 512, x => { for (let i = 0; i < 16; i++) { x.fillStyle = (poor ? ['#d9bb93', '#d0b089', '#dcc09b', '#c9a880'] : ['#f0c896', '#ecc18b', '#f4cfa0', '#e9bc85'])[i * 7 % 4]; x.fillRect(0, i * 32, 512, 32); x.fillStyle = '#d3a36c'; x.fillRect(0, i * 32, 512, 1.5); x.fillRect((i * 173) % 512, i * 32, 2, 32); } });
   wood.wrapS = wood.wrapT = T.RepeatWrapping; wood.repeat.set(2, 2);
   const plane = (w, h, map, p, r, o = {}) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), o.lit ? new T.MeshLambertMaterial({ map }) : new T.MeshBasicMaterial({ map, transparent: true, ...o.mat })); m.position.set(...p); m.rotation.set(...r); g.add(m); return m; };
   plane(L, L, wood, [M, .01, M], [-Q, 0, 0], { lit: true }).receiveShadow = true;
@@ -89,10 +96,11 @@ export function buildRoom(lv = 2, trophies = [0, 2, 6][lv], grow = 0) { // grow:
   // 時計
   plane(.8, .8, canvas(128, 128, x => { x.fillStyle = '#2f2740'; x.beginPath(); x.arc(64, 64, 62, 0, 7); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(64, 64, 52, 0, 7); x.fill(); x.strokeStyle = '#2f2740'; x.lineWidth = 7; x.lineCap = 'round'; x.beginPath(); x.moveTo(64, 28); x.lineTo(64, 64); x.lineTo(86, 78); x.stroke(); }), [-5.1, 2.7, W + .05], [0, 0, 0]);
   // 窓の空と、床に落ちる光
-  const glass = new T.MeshBasicMaterial({ color: '#bfe6fa' });
+  const sky = canvas(256, 256, x => { const gr = x.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#b4d8f4'); gr.addColorStop(1, '#e2f1fb'); x.fillStyle = gr; x.fillRect(0, 0, 256, 256); x.fillStyle = '#ffffff'; for (const [u, v, r] of [[62, 70, 26], [92, 58, 32], [124, 72, 24], [176, 132, 18], [198, 124, 22], [220, 134, 16]]) { x.beginPath(); x.arc(u, v, r, 0, 7); x.fill(); } x.fillStyle = '#c4e6b0'; x.beginPath(); x.ellipse(70, 262, 120, 58, 0, 0, 7); x.fill(); x.fillStyle = '#a9d898'; x.beginPath(); x.ellipse(210, 266, 90, 66, 0, 0, 7); x.fill(); }); /* 窓の外:雲と、遠くの丘。朝夕の色は、ガラスの色をかけて変える */
+  const glass = new T.MeshBasicMaterial({ color: '#e6f6ff', map: sky });
   const beam = new T.MeshBasicMaterial({ color: '#fff1b8', transparent: true, opacity: .3, depthWrite: false });
   for (const z of [-4.9, -1.7, 1.5]) for (const y of [1.7, 2.68]) for (const d of [-.55, .55]) {
-    const m = new T.Mesh(new T.PlaneGeometry(.98, .86), glass); m.position.set(W + .1, y, z + d); m.rotation.y = Q; g.add(m);
+    const pg = new T.PlaneGeometry(.98, .86), uv = pg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * .5 + (d < 0 ? .5 : 0), uv.getY(i) * .5 + (y > 2 ? .5 : 0)); const m = new T.Mesh(pg, glass); m.position.set(W + .1, y, z + d); m.rotation.y = Q; g.add(m);
   }
   const q = new T.BufferGeometry(); const V = [];
   for (const z of [1.5]) for (const d of [-.55, .55]) for (const u of [0, 1.15]) { const x0 = W + 1.1 + u, k = (x0 - W) * .35, x1 = x0 + 1, k1 = (x1 - W) * .35, z0 = z + d - .45, z1 = z + d + .45; V.push(x0, .03, z0 + k, x0, .03, z1 + k, x1, .03, z1 + k1, x0, .03, z0 + k, x1, .03, z1 + k1, x1, .03, z0 + k1); }

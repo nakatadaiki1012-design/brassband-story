@@ -26,9 +26,9 @@ function light() { light0(); hemiBase = hemi.intensity; auraK = 0; }
 function light0() {
   const k = room.air; if (k) { scene.background = new T.Color(k.bg); scene.fog = new T.Fog(k.fog, 62, 120); sun.color.set(k.sun); sun.intensity = k.s; hemi.color.set(k.sky); hemi.groundColor.set(k.land); hemi.intensity = k.h; return; }
   const e = evening;
-  scene.background = new T.Color(e ? '#f8b98c' : '#cdebf7'); scene.fog = new T.Fog(scene.background, 62, 120);
-  sun.color.set(e ? '#ffb888' : '#fff3d8'); sun.intensity = e ? 1.9 : 2.1; hemi.color.set(e ? '#ffe2dc' : '#ffffff'); hemi.groundColor.set(e ? '#c0a0b8' : '#e9c9a4'); hemi.intensity = e ? 1.35 : 1.5;
-  if (room.glass) { room.glass.color.set(e ? '#ffc27a' : '#bfe6fa'); room.beam.color.set(e ? '#ffab4d' : '#fff1b8'); room.beam.opacity = e ? .5 : .3; }
+  scene.background = new T.Color(e ? '#f8b98c' : '#d4eefa'); scene.fog = new T.Fog(scene.background, 62, 120);
+  sun.color.set(e ? '#ffb888' : '#ffeecb'); sun.intensity = e ? 1.9 : 2.05; hemi.color.set(e ? '#ffe2dc' : '#fffaf0'); hemi.groundColor.set(e ? '#c8a6b8' : '#f3d2b0'); hemi.intensity = e ? 1.38 : 1.55; /* あたたかい日ざし。かげもやわらかい色になる */
+  if (room.glass) { room.glass.color.set(e ? '#ffcf96' : '#e6f6ff'); room.beam.color.set(e ? '#ffab4d' : '#fff1b8'); room.beam.opacity = e ? .5 : .3; }
 }
 export function setTime(e) { evening = e; light(); fit(); }
 export const getTime = () => evening;
