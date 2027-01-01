@@ -775,12 +775,14 @@ ${[3, 2, 1].map(g => { const l = S.members.filter(m => m.grade === g); return l.
 <section class="fin"><p>10年間、<br>ありがとうございました。</p><h2>ひだまり高校吹奏楽部</h2></section>
 </div></div><button type="button" class="skip">とばす</button>`;
   document.body.append(el); document.body.classList.add('credits'); A.stop(.5);
-  const q = s => el.querySelector(s), roll = q('.roll'), inn = q('.in'), img = q('.wipe img'), veil = q('.wipe i'), cap = q('.cap'), act = X.active(S), hallOf = (id, title, fill = .9) => () => { stage(id, act, false, { fill, who: 'home', title }); V.setMode('ensemble'); };
+  const q = s => el.querySelector(s), roll = q('.roll'), inn = q('.in'), img = q('.wipe img'), veil = q('.wipe i'), cap = q('.cap'), act = X.active(S);
   /* 小窓に映す場面。10年の歩みを、3Dと絵でたどる */
-  const shots = [[() => { stage('room', act.slice(0, 6)); V.setMode('idle'); }, '1年目の春 6人の音楽室'], [() => { stage('room', act.slice(0, Math.max(6, Math.min(act.length, H[0]?.n || 14)))); V.setMode('part'); }, 'パート練習の毎日'],
-    ['art/clinic_lesson.webp', S.clinics ? 'プロ楽団の合同レッスン会' : '教わった日々'], [hallOf('gym', 'ひだまり高校 文化祭', .94), '文化祭のステージ'], [() => { stage('camp'); V.setMode('ensemble'); }, '夏の合宿'],
-    [hallOf('civic', '吹奏楽コンクール'), `コンクール 金賞${S.trophies}回`], ...(H.some(h => h.march) ? [[() => { stage('arena', act, false, { fill: .9, big: true }); V.setMode('march', 90); }, 'マーチングコンテスト']] : []), ...(S.cds?.length ? [['art/studio.webp', `CDの録音 ${S.cds.length}枚`]] : []),
-    [hallOf('comm', 'ひだまり高校吹奏楽部 秋の演奏会', .8), '街の人と、秋の演奏会'], [() => { const h = S.concert ? concertHall() : ['civic', { fill: .9 }]; stage(h[0], act, false, h[1]); V.setMode('ensemble'); }, '10周年の定期演奏会'], [() => { stage('room'); V.setMode('joy'); }, `いま、部員は${S.members.length}人`], ['art/title.webp', '10年間、ありがとう', '50% 72%']];
+  const nOf = y => Math.max(6, Math.min(act.length, H[Math.min(H.length, y) - 1]?.n || act.length)), of = y => act.slice(0, nOf(y)), tag = (y, t) => `${y}年目 ${t}(部員${nOf(y)}人)`, hallAt = (y, id, title, fill) => () => { stage(id, of(y), false, { fill, who: 'home', title }); V.setMode('ensemble'); };
+  /* 年を追って、部員がだんだん増えていく */
+  const shots = [[() => { stage('room', act.slice(0, 6)); V.setMode('idle'); }, '1年目の春 6人の音楽室'], [() => { stage('room', of(1)); V.setMode('part'); }, tag(1, 'パート練習の毎日')],
+    [hallAt(2, 'gym', 'ひだまり高校 文化祭', .7), tag(2, '文化祭のステージ')], ['art/clinic_lesson.webp', S.clinics ? 'プロ楽団の合同レッスン会' : '教わった日々'], [() => { stage('camp', of(3)); V.setMode('ensemble'); }, tag(3, '夏の合宿')],
+    [hallAt(4, 'civic', '吹奏楽コンクール', .85), tag(4, 'コンクール')], [hallAt(5, 'comm', 'ひだまり高校吹奏楽部 秋の演奏会', .8), tag(5, '街の人と、秋の演奏会')], ...(H.some(h => h.march) ? [[() => { stage('arena', of(6), false, { fill: .9, big: true }); V.setMode('march', 90); }, tag(6, 'マーチングコンテスト')]] : []), ...(S.cds?.length ? [['art/studio.webp', `CDの録音 ${S.cds.length}枚`]] : []),
+    [hallAt(8, 'art', '吹奏楽コンクール 全国大会', .95), tag(8, `金賞は、あわせて${S.trophies}回`)], [() => { const h = S.concert ? concertHall() : ['civic', { fill: .9 }]; stage(h[0], act, false, h[1]); V.setMode('ensemble'); }, `10年目 定期演奏会(部員${act.length}人)`], [() => { stage('room'); V.setMode('joy'); }, `いま、部員は${S.members.length}人`], ['art/title.webp', '10年間、ありがとう', '50% 72%']];
   const vol = A.getVolume() * .85, bgm = new Audio('audio/ending.mp3'); bgm.volume = vol; let D = 179.2, t0 = performance.now(), cur = -1, done, raf, over = false; bgm.onloadedmetadata = () => { if (isFinite(bgm.duration)) D = bgm.duration; };
   const playing = vol > 0 && await bgm.play().then(() => true, () => false); t0 = performance.now();
   const end = new Promise(r => done = r), show = i => { const [what, text, pos] = shots[i]; veil.style.opacity = 1; setTimeout(() => { if (over) return; if (typeof what === 'string') { img.src = what; img.style.objectPosition = pos || ''; img.style.opacity = 1; } else { img.style.opacity = 0; try { what(); } catch (e) { console.error(e); } } cap.textContent = text; veil.style.opacity = 0; }, cur < 0 ? 0 : 600); };
