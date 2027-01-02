@@ -492,7 +492,7 @@ async function baseball(t, fin, q) {
 }
 async function contest(c, i) {
   const M = X.team(S), n = M.length, big = truck(n), share = big / 2, trip = c.cost + c.ride * n; if (i === 3 && S.div === 'open' && !S.done.support) { S.done.support = 1; const y = X.support(S, trip); X.pay(S, '全国大会の遠征支援', y); await sheet(`<h2>街からの応援</h2><p>全国大会へ向かうわたしたちのために、街の人たちが募金をしてくれました。</p><p class="big">${yen(y)}</p>`, [{ t: 'ありがとうございます', v: 1, go: 1 }]); await talk([[CAST.shop, 'smile', '街のみんなからだ。\n遠慮なく使ってくれよ!'], [CAST.parent, 'smile', '応援の横断幕も作りました。\n思いきり、楽しんできてくださいね。']]); }
-  const cart = await sheet(`<h2>${c.name}</h2>${['area', 'pref'][i] ? `<img class="wide" src="art/hall_${['area', 'pref'][i]}.webp" alt="">` : ''}<p>いよいよ本番です。参加費と移動に${yen(trip)}かかります。楽器を運ぶトラックを決めてください。</p>${list([['部のお金', yen(S.money)]])}`, [
+  const cart = await sheet(`<h2>${c.name}</h2>${['area', '', 'block'][i] ? `<img class="wide" src="art/hall_${['area', '', 'block'][i]}.webp" alt="">` : ''}<p>いよいよ本番です。参加費と移動に${yen(trip)}かかります。楽器を運ぶトラックを決めてください。</p>${list([['部のお金', yen(S.money)]])}`, [
     { t: n > 36 ? '大型トラック' : '中型トラック', sub: `${yen(big)}。すべての楽器を運べる`, v: 'mid', go: 1, off: S.money < trip + big }, { t: '近くの学校と相乗り', sub: `${yen(share)}。早朝出発で疲れる`, v: 'share', off: S.money < trip + share }, { t: '小型トラック', sub: '1万5千円。大きな打楽器を置いていく(点が下がる)', v: 'small', off: S.money < trip + 15000 },
     ...(S.money < trip + 15000 ? [{ t: '緊急の募金を呼びかける', sub: '必要な分は集まるが、来年の予算から返す。やる気、部のイメージ、地域の信頼が下がる', v: 'beg' }] : [])]);
   if (cart === 'beg') { S.debt = (S.debt || 0) + trip + 15000 - S.money; S.trust = Math.max(0, S.trust - 8); X.pay(S, '緊急の募金', trip + 15000 - S.money); S.image = Math.max(0, S.image - 6); S.members.forEach(m => m.mood = Math.max(5, m.mood - 6)); }
