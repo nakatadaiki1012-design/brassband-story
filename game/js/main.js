@@ -537,7 +537,7 @@ async function campWeek() {
 async function chooseLeader() {
   const l = X.leaders(S); if (!l.length) return; const old = X.lead(S);
   if (old.grade === 3) await talk([[person(old), 'smile', '先生、そろそろ次の部長を決める時期ですね。\nいい後輩たちが育っています。']]);
-  const id = await sheet('<h2>新しい部長を決める</h2><p>これから1年、部を引っぱる部員です。性格によって、部への影響が変わります。</p><div class="pick">' + l.map(m => `<button type="button" data-s="${m.id}"><em>腕前 ${Math.round(X.skill(m))}</em><b>${m.name}</b><br>${m.grade}年 ${PARTS[m.inst]} ${TRAITS[m.trait][0]}<br>${X.LEAD[m.trait][0]}:${X.LEAD[m.trait][1]}</button>`).join('') + '</div>', [], close => $('sheetBody').querySelectorAll('[data-s]').forEach(b => b.onclick = () => close(+b.dataset.s)));
+  const id = await sheet('<h2>新しい部長を決める</h2><img class="wide" src="art/ev_captain.webp" alt=""><p>これから1年、部を引っぱる部員です。性格によって、部への影響が変わります。</p><div class="pick">' + l.map(m => `<button type="button" data-s="${m.id}"><em>腕前 ${Math.round(X.skill(m))}</em><b>${m.name}</b><br>${m.grade}年 ${PARTS[m.inst]} ${TRAITS[m.trait][0]}<br>${X.LEAD[m.trait][0]}:${X.LEAD[m.trait][1]}</button>`).join('') + '</div>', [], close => $('sheetBody').querySelectorAll('[data-s]').forEach(b => b.onclick = () => close(+b.dataset.s)));
   const m = S.members.find(x => x.id === id); X.setLeader(S, m); status(); await talk([[person(m), 'surprise', 'わたしが、部長……ですか?'], [SENSEI, 'smile', 'あなたとなら、もっといい部になる。\nお願いしますね。'], [person(m), 'smile', 'はい! 精いっぱい、がんばります!']]);
 }
 async function chooseTeam() {
@@ -550,7 +550,7 @@ async function planCamp() {
 }
 async function enterEns() {
   const l = X.ensTeams(S); if (!l.length || S.money < 15000) return;
-  const id = await sheet(`<h2>アンサンブルコンテスト</h2><p>3〜8人の小さなチームで出る、指揮者のいない大会です。1月から始まり、県、支部、全国と続きます。出た部員は大きく伸びます。参加費と楽譜で15,000円。</p><div class="pick">${l.map(t => { const m = X.ensPick(S, t.id, 'skill'); return `<button type="button" data-s="${t.id}"><em>${m.length}人</em><b>${t.name}</b><br>平均の腕前 ${Math.round(m.reduce((a, x) => a + X.skill(x), 0) / m.length)}:${m.map(x => x.name).join('、')}</button>`; }).join('')}</div>`, [{ t: '今年は出ない', v: 'no' }], close => $('sheetBody').querySelectorAll('[data-s]').forEach(b => b.onclick = () => close(b.dataset.s)));
+  const id = await sheet(`<h2>アンサンブルコンテスト</h2><img class="wide" src="art/ev_ens.webp" alt=""><p>3〜8人の小さなチームで出る、指揮者のいない大会です。1月から始まり、県、支部、全国と続きます。出た部員は大きく伸びます。参加費と楽譜で15,000円。</p><div class="pick">${l.map(t => { const m = X.ensPick(S, t.id, 'skill'); return `<button type="button" data-s="${t.id}"><em>${m.length}人</em><b>${t.name}</b><br>平均の腕前 ${Math.round(m.reduce((a, x) => a + X.skill(x), 0) / m.length)}:${m.map(x => x.name).join('、')}</button>`; }).join('')}</div>`, [{ t: '今年は出ない', v: 'no' }], close => $('sheetBody').querySelectorAll('[data-s]').forEach(b => b.onclick = () => close(b.dataset.s)));
   if (id === 'no') return; const how = await sheet('<h2>誰を出しますか</h2>', [{ t: '下級生を優先', go: 1, v: 'young', sub: '3年生は受験が近い。来年の中心になる部員を育てる' }, { t: '腕前の高い順', sub: '結果をねらう', v: 'skill' }]); const t = X.ensEnter(S, id, how); toast(`${t.map(mention).join('、')}が出場する`, 3600);
 }
 /* ── 秋の演奏会 ── */
@@ -686,7 +686,7 @@ const RANDOM = [
 const once = async (k, f) => { if (S.done[k]) return; await f(); S.done[k] = 1; status(); };
 async function chooseFee() { S.fee = await sheet(`<h2>今年の部費を決める</h2><p>1人が毎月払うお金です。高いほど部は助かりますが、部員の負担になり、やる気に響きます。</p>${S.y > 1 ? list([['部のお金', yen(S.money)], ['去年の部費', yen(S.fee)]]) : ''}`, [[1000, '月1,000円', 'やる気が下がりにくく、入部も増える。お金はきびしい'], [2000, '月2,000円', 'ほどほど。はじめての人におすすめ'], [3000, '月3,000円', 'お金に余裕。やる気が下がりやすく、入部も減る']].map(([v, t, sub]) => ({ v, t, sub, go: v === (S.y > 1 ? S.fee : 2000) }))); }
 async function budget() {
-  const n = S.members.length, id = await sheet(`<h2>今年の予算会議</h2><p>お金の使い道の方針を、1つ決めます。1年間変えられません。</p>${S.closed?.length ? `<h3>去年の決算</h3>${book(S.closed.at(-1))}` : ''}${list([['今のお金', yen(S.money)]])}`, Object.entries(BUDGETS).map(([v, b]) => { const y = b.yen + (b.per || 0) * n; return { v, t: b.name, sub: `${y ? yen(y) : '0円'}。${b.text}`, go: v === 'save', off: y > 0 && y > S.money }; })); X.setBudget(S, id); status();
+  const n = S.members.length, id = await sheet(`<h2>今年の予算会議</h2><img class="wide" src="art/ev_budget.webp" alt=""><p>お金の使い道の方針を、1つ決めます。1年間変えられません。</p>${S.closed?.length ? `<h3>去年の決算</h3>${book(S.closed.at(-1))}` : ''}${list([['今のお金', yen(S.money)]])}`, Object.entries(BUDGETS).map(([v, b]) => { const y = b.yen + (b.per || 0) * n; return { v, t: b.name, sub: `${y ? yen(y) : '0円'}。${b.text}`, go: v === 'save', off: y > 0 && y > S.money }; })); X.setBudget(S, id); status();
 }
 async function newYear() {
   const l = X.lead(S), n = S.members.length; const h = S.history.at(-1) || {}, top = h.div === 'open' && h.i === 3, hope = top && h.medal === '金賞' ? '去年の金賞は、先輩たちの音です。\n今年は、わたしたちの音で\n取りに行きます。' : top ? '全国の舞台、忘れられません。\n今年こそ、金賞を取りたいです。' : h.i >= 2 ? '支部大会まで行けたんです。\n今年は、その先へ行きましょう!' : h.quit >= 3 ? '去年は、やめてしまった仲間もいました。\n今年は、だれも置いていきたくないです。' : h.sat >= 70 ? '定期演奏会の拍手、まだ耳に残っています。\n今年は、大会でもあの拍手をもらいたいです。' : '新入生、たくさん来てくれるといいな。\n今年は、去年より上へ行きましょう!';
