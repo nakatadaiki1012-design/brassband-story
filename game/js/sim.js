@@ -310,7 +310,7 @@ export function report(S) {
 // ---- 合宿、楽器、アンサンブル ----
 export function camp(S, theme) {
   const c = CAMPS[S.camp], k = c.k, n = S.members.length; pay(S, c.name, -c.yen * n); S.pro = S.y; const before = [S.piece, S.unity];
-  for (const m of S.members) { m.sk.forEach((_, i) => grow(S, m, i, (theme === 'skill' ? 10 : 5) * k)); feel(m, (theme === 'friend' ? 18 : 5) * k); tire(m, 14); m.low = 0; }
+  for (const m of S.members) { m.sk.forEach((_, i) => grow(S, m, i, (theme === 'skill' ? 12 : 7) * k)); feel(m, (theme === 'friend' ? 18 : 5) * k); tire(m, 14); m.low = 0; }
   S.unity = clamp(S.unity + (theme === 'friend' ? 18 : 9) * k); if (theme === 'friend') S.culture = clamp(S.culture + 1.5 * k); if (S.song) { const f = fit(S, song(S)); S.piece = clamp(Math.min(Math.max(S.piece, f.cap), S.piece + (theme === 'song' ? 34 : 8) * k * [1, .9, .65, .4][f.reach])); }
   S.focus = { k: 'part', n: 1 }; S.culture = clamp(S.culture + 2); return [S.piece - before[0], S.unity - before[1]];
 }
@@ -403,8 +403,8 @@ export function cd(S) { const ks = cdTunes(S), q = mean(ks.map(k => S.tunes[k]))
   pay(S, 'CDの売り上げ', yen); rise(S, 'rep', 4); rise(S, 'image', 6); rise(S, 'trust', 3); S.members.forEach(m => { feel(m, 6); m.tired = clamp(m.tired + 8); grow(S, m, 0, 1.5); grow(S, m, 2, 1.5); }); S.cdNext = S.y * 48 + S.w + 96; const r = { y: S.y, n, yen, q: Math.round(q), tunes: ks, hit: n >= 2200 }; (S.cds ||= []).push(r); return r; }
 // プロ楽団の合同レッスン会。近くの学校が集まり、楽団員が全パートを一日教える。お金はかかるが、全員が伸び、その後の練習も身につきやすくなる
 export const clinicCost = S => Math.round(lessonCost(S, 52000 + 4000 * S.members.length) / 1000) * 1000;
-export function clinic(S) { const b0 = band(S); pay(S, 'プロ楽団の合同レッスン会', -clinicCost(S)); S.pro = S.y; for (const m of S.members) S.lesson[m.inst] = S.w + 5;
-  S.members.forEach(m => { for (let k = 0; k < 5; k++) grow(S, m, k, 4); feel(m, 6); m.tired = clamp(m.tired + 7); }); S.unity = clamp(S.unity + 1.5); S.clinics = (S.clinics || 0) + 1; const b1 = band(S); return { up: b1.map((v, i) => v - b0[i]) }; }
+export function clinic(S) { const b0 = band(S); pay(S, 'プロ楽団の合同レッスン会', -clinicCost(S)); S.pro = S.y; for (const m of S.members) S.lesson[m.inst] = S.w + 3;
+  S.members.forEach(m => { for (let k = 0; k < 5; k++) grow(S, m, k, 3); feel(m, 6); m.tired = clamp(m.tired + 7); }); S.unity = clamp(S.unity + 1.5); S.clinics = (S.clinics || 0) + 1; const b1 = band(S); return { up: b1.map((v, i) => v - b0[i]) }; }
 
 /* 10年の結末の分かれ道。強さだけでなく、何を大切にしてきたかで5つに分かれる */
 export const ROUTES = {
