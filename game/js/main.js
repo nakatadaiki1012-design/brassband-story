@@ -69,6 +69,7 @@ const TIPS = [
   ['tired', () => X.avgOf(S, 'tired') >= 50, () => ['みんな、疲れているね。\n疲れたままだと、\n練習の失敗が増えるんだ。', '今週は「休み」にしよう。\n休むのも練習のうちだよ。']],
   ['rest', () => { const c = nextContest(); return c && c.w - S.w <= 1 && X.avgOf(S, 'tired') > 38; }, () => ['本番はもうすぐだね。\n疲れは本番の点に響くよ。\n今週は「休み」で整えよう。']],
   ['near', () => { const c = nextContest(), g = X.song(S); return c && g && c.w - S.w <= 3 && S.piece < X.fit(S, g).cap - 3; }, () => ['大会が近いね。\n新しいことは増やさずに、\n「合奏」で曲を通そう。']],
+  ['wish', () => { const c = nextContest(), e = askedEvent(); return e && !(c && c.w - S.w <= 3); }, () => { const e = askedEvent(); return [`${e.name}が近いね。\n「${TUNES[X.wish(S, e)].name}」を\nたのまれているよ。`, '「合奏」の中身でその曲を選んで、\n仕上げておこう。\n喜ばれると、街の信頼が上がるんだ。']; }],
   ['reach', () => { const g = X.song(S); return g && nextContest() && X.fit(S, g).reach >= 2; }, () => ['いまの曲は、背伸びかな。\n仕上がらないと、\n自信もなくしてしまうよ。', '上の「曲」を押すと、\n曲を見直せるんだ。']],
   ['cap', () => { const g = X.song(S); return g && nextContest() && S.piece >= X.fit(S, g).cap - 1; }, () => { const f = X.fit(S, X.song(S)); return ['曲がこれ以上進まないのは、\n基礎の力が足りないからだよ。', `「個人」の中身を選んで、\n${SKILLS[f.gaps.indexOf(Math.min(...f.gaps))]}を伸ばそう。\n「基礎合奏」も効くよ。`]; }],
   ['basics', () => S.w >= WHEN.join && S.w <= WHEN.join + 3, () => ['新入生が入ったね。\nまずは「個人」で、\n音をのばす練習から。', '個人 → パート → 合奏と\n週ごとに重点を回すと、\n前の週の練習が生きるよ。']],
@@ -84,6 +85,7 @@ const TIPS = [
   ['exam', () => X.exam(S) || X.exam(S, 1), () => ['定期テストの週は、\n部活が短くなって、\n練習は半分になるんだ。', '年に3回あるよ。\n思い切って「休み」にして、\n疲れを取るのも手だね。']],
   ['flow', () => true, () => ['いまは順調だよ。\n個人 → パート → 合奏と\n重点を回していこう。']],
 ];
+/* 3週以内の行事で、頼まれた曲がまだ仕上がっていないとき */ const askedEvent = () => X.events(S).filter(e => e.w >= S.w && e.w - S.w <= 3).sort((a, b) => a.w - b.w).find(e => { const k = X.wish(S, e); return k && (S.tunes[k] || 0) < 47; });
 const usami = l => talk(l.map(t => [CAST.usami, 'normal', t]));
 // 最初の2年は、初めての場面で副顧問が声をかける(同じ助言は一度だけ)
 async function coach() { if (demo || S.y > 2) return; const t = TIPS.find(([k, ok]) => k !== 'flow' && k !== 'weak' && !S.done['tip_' + k] && ok()); if (!t) return; S.done['tip_' + t[0]] = 1; await usami(t[2]()); }
