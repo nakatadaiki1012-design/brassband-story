@@ -45,6 +45,7 @@ export const setShot = s => { shot = s; if (room.hall && !still) push = .5; room
 export const park = () => room.park ? room : null;
 export function setMode(m, f = null) { mode = m; focus = f; }
 export const load = () => ({ ...renderer.info.render, ...renderer.info.memory });
+let paused = false; export const pause = b => { paused = !!b; }; /* 3Dが絵にかくれている間は、描くのを休む */
 export const hall = () => room.hall ? room : null;
 export function fit() { renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight, false); aim(); }
 const LT = new T.Vector3(), OFF = new T.Vector3(), look = (x, y, z) => { LT.set(x, y, z); cam.lookAt(x, y, z); };
@@ -98,7 +99,7 @@ V.addEventListener('wheel', e => { e.preventDefault(); zoomBy(Math.exp(-e.deltaY
 let last = 0, slow = 0, acc = 0, frames = 0;
 export function run(getMood) {
   const loop = ms => {
-    requestAnimationFrame(loop); const raw = (ms - last) / 1000, dt = Math.max(0, Math.min(.05, raw)), playing = ['ensemble', 'march', 'tone', 'sing', 'part', 'solo'].includes(mode) && !still; last = ms;
+    requestAnimationFrame(loop); if (paused) { last = ms; return; } const raw = (ms - last) / 1000, dt = Math.max(0, Math.min(.05, raw)), playing = ['ensemble', 'march', 'tone', 'sing', 'part', 'solo'].includes(mode) && !still; last = ms;
     band.update(ms / 1000, dt, { mode, focus, ...getMood(), still, hold: spotM });
     for (const n of notes) { const u = n.userData; u.p += dt * .42; if (u.p > 1) { u.p -= 1; const l = band.members.filter(m => m.inst && m.play > .5); u.m = l[Math.random() * l.length | 0]; } n.visible = !!(playing && u.m && band.members.includes(u.m)) && notes.indexOf(n) < 3 + shine * 9.5; if (n.visible) { const r = u.m.root.position; n.position.set(r.x + Math.sin(u.p * 6 + u.m.seed * 9) * .22, r.y + 1.7 + u.p * 1.5, r.z); n.material.opacity = Math.min(1, u.p * 6) * (1 - u.p); } }
     { if (!mark.parent) scene.add(mark, glow, ring, halo); mark.visible = ring.visible = halo.visible = !!spotM; glow.intensity = spotM ? 1.8 + (still ? 0 : Math.sin(ms / 300) * .4) : 0; if (spotM) { spotM.root.getWorldPosition(ring.position); ring.position.y += .04; halo.position.copy(ring.position); const k = still ? 1 : 1 + Math.sin(ms / 300) * .08; ring.scale.setScalar(k); spotM.head.getWorldPosition(glow.position); glow.position.y += .5; glow.position.x += .5; glow.position.z += .5; } if (spotM) { spotM.head.getWorldPosition(mark.position); mark.position.y += .78 + (still ? 0 : Math.abs(Math.sin(ms / 260)) * .12); mark.rotation.y = still ? 0 : ms / 500; }
