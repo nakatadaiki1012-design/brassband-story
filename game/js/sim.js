@@ -73,7 +73,7 @@ export function contestScore(S, extra = 0) {
   const M = team(S), g = song(S), f = fit(S, g, M), nerve = mean(M.map(m => m.trait === 'stage' ? 3 : m.trait === 'shy' ? -4 + Math.min(4, m.stage) : 0)) * 2;
   const parts = [['出演者の力', f.ability * .45], ['まとまり', S.unity * .2], [kadai(S) ? '課題曲と自由曲の完成度' : '曲の完成度', finish(S) * .35], ['曲の難しさ', f.bonus], [f.match >= 0 ? '持ち味が曲に合った' : '曲に力が届かなかった', f.match]];
   if (f.thin < -.5) parts.push(['響きが薄かった', f.thin]); { const few = S.div === 'open' ? -Math.min(9, Math.max(0, 40 - M.length) * .5) : 0; if (few <= -.5) parts.push(['大編成の部としては人数が少なく、響きで負けた', few]); } /* 大編成の部は、人数の多い学校と響きをくらべられる */ if (f.mud) parts.push(['人数が多く、音が濁った', f.mud]); if (f.key) parts.push([`${PARTS[g.key]}がいなかった`, f.key]); if (f.dull) parts.push(['曲がやさしすぎた', f.dull]);
-  { const sh = gearGap(S, M); if (sh > .15) parts.push(['楽器の響きで、強い学校に差をつけられた', -sh * 4 - Math.max(0, sh - 1) * 5]); /* 差が大きいほど、急に効く */ }
+  { const sh = gearGap(S, M); if (sh > .15) parts.push(['楽器の響きで、強い学校に差をつけられた', -sh * 4]); }
   if (S.div === 'open' && S.contests.length === 3 && S.champY === S.y - 1) parts.push(['去年の金賞校として、きびしく聴かれた', -1.5]);
   if (Math.abs(nerve) > .3) parts.push(['本番の度胸', nerve]); if (has(S, 'hope')) { const green = -M.filter(m => m.stage < 3).length / M.length * 5; if (green <= -.5) parts.push(['舞台に慣れていない部員が、期待の重さにのまれた', green]); } const t = (avgOf(S, 'mood') - 55) * .06 - Math.max(0, avgOf(S, 'tired') - 45) * .15; parts.push(['やる気と疲れ', t]); if (extra) parts.push(['本番の判断', extra]); if (S.hallPrep === S.y * 10 + S.contests.length) parts.push(['ホール練習の成果', 2]);
   return { score: clamp(sum(parts.map(p => p[1]))), parts, fit: f };
