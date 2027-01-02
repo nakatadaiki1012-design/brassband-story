@@ -685,7 +685,7 @@ const RANDOM = [
   ].map(([ok, f]) => Object.assign(f, { ok })),
 ];
 const once = async (k, f) => { if (S.done[k]) return; await f(); S.done[k] = 1; status(); };
-async function chooseFee() { S.fee = await sheet(`<h2>今年の部費を決める</h2><p>1人が毎月払うお金です。高いほど部は助かりますが、部員の負担になり、やる気に響きます。</p>${S.y > 1 ? list([['部のお金', yen(S.money)], ['去年の部費', yen(S.fee)]]) : ''}`, [[1000, '月1,000円', 'やる気が下がりにくく、入部も増える。お金はきびしい'], [2000, '月2,000円', 'ほどほど。はじめての人におすすめ'], [3000, '月3,000円', 'お金に余裕。やる気が下がりやすく、入部も減る']].map(([v, t, sub]) => ({ v, t, sub, go: v === (S.y > 1 ? S.fee : 2000) }))); }
+async function chooseFee() { S.fee = await sheet(`<h2>今年の部費を決める</h2><p>1人が毎月払うお金です。高いほど部は助かりますが、部員の負担になり、やる気に響きます。</p>${S.y > 1 ? list([['部のお金', yen(S.money)], ['去年の部費', yen(S.fee)]]) : ''}`, [[1500, '月1,500円', 'やる気が下がりにくく、入部も増える。お金はきびしい'], [2000, '月2,000円', 'ほどほど。はじめての人におすすめ'], [2500, '月2,500円', 'お金に余裕。やる気が下がりやすく、入部も減る']].map(([v, t, sub]) => ({ v, t, sub, go: v === (S.y > 1 ? S.fee : 2000) }))); }
 async function budget() {
   const n = S.members.length, id = await sheet(`<h2>今年の予算会議</h2><img class="wide" src="art/ev_budget.webp" alt=""><p>お金の使い道の方針を、1つ決めます。1年間変えられません。</p>${S.closed?.length ? `<h3>去年の決算</h3>${book(S.closed.at(-1))}` : ''}${list([['今のお金', yen(S.money)]])}`, Object.entries(BUDGETS).map(([v, b]) => { const y = b.yen + (b.per || 0) * n; return { v, t: b.name, sub: `${y ? yen(y) : '0円'}。${b.text}`, go: v === 'save', off: y > 0 && y > S.money }; })); X.setBudget(S, id); status();
 }

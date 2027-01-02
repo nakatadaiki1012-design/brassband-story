@@ -38,7 +38,7 @@ export function newGame() {
 export function pay(S, name, yen) { yen = Math.round(yen); if (!yen) return; S.money += yen; const k = name.replace(/「.*」/, '').replace(/^(.*)の(謝礼|運搬|楽器|レッスン|参加費と移動|移動)$/, (_, a, b) => ({ 謝礼: '行事の謝礼', 運搬: '行事の運搬', 楽器: '楽器の買いかえ', レッスン: 'レッスン', 参加費と移動: '大会の参加費と移動', 移動: 'アンサンブルの移動' })[b]); (S.books ||= {})[k] = (S.books[k] || 0) + yen; S.ledger.push([S.w, name, yen, S.y]); if (S.ledger.length > 80) S.ledger.shift(); }
 export function migrate(S) { // 以前の版の記録も続けられるようにする
   if (S?.v === 5) Object.assign(S, { v: 6, y: 1, gear: {}, culture: 5, alumni: [], history: [], div: S.song ? 'open' : 'small', team: null, camp: null, ens: null, lead: (S.members.find(m => m.hero) || S.members[0])?.id, trophies: 0 });
-  return S?.v === 6 && S.members?.length ? (S.books ||= {}, S.age ||= {}, S.budget ||= 'save', S.seed ??= Math.random() * 2 ** 32 >>> 0, S.members.forEach(m => { if (!m.name.includes(' ')) m.name += ' ' + given(m.id, m.style); }), S) : null;
+  return S?.v === 6 && S.members?.length ? (S.fee = { 1000: 1500, 3000: 2500 }[S.fee] || S.fee, S.books ||= {}, S.age ||= {}, S.budget ||= 'save', S.seed ??= Math.random() * 2 ** 32 >>> 0, S.members.forEach(m => { if (!m.name.includes(' ')) m.name += ' ' + given(m.id, m.style); }), S) : null;
 }
 
 // ---- 部全体の力 ----
@@ -245,7 +245,7 @@ export function concert(S, list, bonus = 0) { // list:演奏する曲
   const fin = mean(list.map(t => t === 'song' ? S.piece : S.tunes[t] || 0)), play = Math.min(clamp(mean(band(S)) * .45 + S.unity * .2 + fin * .45 + bonus), 30 + fin * .75), /* 曲が仕上がっていないと、演奏の出来に上限がある */ kinds = new Set(list.map(t => t === 'song' ? '本格' : TUNES[t].kind));
   const need = PROGRAM[c.hall], old = list.filter(t => (S.lastProg || []).includes(t === 'song' ? S.song : t)).length, prog = clamp(kinds.size * 13 + Math.min(1, list.length / need) * 30 + fin * .3 - old * 6), /* 大きな会場ほど、たくさんの曲が要る。去年と同じ曲は、常連のお客さんが飽きる */ stage = [35, 65, 90][c.deco], sat = play * .5 + prog * .25 + stage * .1 + full * .15 - 4 - c.price / 125 + [0, 2, 5, -8][c.hall]; /* 体育館は響きが悪く、良いホールは音がよく届く */ // 入場料を取ると、お客さんの目はきびしくなる
   if (c.due) { pay(S, '会場代の残りとトラック', -c.due); c.due = 0; } const income = c.price ? come * c.price : come * Math.round(120 + sat * 3.4); /* 寄付は、満足したお客さんほど多い */ pay(S, c.price ? '演奏会の入場料' : '演奏会の寄付', income);
-  Object.assign(c, { want, come, seats, sat, play, prog, stage, full, list, need, old }); rise(S, 'trust', (sat - 45) * .25 * (.4 + come / 500)); rise(S, 'rep', (play - 35) * .12 * (.6 + come / 800)); rise(S, 'image', (sat - 50) * .12 * (.4 + come / 400)); S.members.forEach(m => { feel(m, sat > 55 ? 10 : 4); m.stage++; }); c.glad = sum(list.map(t => enjoy(S, t, 5, .5))); return c;
+  Object.assign(c, { want, come, seats, sat, play, prog, stage, full, list, need, old }); const out = c.hall === 3 ? .4 : 1; /* 学校の中の演奏会は、街まで話が広がりにくい */ rise(S, 'trust', (sat - 45) * .25 * (.4 + come / 500) * (sat > 45 ? out : 1)); rise(S, 'rep', (play - 35) * .12 * (.6 + come / 800) * (play > 35 ? out : 1)); rise(S, 'image', (sat - 50) * .12 * (.4 + come / 400) * (sat > 50 ? out : 1)); S.members.forEach(m => { feel(m, sat > 55 ? 10 : 4); m.stage++; }); c.glad = sum(list.map(t => enjoy(S, t, 5, .5))); return c;
 }
 
 // ---- 週の終わり ----
@@ -255,7 +255,7 @@ export function endWeek(S) {
   for (const m of S.members) {
     if (m.away) continue; if (m.grade === 3 && w0 >= STUDY) feel(m, -1); /* 残った3年生は、受験との両立で少しずつ疲れる */
     if (!m.worry && w0 > 4 && R() < (has(S, 'big') ? .021 : .013) && !m.hero) m.worry = 5; // 悩みごと。話を聞くと解決する
-    let d = rnd(-4, 3.4) + (36 - m.mood) * .09 + (m.join || 0) * 2 + Math.min(1.2, cheer * .4) + (S.fee >= 3000 ? -1.6 : S.fee <= 1000 ? .8 : 0); if (m.tired > 60) d -= 3; if (m.tired > 80) d -= 3; if (skill(m) < avg - 9) d -= .8; if (m.mood > 80) d -= 1; if (m.worry) { d -= 8; m.worry--; }
+    let d = rnd(-4, 3.4) + (36 - m.mood) * .09 + (m.join || 0) * 2 + Math.min(1.2, cheer * .4) + (S.fee > 2000 ? -2.2 : S.fee < 2000 ? 1.6 : 0); if (m.tired > 60) d -= 3; if (m.tired > 80) d -= 3; if (skill(m) < avg - 9) d -= .8; if (m.mood > 80) d -= 1; if (m.worry) { d -= 8; m.worry--; }
     if (S.budget === 'care') d += 1.2; feel(m, d); m.tired = clamp(m.tired - (S.budget === 'care' ? 5.5 : 3)); m.low = m.mood < 24 ? m.low + 1 : 0; if (m.low >= 3 && S.members.length - leave.length > 4) leave.push(m); else if (m.low) warn.push(m);
   }
   let sulk = 0; if (w0 === 24) for (const m of waiting(S)) { feel(m, -4); sulk++; } /* 10月になっても、やりたい曲を吹けていない部員は、がっかりする */
@@ -310,7 +310,7 @@ export function report(S) {
 // ---- 合宿、楽器、アンサンブル ----
 export function camp(S, theme) {
   const c = CAMPS[S.camp], k = c.k, n = S.members.length; pay(S, c.name, -c.yen * n); S.pro = S.y; const before = [S.piece, S.unity];
-  for (const m of S.members) { m.sk.forEach((_, i) => grow(S, m, i, (theme === 'skill' ? 8 : 3) * k)); feel(m, (theme === 'friend' ? 18 : 5) * k); tire(m, 14); m.low = 0; }
+  for (const m of S.members) { m.sk.forEach((_, i) => grow(S, m, i, (theme === 'skill' ? 10 : 5) * k)); feel(m, (theme === 'friend' ? 18 : 5) * k); tire(m, 14); m.low = 0; }
   S.unity = clamp(S.unity + (theme === 'friend' ? 18 : 9) * k); if (theme === 'friend') S.culture = clamp(S.culture + 1.5 * k); if (S.song) { const f = fit(S, song(S)); S.piece = clamp(Math.min(Math.max(S.piece, f.cap), S.piece + (theme === 'song' ? 34 : 8) * k * [1, .9, .65, .4][f.reach])); }
   S.focus = { k: 'part', n: 1 }; S.culture = clamp(S.culture + 2); return [S.piece - before[0], S.unity - before[1]];
 }
