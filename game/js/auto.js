@@ -1,5 +1,6 @@
 // 自動で部を育てる。場面のお試しと、難しさの確認(tools/balance.mjs)で使う
-import * as X from './sim.js'; import { SONGS, TUNES, WHEN, PARTS, MARCH, truck } from './data.js';
+import * as X0 from './sim.js'; import { SONGS, TUNES, WHEN, PARTS, MARCH, truck, BUDGETS, CAMPS, DIVS, HALLS } from './data.js';
+let X = X0; /* advise() の間だけ、呼び出しを書きとめる版に入れかえる */
 const base = ['tone', 'rhythm', 'pitch', 'scale', 'listen'], tunes = ['rocket', 'shop', 'forest', 'sail'];
 const off = k => typeof process !== 'undefined' && (process.env.OFF || '').split(',').includes(k); /* 測定用:OFF=talk,buy のように、上手な進め方から要素を外す */
 export function week(S, style = 'good') {
@@ -52,3 +53,34 @@ export function week(S, style = 'good') {
 }
 // y年目のw週まで進めた部を作る
 export function reach(y, w, style = 'good') { const S = X.newGame(); for (;;) { while (S.w < (S.y === y ? w : 48)) week(S, style); if (S.y === y) return S; X.closeYear(S); X.nextYear(S); } }
+
+// 上手な人(good)なら今週なにをするかを、言葉の一覧で返す(開発者メニューの「最善手を表示」用)。部の記録は書きかえない
+const IN = { tone: 'ロングトーン', rhythm: 'リズム', pitch: '歌う・聴く', scale: '音階', listen: '名演を聴く', own: '苦手な力' }, CM = { ind: '個人に重点', part: 'パートに重点', ens: '合奏に重点', even: 'まんべんなく', rest: '休み', invite: 'その他 → 新入生の勧誘', bazaar: 'その他 → バザー', sponsor: 'その他 → プログラムの広告集め', marchP: 'その他 → マーチング練習' };
+export function advise(S) {
+  const C = structuredClone(S), log = [], out = [], tune = k => k === 'song' ? '自由曲' : TUNES[k]?.name || k;
+  X = new Proxy(X0, { get: (t, k) => typeof t[k] === 'function' && ['setBudget', 'setTeam', 'autumnPlan', 'marchEnter', 'setLeader', 'ensEnter', 'buy', 'camp', 'practice', 'talkTo', 'show', 'cd', 'clinic', 'concert', 'autumn'].includes(k) ? (...a) => { log.push([k, ...a.slice(1)]); return t[k](...a); } : t[k] });
+  try { week(C, 'good'); } catch (e) { out.push('(この週は計算できませんでした)'); } finally { X = X0; }
+  const P = X0.plan(C), w = S.w;
+  for (const [k, a, b] of log) {
+    if (k === 'setBudget') out.push(`予算会議:${BUDGETS[a].name}`);
+    else if (k === 'setTeam') out.push('大会メンバー:実力で選ぶ');
+    else if (k === 'autumnPlan') out.push(`秋の演奏会:開く(${a ? '飾りつけあり' : '飾りつけなし'})`);
+    else if (k === 'marchEnter') out.push('マーチング:出る');
+    else if (k === 'setLeader') out.push(`新しい部長:${a.name}`);
+    else if (k === 'ensEnter') out.push('アンサンブルコンテスト:出る(いちばん大きいチーム、実力で選ぶ)');
+    else if (k === 'buy') out.push(`楽器を買う:${PARTS[a]}`);
+    else if (k === 'camp') out.push('合宿のテーマ:曲の仕上げ');
+    else if (k === 'practice') out.push(`今週のコマンド:${a === 'proPart' ? `その他 → ${PARTS[b]}のレッスン` : CM[a] || a}` + (['ind', 'part', 'ens', 'even'].includes(a) ? `(個人=${IN[P.ind] || P.ind}/パート=${P.part === 'hot' ? '好調なパート' : P.part === 'section' ? '分奏' : P.part === 'ens' ? 'アンサンブル' : PARTS[P.part] || P.part}/合奏=${P.ens === 'song' && C.song ? '自由曲' : tune(P.ens)})` : ''));
+    else if (k === 'talkTo') out.push(`声をかける:${a.name}(話を聞く)`);
+    else if (k === 'show') out.push(`${a.name}:受けて「${tune(b)}」を演奏`);
+    else if (k === 'cd') out.push('CDを作る');
+    else if (k === 'clinic') out.push('講習会(クリニック)を受ける');
+    else if (k === 'concert') out.push(`定期演奏会の曲:${a.map(tune).join('、')}`);
+    else if (k === 'autumn') out.push(`秋の演奏会の曲:${a.map(tune).join('、')}`);
+  }
+  if (C.div !== S.div || w === WHEN.song) out.unshift(`大会の部門:${DIVS[C.div]?.name}`, `自由曲:${SONGS.find(g => g.id === C.song)?.name}`);
+  if (w === WHEN.team) out.push(`夏合宿:${C.camp ? CAMPS[C.camp].name : '行かない'}`);
+  if (w === WHEN.plan && C.concert) out.push(`定期演奏会の予約:${HALLS[C.concert.hall][0]}席の会場、入場料${C.concert.price ? C.concert.price + '円' : '無料'}、宣伝${C.concert.ad ? 'する' : 'しない'}`);
+  if (C.contests.length > S.contests.length) out.push('大会:出場する(指揮はていねいに合図を出す)');
+  return out;
+}

@@ -8,7 +8,7 @@ import { CAST, CLIENTS } from './cast.js';
 import { PROMPTS, FACE_PROMPT, FACE_WORDS, FIRST } from './prompts.js';
 import { SKILLS, PARTS, TRAITS, SONGS, TUNES, EVENTS, ARCS, WHEN, HALLS, CONTESTS, DIVS, GEARS, CAMPS, ENS, YEARS, BUDGETS, LIFE, truck, STAGES, ENSTAGES, ORDER, KADAI, MEMO, MARCH } from './data.js';
 import { VENUES, isHall } from './hall.js';
-import { reach } from './auto.js';
+import { reach, advise } from './auto.js';
 
 const $ = id => document.getElementById(id), wait = ms => new Promise(r => setTimeout(r, ms / speed)), yen = v => `${v < 0 ? '−' : ''}${Math.abs(Math.round(v)).toLocaleString()}円`, sg = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v);
 const KEY = 'suisougaku-v5';
@@ -23,7 +23,7 @@ const mention = m => m.hero ? 'ひなたさん' : m.name.split(' ')[0] + 'さん
 
 // ---- 共通の窓 ----
 function sheet(html, buttons, ready) {
-  $('sheetBody').innerHTML = html;
+  $('sheetBody').innerHTML = html + bestHtml();
   return new Promise(r => {
     const close = v => { $('sheet').close(); r(v); };
     $('sheetBtns').replaceChildren(...buttons.map(b => { const e = document.createElement('button'); e.type = 'button'; e.className = b.go ? 'go' : ''; e.disabled = !!b.off; e.textContent = b.t; if (b.sub) { const s = document.createElement('small'); s.textContent = b.sub; e.append(s); } e.onclick = () => { const v = typeof b.v === 'function' ? b.v() : b.v; if (v !== undefined) close(v); }; return e; }));
@@ -217,7 +217,7 @@ const textOf = (k, v) => k === 'ind' ? IND[v][1] : k === 'ens' ? (v === 'song' ?
 const label = ([k, o]) => k === 'proPart' ? `${PARTS[o]}のレッスン` : ETC[k][0];
 /* 手順1のカード:今の部の様子を、ひとことそえる */
 function drawCmds() {
-  if (!S) return; const tired = Math.round(S.members.reduce((a, m) => a + m.tired, 0) / (S.members.length || 1)), b = X.band(S), low = b.indexOf(Math.min(...b)), n = acts().length;
+  if (!S) return; $('best').innerHTML = bestHtml(); $('best').hidden = !$('best').innerHTML; const tired = Math.round(S.members.reduce((a, m) => a + m.tired, 0) / (S.members.length || 1)), b = X.band(S), low = b.indexOf(Math.min(...b)), n = acts().length;
   const sub = { ind: '一人一人を伸ばす', part: 'パートをそろえる', ens: '曲を仕上げる', even: '3つを同じだけ', rest: `今の疲れ ${tired}`, etc: n ? 'お金と人' : '今はできない' };
   /* 最初は3つ:練習・休み・その他。重点は、練習を押したあとにえらぶ(見えないボタンは、自動テスト用) */
   $('cmds').innerHTML = [['prac', '練習', '重点をえらぶ'], ['rest', '休み', sub.rest], ['etc', 'その他', sub.etc]].map(([id, name, t]) => `<button type="button" data-c="${id}" aria-pressed="${id === cur}" ${id === 'etc' && !n ? 'disabled' : ''}>${name}<small>${t}</small></button>`).join('') + ['ind', 'part', 'ens', 'even'].map(id => `<button type="button" data-c="${id}" hidden></button>`).join('');
@@ -947,6 +947,9 @@ async function start(hot) {
   title().catch(fail);
 }
 /* ── タイトル画面と、開発者モード ── */
+/* 開発者用:上手な人なら今週なにをするかを、コマンドの上と、選ぶ画面の下に出す。週の初めに1度だけ計算する */
+let bestOn = false, bestKey = '', bestList = []; try { bestOn = localStorage.getItem(KEY + '-best') === '1'; } catch {}
+function bestHtml() { if (!dev || !bestOn || !S?.members) return ''; const k = `${S.y}-${S.w}-${S.members.length}`; if (k !== bestKey) { bestKey = k; try { bestList = advise(S); } catch { bestList = ['(この週は計算できませんでした)']; } } return `<div class="best"><b>今週の最善手(${S.y}年目 ${S.w + 1}週)</b><ul>${bestList.map(x => `<li>${String(x).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c])}</li>`).join('')}</ul></div>`; }
 const DEVHASH = '33116ac701595c0637475dd0569374a06cde40e18139e10df1ea386a0252205f'; let dev = false;
 const devOk = () => { try { return localStorage.getItem(KEY + '-dev') === DEVHASH; } catch { return false; } };
 const setDev = v => { dev = v; document.body.classList.toggle('dev', v); try { v ? localStorage.setItem(KEY + '-dev', DEVHASH) : localStorage.removeItem(KEY + '-dev'); } catch {} };
@@ -980,6 +983,8 @@ function title() {
 }
 $('toTitle').onclick = () => { if (busy) return void ($('toTitle').textContent = '練習や行事が終わってから押してください'); save(); location.reload(); };
 $('devOff').onclick = () => { setDev(false); $('menu').close(); toast('開発者モードを終わりました'); };
+const drawBest = () => { $('bestBtn').textContent = bestOn ? '表示中(押すと消す)' : '表示する'; $('bestBtn').setAttribute('aria-pressed', bestOn); }; drawBest();
+$('bestBtn').onclick = () => { bestOn = !bestOn; try { localStorage.setItem(KEY + '-best', bestOn ? '1' : '0'); } catch {} drawBest(); drawCmds(); };
 $('sceneGo').onclick = () => { $('menu').close(); pickScene(); };
 /* 実験(チート):今の記録をすぐに書きかえる */
 $('cheats').onclick = e => { const b = e.target.closest('button'); if (!b || !dev) return; if (busy) return void toast('練習や行事が終わってから押してください'); const k = b.dataset.k, cl = v => Math.max(0, Math.min(100, v)); S.cheat = 1;

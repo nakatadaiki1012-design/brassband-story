@@ -325,3 +325,5 @@ body:not(.dev) .devonly{display:none!important}.devhead{background:var(--ink);co
 #credits.rE section.fin{top:12vh}#credits.rE.fin section.fin{opacity:1;color:#fff8e6}#credits.rE.fin .fin h2{color:#f1dcb4}#credits.rE .names{gap:14px 8px;font-size:clamp(15px,4.4vw,20px)}#credits.rE .list li{border-color:#4a3a2c33}#credits.rE .skip{border-color:#4a3a2c66;color:#4a3a2caa}#credits.rE.fin .skip{border-color:#fff6;color:#fff9}
 #credits.rE h3::before,#credits.rE h3::after{content:"";margin:0}
 @media (min-aspect-ratio:1/1){#credits.rE{--wx:6vw;--ww:40vw;--wy:16vh;--wh:56vh}#credits.rE section{left:54vw;right:4vw;top:14vh}#credits.rE .cap{top:calc(var(--wy) + var(--wh) - 12px)}#credits.rE section.fin{top:40vh}}
+
+.best{background:#fff7d6;border:2px dashed #c79a00;border-radius:12px;padding:6px 12px;font-size:13px;line-height:1.5;margin:10px 0 0;text-align:left}.best ul{margin:2px 0 0;padding-left:18px}#best .best{margin:0 0 6px;max-height:30vh;overflow:auto}.planning #best .best{max-height:16vh}

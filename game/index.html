@@ -31,6 +31,7 @@
   <footer>
     <div id="demo" hidden><span>お試し中 <b id="demoName"></b></span><button id="demoPick" type="button">ほかの場面</button><button id="demoEnd" type="button">終わる</button></div>
     <div id="peek" hidden><button id="peekPrev" type="button" aria-label="前の人">◀</button><div id="peekBody"></div><button id="peekNext" type="button" aria-label="次の人">▶</button><button id="peekMore" type="button">くわしく</button><button id="peekX" type="button" aria-label="もどる">×</button></div>
+    <div id="best" hidden></div>
     <p id="issue"><b>今の課題</b><span id="issueText"></span><button id="ask" type="button">副顧問に相談</button></p>
     <div id="plan" hidden>
       <ol id="steps"></ol><h2 id="planHead"></h2><p id="planLead"></p>
@@ -66,6 +67,7 @@
   <h3>会場めぐり</h3><p>演奏会や大会の会場を、先にのぞけます。</p><p><button id="tourGo" type="button">6つの会場を見てまわる</button></p>
   <div class="devonly"><h3 class="devhead">開発者メニュー</h3><p>ここから下は、開発者だけに見えます。</p>
   <h3>実験(チート)</h3><p>押すと、今の記録がすぐに変わります。賞状には「実験の記録」と書かれます。</p><div id="cheats"><button type="button" data-k="money">お金 +1000万円</button><button type="button" data-k="skill">全員の力 +20</button><button type="button" data-k="fame">評判・イメージ・信頼を90に</button><button type="button" data-k="tunes">曲をすべて仕上げる</button><button type="button" data-k="mood">やる気90・疲れ0</button></div>
+  <h3>最善手を表示</h3><p>上手な人なら今週なにをするかを、コマンドの上と、選ぶ画面の下に出します。</p><p><button id="bestBtn" type="button">表示する</button></p>
   <h3>場面を選んで試す</h3><p><button id="sceneGo" type="button">場面の一覧を開く</button></p>
   <h3>部員が増えたときの見え方を試す</h3><div class="seg" id="segN"></div>
   <p>動きのなめらかさ:<b id="fps">測定中</b><br>30コマ以上なら、問題なく動く目安です。</p>
