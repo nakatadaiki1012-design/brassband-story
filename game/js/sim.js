@@ -227,7 +227,7 @@ export function show(S, e, tune, bonus = 0) { // 小さな演奏会。bonus:本�
   const t = TUNES[tune], best = wish(S, e), ok = best === tune || e.like.includes(t.kind), U = S.used ||= {}, again = tune === 'school' ? 0 : Math.max(0, (U[tune] || 0) - 1), fin = S.tunes[tune] || 0, top = 25 + fin * .75, q0 = clamp(mean(band(S)) * .5 + S.unity * .15 + fin * .4 + (ok ? 8 : -12) + (best === tune ? 8 : 0) - again * 7 + bonus), q = Math.min(q0, top), raw = q0 > top + 3, /* 仕上がっていない曲は、部の力が高くても出来に上限がある(仕上がり47で、やっと大成功に届く) */ /* 同じ年に同じ曲を3回以上使うと、「またこの曲」と反応が下がる */ k = clamp((q - 25) / 35, -.5, 1.5), got = [];
   const up = (key, name, v) => { if (!v) return; const old = S[key]; rise(S, key, v * k * (S.budget === 'town' ? 1.6 : 1)); got.push([name, Math.round(S[key] - old)]); };
   up('rep', '演奏の評判', e.rep); up('image', '部のイメージ', e.image); up('trust', '地域の信頼', e.trust);
-  S.members.forEach(m => { feel(m, (e.mood || 0) + (q > 45 ? 3 : q > 25 ? 1 : -3)); tire(m, 4 + (e.tired || 0)); m.stage++; if (e.skill) grow(S, m, 4, e.skill); });
+  S.members.forEach(m => { feel(m, (e.mood || 0) + (q > 45 ? 1 : q > 25 ? 0 : -3)); tire(m, 4 + (e.tired || 0)); m.stage++; if (e.skill) grow(S, m, 4, e.skill); });
   const fee = e.pay ? Math.round(e.pay * (S.budget === 'town' ? 2 : 1) * (q > 60 ? 1.5 : q > 42 ? 1.2 : q > 25 ? 1 : .7) * (1 + S.rep / 250) / 500) * 500 : 0; /* 謝礼は、出来が良いほど、評判が高いほど多い(大成功でご祝儀) */
   if (fee) pay(S, `${e.name}の謝礼`, fee); if (e.car) pay(S, `${e.name}の運搬`, -e.car); S.keep = tune; S.shows = (S.shows || 0) + 1; U[tune] = (U[tune] || 0) + 1; const glad = enjoy(S, tune, 5, 1);
   return { q, ok, got, again, hit: best === tune, glad, raw, fee, base: e.pay ? e.pay * (S.budget === 'town' ? 2 : 1) : 0 };
