@@ -78,7 +78,7 @@ export function contestScore(S, extra = 0) {
   if (Math.abs(nerve) > .3) parts.push(['本番の度胸', nerve]); if (has(S, 'hope')) { const green = -M.filter(m => m.stage < 3).length / M.length * 5; if (green <= -.5) parts.push(['舞台に慣れていない部員が、期待の重さにのまれた', green]); } const t = (avgOf(S, 'mood') - 55) * .12 - Math.max(0, avgOf(S, 'tired') - 45) * .15; parts.push(['やる気と疲れ', t]); if (extra) parts.push(['本番の判断', extra]); if (S.hallPrep === S.y * 10 + S.contests.length) parts.push(['ホール練習の成果', 2]);
   return { score: clamp(sum(parts.map(p => p[1]))), parts, fit: f };
 }
-export const GOLD = 95; /* 全国大会の金賞の点 */
+export const GOLD = 97.5; /* 全国大会の金賞の点 */
 export function judge(S, i, score) {
   key(S, 'judge' + i); S.peak = Math.max(S.peak || 0, i + (S.div === 'open' ? 10 : 0)); const L = contests(S), c = L[i], top = i === 3 && S.div === 'open', gauss = () => (R() + R() + R() + R() - 2) * 1.7;
   const names = top ? ['北嶺', '白鳥台', '港南第一', '桜ヶ岡', '青雲', '東雲', '緑が原', '清流'] : ['緑が原', '東雲', '北川台', '港南第一', '桜ヶ岡', '清流', '西山', '白鳥台'];
