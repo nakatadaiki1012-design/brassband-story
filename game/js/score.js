@@ -99,6 +99,8 @@ function one(id, players, from = 0) {
       else if (s.style === 'swing') for (let b = 0; b < c.d; b++) add(c.t + b, .9, near(c.pcs[[0, 1, 2, 1][b % 4]], o), .9, 'bass'); /* 4ビート:1拍ずつ歩くベース */
       else if (s.style === 'samba') for (let b = 0; b < c.d; b += 2) { add(c.t + b, .6, r, .95, 'bass'); add(c.t + b + .75, .25, r, .7, 'bass'); add(c.t + b + 1, .6, f, .95, 'bass'); add(c.t + b + 1.75, .25, f, .7, 'bass'); } /* サンバ:付点ではずむベース */
       else for (let b = 0; b < c.d; b++) if (b % 2 === 0 || s.style === 'pop') add(c.t + b, .8, b % 4 === 2 ? f : r, .95, 'bass'); }); return; }
+    if ((p.k === 's' || p.k === 'b') && n === 2 && !lead.has(p.k)) { s.notes.forEach(x => add(x.t, x.d, x.m - 12, .6, 'melody')); return; } /* 人数がそろうと、中低音が1オクターブ下で旋律を重ねて、太い歌になる */
+    if ((p.k === 'h' || p.k === 'b') && n === 0 && ['hymn', 'march', 'pop'].includes(s.style)) { const o = p.k === 'h' ? 62 : 55; s.chords.forEach((c, ci) => { const nx = s.chords[ci + 1], a = near(c.pcs[1], o), b2 = near(c.pcs[2], a + 2); if (c.d < 2) return add(c.t, c.d, a, .55, 'counter'); const h = Math.floor(c.d / 2); add(c.t, h, a, .58, 'counter'); if (nx && c.d - h >= 2) { add(c.t + h, c.d - h - 1, b2, .58, 'counter'); add(c.t + c.d - 1, 1, near(nx.pcs[1], b2) > b2 ? b2 + 1 + (c.pcs.includes((b2 + 2) % 12) ? 1 : 0) : b2 - 1 - (c.pcs.includes((b2 + 10) % 12) ? 1 : 0), .5, 'counter'); } else add(c.t + h, c.d - h, b2, .58, 'counter'); }); return; } /* 対旋律:ホルンやトロンボーンが、旋律の合間を動く線でつなぐ */
     if (p.k === 'c' || p.k === 's' || p.k === 'f' || p.k === 't') { // 旋律の下で支える
       s.notes.forEach(x => { const c = chord(x.t); let m = x.m - 3; while (!c.pcs.includes(((m % 12) + 12) % 12)) m--; if (n % 2) { m--; while (!c.pcs.includes(((m % 12) + 12) % 12)) m--; } add(x.t, x.d, m, .62, 'harmony'); }); return;
     }
@@ -119,6 +121,8 @@ function drums(s, n, add, many) {
       if (n % 3 === 1 || solo) add(t, 'bass', h ? .95 : .35); if (n % 3 === 2 || solo) for (const [x, k] of h ? [[0, 'agogoL'], [.5, 'agogoL'], [.75, 'agogoH']] : [[0, 'agogoH'], [.5, 'agogoH']]) add(t + x, k, .55);
       if (last && !b) add(t, 'cymbal', .7); continue; }
     if (last && s.style !== 'pop') { if (!b) { add(t, n ? 'cymbal' : 'bass', 1); } continue; }
+    { const ci = s.chords.indexOf(c), nx = s.chords[ci + 1], turn = s.style !== 'hymn' && nx && Math.round(nx.t) % 16 === 0 && b === c.d - 1; /* 4小節ごとの区切り:小だいこのロールでもり上げて、頭でシンバル */
+      if (turn && n % 3 === 0) { for (let i = 0; i < 6; i++) add(t + i / 6, 'snare', .3 + .1 * i); continue; } if (s.style !== 'hymn' && !b && ci && Math.round(c.t) % 16 === 0 && (n % 3 === 2 || n === 0 && !s.many)) add(t, 'cymbal', .6); }
     if (s.style === 'hymn') { if (n === 0 && b === 0 && c.t % 8 < 3) add(t, 'cymbal', .3); if (n === 1 && b === 0) add(t, 'bass', .5); continue; }
     if (n % 3 === 0) { if (s.style === 'pop') { if (b % 2) add(t, 'snare', .9); } else { add(t, 'snare', b ? .5 : .75); add(t + .5, 'snare', .45); if (b === c.d - 1) add(t + .75, 'snare', .4); } }
     if (n % 3 === 1 || n === 0 && s.style === 'pop') if (b % 2 === 0) add(t, 'bass', .9);

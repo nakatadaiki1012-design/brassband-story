@@ -46,8 +46,25 @@ function drum(c, K, o, t, out) {
 }
 // 楽器ごとの「鳴り」:管の形で強く出る高さ(フォルマント)
 const FORM = { f: [[850, 1.2, 2]], c: [[1450, 1.8, 4]], s: [[1150, 2.2, 5], [2700, 2.5, 3]], h: [[480, 1.8, 4]], t: [[1250, 2.2, 5], [2450, 2.8, 4]], b: [[560, 2.2, 5]], u: [[290, 1.6, 4]], v: [[700, 2, 3]] }, BRASS = 'thbu';
+// 本物の楽器の録音(FluidR3 GM、CC BY 3.0)。3半音おきに持ち、間の高さは再生の速さで作る。読みこめないときは、合成した音で鳴らす
+const BANK = { f: [51, 93], c: [51, 81], s: [47, 80], h: [55, 70], t: [49, 82], b: [46, 67], u: [33, 48] }, SGAIN = { f: 10, c: 9.5, s: 9.5, h: 13, t: 14, b: 10, u: 11 }, bank = {}; let bankAsk = null;
+export function loadBank(c) { if (bankAsk || typeof fetch === 'undefined') return bankAsk; const jobs = []; for (const k in BANK) for (let m = BANK[k][0]; m <= BANK[k][1]; m += 3) jobs.push(fetch(`snd/${k}${m}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, no) => c.decodeAudioData(b, ok, no))).then(b => { bank[k + m] = b; }).catch(() => {})); return bankAsk = Promise.all(jobs); }
+const sampleOf = (k, m) => { const r = BANK[k]; if (!r) return null; const sm = Math.min(r[1], Math.max(r[0], r[0] + Math.round((m - r[0]) / 3) * 3)), b = bank[k + sm]; return b && Math.abs(m - sm) <= 7 ? [b, sm] : null; };
+function sampled(c, K, o, t, out, k, buf, sm) {
+  const end = t + Math.max(.1, o.d), v = Math.max(.003, .15 * LOUD[k] * SGAIN[k] * o.v * o.many * (.78 + .22 * o.tone)), rate = x => 2 ** ((o.m - sm + x / 100) / 12), f = 440 * 2 ** ((o.m - 69) / 12), lp = c.createBiquadFilter(), g = c.createGain();
+  lp.type = 'lowpass'; lp.frequency.value = Math.min(14000, (f * (2.5 + 9 * o.tone ** 1.2) + 500) * (.8 + .4 * Math.min(1.2, o.v))); lp.Q.value = .5;
+  const a = .006 + .03 * (1 - o.tone); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + a); if (o.d > .3) { const w = (1 - o.tone) * .2; for (let q = t + a + .1; q < end - .1; q += .11) g.gain.linearRampToValueAtTime(v * (1 + (Math.random() - .5) * w + o.expr * .2 * Math.sin(Math.PI * (q - t) / o.d)), q); } g.gain.setValueAtTime(v, Math.max(t + a, end - .04)); g.gain.linearRampToValueAtTime(0, end + .09);
+  let dst = out; if (c.createStereoPanner) { const pn = c.createStereoPanner(); pn.pan.value = PAN[k] ?? 0; pn.connect(out); dst = pn; } lp.connect(g).connect(dst);
+  const voice = (cents, gain, delay) => { const s = c.createBufferSource(); s.buffer = buf; s.playbackRate.setValueAtTime(rate(cents + (o.scoop || 0)), t); if (o.scoop) s.playbackRate.linearRampToValueAtTime(rate(cents), t + .12); if (o.crack && !delay) { s.playbackRate.setValueAtTime(rate(cents + 500), t + .03); s.playbackRate.setValueAtTime(rate(cents), t + .07); }
+    if (gain === 1) s.connect(lp); else { const h = c.createGain(); h.gain.value = gain; s.connect(h).connect(lp); } s.start(t + delay, .005); s.stop(end + .1); return s; };
+  const main = voice(o.cents, 1, 0);
+  if (o.expr > .45 && o.d > .55 && k !== 'c') { const l = c.createOscillator(), h = c.createGain(); l.frequency.value = o.wob; h.gain.setValueAtTime(0, t); h.gain.linearRampToValueAtTime(rate(o.cents) * .0087 * o.expr, t + .45); l.connect(h).connect(main.playbackRate); l.start(t); l.stop(end + .1); }
+  if (o.d > .16 && (o.tone > .5 || o.many > 1.15)) { const rich = Math.max(0, (o.tone - .5) * 2), crowd = Math.min(1, (o.many - 1) * 1.2), amt = Math.min(.5, .32 * rich + .3 * crowd), wide = 5 + 10 * (1 - o.tone); voice(o.cents + wide * (.7 + Math.random() * .6), amt, .004 + Math.random() * .02 * (1.3 - o.rhy)); if (o.d > .4) voice(o.cents - wide * (.7 + Math.random() * .6), amt, .004 + Math.random() * .02 * (1.3 - o.rhy)); }
+  const rough = Math.max(0, .6 - o.tone) * .3; if (rough > .02) { const n = c.createBufferSource(), b = c.createBiquadFilter(), h = c.createGain(); n.buffer = K.noise; b.type = 'bandpass'; b.frequency.value = Math.min(5200, Math.max(900, f * 3)); b.Q.value = 1.1; h.gain.setValueAtTime(0, t); h.gain.linearRampToValueAtTime(v / SGAIN[k] * rough, t + .03); h.gain.linearRampToValueAtTime(0, end); n.connect(b).connect(h).connect(dst); n.start(t, Math.random()); n.stop(end + .02); }
+}
 function note(c, K, o, t, out) {
   if (o.drum) return drum(c, K, o, t, out);
+  { const kk = o.role === 'voice' ? null : o.k, sm = kk && sampleOf(kk, o.m); if (sm) return sampled(c, K, o, t, out, kk, sm[0], sm[1]); }
   const k = o.role === 'voice' ? 'v' : o.k, f = 440 * 2 ** ((o.m - 69) / 12), s = c.createOscillator(), lp = c.createBiquadFilter(), g = c.createGain(), end = t + Math.max(.09, o.d), a = Math.min(ATTACK[k] * (1.7 - .7 * o.tone), o.d * .4), v = Math.max(.004, .15 * LOUD[k] * o.v * o.many * (.78 + .22 * o.tone));
   s.setPeriodicWave(K.wave[k]); s.frequency.value = f; s.detune.setValueAtTime(o.cents + (o.scoop || 0), t); if (o.scoop) s.detune.linearRampToValueAtTime(o.cents, t + .12); if (o.crack) { s.detune.setValueAtTime(o.cents + 500, t + .03); s.detune.setValueAtTime(o.cents, t + .07); }
   if (o.d > .4 && !(o.expr > .45 && o.d > .55 && k !== 'c')) s.detune.linearRampToValueAtTime(o.cents + G() * (2 + 5 * (1 - o.tone)), end); /* 人の息は、のばす間にわずかにゆれる */
@@ -66,10 +83,10 @@ function note(c, K, o, t, out) {
 }
 const PAN = { f: -.5, c: -.25, s: .15, h: .4, t: .55, b: .3, u: -.1, p: -.6, v: 0 };
 const level = players => 1.55 / Math.sqrt(Math.max(3, players.reduce((a, p) => a + p.many ** 2, 0))) * (1 + Math.min(.35, players.length * .012)) * (.78 + .22 * players.reduce((a, p) => a + p.sk[0], 0) / (players.length || 1));
-function chain(c, to) { const m = c.createGain(), lo = c.createBiquadFilter(), hi = c.createBiquadFilter(), k = c.createDynamicsCompressor(); lo.type = 'lowshelf'; lo.frequency.value = 220; lo.gain.value = 0; hi.type = 'peaking'; hi.frequency.value = 3000; hi.Q.value = .7; hi.gain.value = 3.5; /* 楽器の輪郭が聞こえる高さを、少し持ち上げる */ k.threshold.value = -17; k.ratio.value = 3.5; k.attack.value = .008; k.release.value = .22; m.connect(lo).connect(hi).connect(k).connect(to); return m; }
+function chain(c, to) { const m = c.createGain(), lo = c.createBiquadFilter(), hi = c.createBiquadFilter(), k = c.createDynamicsCompressor(); lo.type = 'lowshelf'; lo.frequency.value = 220; lo.gain.value = 0; hi.type = 'peaking'; hi.frequency.value = 3000; hi.Q.value = .7; hi.gain.value = 1; /* 楽器の輪郭が聞こえる高さを、少し持ち上げる */ k.threshold.value = -17; k.ratio.value = 3.5; k.attack.value = .008; k.release.value = .22; m.connect(lo).connect(hi).connect(k).connect(to); return m; }
 
 export function unlock() { // 画面に触れたときに音を使えるようにする
-  if (!vol) return; try { if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); tools = kit(ctx); master = chain(ctx, ctx.destination); master.gain.value = vol; } if (ctx.state !== 'running' && !document.hidden) ctx.resume(); } catch { ctx = null; }
+  if (!vol) return; try { if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); tools = kit(ctx); master = chain(ctx, ctx.destination); master.gain.value = vol; loadBank(ctx); } if (ctx.state !== 'running' && !document.hidden) ctx.resume(); } catch { ctx = null; }
 }
 export const setVolume = v => { vol = v; if (master) master.gain.setTargetAtTime(v, ctx.currentTime, .03); if (!v) stop(); else unlock(); };
 export const getVolume = () => vol;
@@ -103,5 +120,5 @@ export function blip(midi, len = .3, kind = 'tone') {
 }
 export function bat() { if (!ready()) return; const t = ctx.currentTime; for (const [f, v] of [[2350, .3], [3480, .2], [5210, .1]]) { const s = ctx.createOscillator(), g = ctx.createGain(); s.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + .4); s.connect(g).connect(master); s.start(t); s.stop(t + .42); } drum(ctx, tools, { drum: 'clap', v: 1 }, t, master); }
 // 確認用:実際に鳴らさずに音のデータを作る
-export async function render(id, members, o = {}) { const l = pickPlayers(members), h = human(arrange(id, l), l, o), c = new OfflineAudioContext(2, Math.ceil((h.sec + 1) * 32000), 32000), g = c.createGain(), K = kit(c); g.gain.value = level(l); g.connect(chain(c, c.destination)); const inp = room(c, o.place, g); h.ev.forEach(e => note(c, K, e, e.t + .05, inp)); return { buf: await c.startRendering(), h }; }
+export async function render(id, members, o = {}) { const l = pickPlayers(members), h = human(arrange(id, l), l, o), c = new OfflineAudioContext(2, Math.ceil((h.sec + 1) * 32000), 32000), g = c.createGain(), K = kit(c); await loadBank(c); g.gain.value = level(l); g.connect(chain(c, c.destination)); const inp = room(c, o.place, g); h.ev.forEach(e => note(c, K, e, e.t + .05, inp)); return { buf: await c.startRendering(), h }; }
 if (typeof document !== 'undefined') { for (const e of ['pointerup', 'touchend', 'keydown', 'click']) addEventListener(e, unlock, { passive: true, capture: true }); document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) { stop(.05); ctx.suspend(); } else ctx.resume(); }); }
