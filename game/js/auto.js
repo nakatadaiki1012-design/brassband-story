@@ -1,6 +1,6 @@
 // 自動で部を育てる。場面のお試しと、難しさの確認(tools/balance.mjs)で使う
 import * as X0 from './sim.js'; import { SONGS, TUNES, WHEN, PARTS, MARCH, truck, BUDGETS, CAMPS, DIVS, HALLS } from './data.js';
-let X = X0; /* advise() の間だけ、呼び出しを書きとめる版に入れかえる */
+let X = X0; let allEv = false; /* advise() では、受けた依頼はすべて演奏する */ /* advise() の間だけ、呼び出しを書きとめる版に入れかえる */
 const base = ['tone', 'rhythm', 'pitch', 'scale', 'listen'], tunes = ['rocket', 'shop', 'forest', 'sail'];
 const off = k => typeof process !== 'undefined' && (process.env.OFF || '').split(',').includes(k); /* 測定用:OFF=talk,buy のように、上手な進め方から要素を外す */
 export function week(S, style = 'good') {
@@ -41,7 +41,7 @@ export function week(S, style = 'good') {
   }
   if (!off('praise') && Math.random() < Math.min(1, S.members.length * .17) * (good ? .85 : aide ? .6 : .4)) { const M = X.active(S), m = M[Math.random() * M.length | 0]; if (m) X.praise(S, m.id, Math.random() * 5 | 0); } /* できた部員を、すかさずほめる */
   if (aide ? S.members.some(m => m.mood < 45) : good || w % 2) if (!off('talk')) X.talkTo(S, [...S.members].sort((a, b) => a.mood - b.mood)[0], good || aide ? 'listen' : 'praise');
-  for (const e of X.events(S)) if (e.w === w && (e.must || w % 2 && !off('events'))) { const ks = Object.keys(S.tunes).sort((a, b) => S.tunes[b] - S.tunes[a]), ask = X.wish(S, e), v = k => S.tunes[k] * .4 + (k === ask ? 16 : e.like.includes(TUNES[k].kind) ? 8 : -12) - Math.max(0, (S.used?.[k] || 0) - 1) * 7; X.show(S, e, good ? [...ks].sort((a, b) => v(b) - v(a))[0] : aide && ask && S.tunes[ask] >= 40 ? ask : ks[0]); }
+  for (const e of X.events(S)) if (e.w === w && (e.must || (allEv ? S.accept?.[e.id] : w % 2 && !off('events')))) { const ks = Object.keys(S.tunes).sort((a, b) => S.tunes[b] - S.tunes[a]), ask = X.wish(S, e), v = k => S.tunes[k] * .4 + (k === ask ? 16 : e.like.includes(TUNES[k].kind) ? 8 : -12) - Math.max(0, (S.used?.[k] || 0) - 1) * 7; X.show(S, e, good ? [...ks].sort((a, b) => v(b) - v(a))[0] : aide && ask && S.tunes[ask] >= 40 ? ask : ks[0]); }
   if (on && L[i].w === w) { const c = L[i], trip = X.tripCost(S, c); if (i === 3) X.pay(S, '全国大会の遠征支援', X.support(S, trip)); if (S.money < trip + 15000) { S.debt = (S.debt || 0) + trip + 15000 - S.money; S.trust = Math.max(0, S.trust - 8); X.pay(S, '緊急の募金', trip + 15000 - S.money); S.image = Math.max(0, S.image - 6); S.members.forEach(m => m.mood = Math.max(5, m.mood - 6)); } /* お金が足りないときは緊急の募金(main.js と同じ) */ X.pay(S, `${c.name}の参加費と移動`, -trip); const s = X.contestScore(S, good ? (off('cue') ? 0 : 1.5) : aide ? .8 : 0); S.sc = s; X.judge(S, i, s.score); }
   if (X.ensNext(S)?.w === w) X.ensPlay(S, 1);
   if (w === WHEN.autumn && S.autumn && !S.autumn.done) X.autumn(S, Object.keys(S.tunes).sort((a, b) => S.tunes[b] - S.tunes[a]).slice(0, 3));
@@ -59,7 +59,8 @@ const IN = { tone: 'ロングトーン', rhythm: 'リズム', pitch: '歌う・�
 export function advise(S) {
   const C = structuredClone(S), log = [], out = [], tune = k => k === 'song' ? '自由曲' : TUNES[k]?.name || k;
   X = new Proxy(X0, { get: (t, k) => typeof t[k] === 'function' && ['setBudget', 'setTeam', 'autumnPlan', 'marchEnter', 'setLeader', 'ensEnter', 'buy', 'camp', 'practice', 'talkTo', 'show', 'cd', 'clinic', 'concert', 'autumn'].includes(k) ? (...a) => { log.push([k, ...a.slice(1)]); return t[k](...a); } : t[k] });
-  try { week(C, 'good'); } catch (e) { out.push('(この週は計算できませんでした)'); } finally { X = X0; }
+  allEv = true; try { week(C, 'good'); } catch (e) { out.push('(この週は計算できませんでした)'); } finally { X = X0; allEv = false; }
+  for (const e of X0.events(S)) if (e.w === S.w + 1 && !e.must && S.accept?.[e.id] === undefined) out.push(`演奏の依頼(来週の${e.name}):引き受ける`);
   const P = X0.plan(C), w = S.w;
   for (const [k, a, b] of log) {
     if (k === 'setBudget') out.push(`予算会議:${BUDGETS[a].name}`);

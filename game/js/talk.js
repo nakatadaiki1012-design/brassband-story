@@ -39,7 +39,7 @@ function next() {
   draw(c, ex); spot(c); $('castL').className = t ? 'on' : 'off'; $('castR').classList.toggle('on', !t); $('castR').classList.toggle('off', t); $('who').textContent = c.name;
   if (!opts) { say(text); log.push([c.name, text]); return; }
   choosing = true; $('talk').classList.add('choose'); say(text || '(どうしようか)');
-  $('choices').replaceChildren(...opts.map(o => { const b = document.createElement('button'); b.type = 'button'; b.textContent = o.t; b.onclick = async () => { choosing = false; $('talk').classList.remove('choose'); stop(); $('choices').replaceChildren(); const more = await o.do?.(); queue = [...(more || o.go || []), ...queue]; next(); }; return b; }));
+  $('choices').replaceChildren(...opts.map(o => { const b = document.createElement('button'); b.type = 'button'; b.textContent = o.t; if (o.best && document.body.matches('.dev.bestOn')) { b.textContent = '★最善 ' + o.t; b.classList.add('bestPick'); } b.onclick = async () => { choosing = false; $('talk').classList.remove('choose'); stop(); $('choices').replaceChildren(); const more = await o.do?.(); queue = [...(more || o.go || []), ...queue]; next(); }; return b; }));
 }
 function end() { stop(); spot(null); $('talk').hidden = true; $('hud').hidden = false; const f = finish; finish = null; f?.(); }
 $('line').onclick = next;
